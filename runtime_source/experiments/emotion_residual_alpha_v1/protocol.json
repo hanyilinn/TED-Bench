@@ -1,0 +1,95 @@
+{
+  "protocol_id": "emotion_residual_alpha_v1",
+  "created_at": "2026-09-25T13:30:00+08:00",
+  "objective": "Test whether partial waveform correction reduces emotion-task distribution shift and yields reproducible macro-F1 recovery over noisy EEG.",
+  "status": "development",
+  "primary_metric": "macro-F1",
+  "primary_estimand": "macro-F1(residual denoised) - macro-F1(noisy)",
+  "secondary_estimands": [
+    "accuracy(residual denoised) - accuracy(noisy)",
+    "CGR = recovery / (clean - noisy), only when clean - noisy > 0"
+  ],
+  "input_policy": {
+    "blend": "x_alpha = (1-alpha)*x_noisy + alpha*x_denoised",
+    "de_features": "recompute DE-LDS from the blended continuous trial; never blend DE features",
+    "cache_dtype": "float32 only",
+    "nonfinite_policy": "fail the run",
+    "cache_isolation": "new feature and waveform roots; never overwrite published roots"
+  },
+  "alpha_grid": [0.0, 0.05, 0.1, 0.2, 0.35, 0.5, 1.0],
+  "development_design": {
+    "screen_splits": [2, 8, 17, 23],
+    "screen_rationale": "two fixed subjects sampled in each of the first two sessions",
+    "classifiers": ["DGCNN", "GCBNet"],
+    "denoisers": ["EEGDnet", "EEGIFNet", "SimpleCNN"],
+    "noise_types": ["EOG", "EMG", "ECG", "motion"],
+    "snr_db": [-5.0, 0.0, 5.0],
+    "training_protocol": "existing frozen_clean checkpoints",
+    "predeclared_rescue_protocol": "if frozen_clean fails the screen gate, repeat the identical screen with existing noise_augmented checkpoints; do not combine protocols when selecting alpha",
+    "predeclared_second_rescue": "if noise_augmented also fails, evaluate each existing denoiser_aware checkpoint only with its matching denoiser and the same alpha grid; keep this protocol separate from the other classifier-training protocols",
+    "domain_adapted_denoiser_arm": "apply the identical signal-space alpha grid to the already validated shared_sh8k EEGDnet checkpoints (one checkpoint per artifact); evaluate this arm separately because prior full-strength evidence is positive for ECG/EMG but negative for EOG",
+    "alpha_selection": "primary screen: one global alpha per classifier, selected after averaging all cells within each subject-session split",
+    "artifact_specific_alpha_revision": "Exploratory development revision after the global-alpha screen: because shared_sh8k uses a separately fine-tuned checkpoint for each artifact and the prior full-strength evidence was artifact-dependent, select one alpha per artifact on SEED parts 1..30. Lock that four-artifact mapping before evaluating parts 31..45. This revision is explicitly post-screen and is not represented as preregistered.",
+    "screen_gate": "continue if a classifier has mean recovery >= 0.015 and positive recovery in at least 3 of 4 subject-session blocks at one nonzero alpha"
+  },
+  "expansion_design": {
+    "primary_candidate_after_screen": "noise_augmented GCBNet with a single alpha=0.5 across EEGDnet, EEGIFNet, and SimpleCNN; this was the predeclared rescue arm and passed in all 4 screen blocks, while each of the three denoisers also passed separately",
+    "exploratory_candidates_after_screen": [
+      "noise_augmented artifact-specific alpha mapping for GCBNet and DGCNN",
+      "shared_sh8k EEGDnet artifact-specific alpha mapping with frozen-clean GCBNet"
+    ],
+    "development": "all SEED session-1 and session-2 dependent splits (parts 1..30)",
+    "confirmation": "lock either the global alpha or the four-artifact alpha mapping after parts 1..30, then evaluate SEED session-3 parts 31..45 once",
+    "external_replication": "apply the locked rule to SEED-IV after SEED confirmation",
+    "full_denoiser_set": ["EEGDnet", "EEGIFNet", "SimpleCNN", "ResCNN", "CT_DCENet"]
+  },
+  "locked_confirmation_rules": {
+    "noise_augmented_gcbnet_primary": {
+      "alpha": 0.5,
+      "denoisers": ["EEGDnet", "EEGIFNet", "SimpleCNN"],
+      "selection_source": "four-block screen",
+      "selection_status": "locked before confirmation evaluation"
+    },
+    "shared_sh8k_gcbnet_mechanism": {
+      "alpha_by_artifact": {"ECG": 1.0, "EMG": 1.0, "EOG": 0.35, "motion": 0.5},
+      "selection_source": "SEED parts 1..30",
+      "development_mean_macro_f1_recovery": 0.06531846635879865,
+      "development_positive_block_fraction": 0.8,
+      "selection_status": "locked before confirmation evaluation"
+    },
+    "noise_augmented_gcbnet_artifact_secondary": {
+      "alpha_by_artifact": {"ECG": 1.0, "EMG": 0.5, "EOG": 0.05, "motion": 0.35},
+      "selection_source": "SEED parts 1..30 after the primary global-alpha rule was already fixed",
+      "development_mean_macro_f1_recovery": 0.044296907668018796,
+      "development_positive_block_fraction": 0.8333333333333334,
+      "selection_status": "exploratory secondary rule locked before its confirmation evaluation"
+    },
+    "noise_augmented_dgcnn_artifact_secondary": {
+      "alpha_by_artifact": {"ECG": 1.0, "EMG": 0.5, "EOG": 0.2, "motion": 0.5},
+      "selection_source": "SEED parts 1..30",
+      "development_mean_macro_f1_recovery": 0.050092765858867336,
+      "development_positive_block_fraction": 0.8666666666666667,
+      "selection_status": "exploratory secondary rule locked before its confirmation evaluation"
+    },
+    "seediv_shared_sh8kiv_artifact_exploratory": {
+      "alpha_by_artifact": {"ECG": 1.0, "EMG": 1.0, "EOG": 0.5, "motion": 0.35},
+      "selection_source": "SEED-IV parts 1..30 after the fixed SEED rules failed to transfer",
+      "development_mean_macro_f1_recovery": 0.0259740070587668,
+      "development_positive_block_fraction": 0.7333333333333333,
+      "development_gate_pass": false,
+      "selection_status": "exploratory dataset-specific rule locked before evaluating SEED-IV parts 31..45; this branch must not be described as predeclared confirmation"
+    }
+  },
+  "independence_and_statistics": {
+    "analysis_block": "subject-session split; windows and trials are not independent replicates",
+    "confirmation_summary": "average cells within split, then average sessions within subject",
+    "uncertainty": "subject-cluster bootstrap confidence intervals",
+    "paired_test": "paired subject-level Wilcoxon, BH correction across predeclared classifier/protocol families"
+  },
+  "audit_gates": [
+    "clean metric must reproduce the source checkpoint manifest for DE classifiers",
+    "alpha=0 metric must reproduce the selected float32 noisy feature cache",
+    "alpha=1 metric must reproduce the selected float32 denoised feature cache",
+    "only status=complete and audit_pass=true manifests enter analysis"
+  ]
+}

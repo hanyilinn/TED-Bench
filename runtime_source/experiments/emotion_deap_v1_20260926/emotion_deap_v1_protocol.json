@@ -1,0 +1,105 @@
+{
+  "protocol_id": "emotion_deap_v1_20260926",
+  "locked_at": "2026-09-26T10:45:00+08:00",
+  "objective": "Test whether task-oriented EEG denoising yields a reproducible noisy-performance drop and downstream recovery on DEAP valence and arousal using waveform decoders.",
+  "source_contract": {
+    "root": "/data2/ylhan2025/10_TSception-main/train_decode",
+    "mode": "strictly_read_only",
+    "canonical_clean": {
+      "V": "data_raw_DEAP_V/sub{subject}.hdf",
+      "A": "data_raw_DEAP_A/sub{subject}.hdf"
+    },
+    "source_audit": "source_audit.json",
+    "all_new_code_cache_logs_results": "/data2/ylhan2026/09_Benchmark_EEGDenoise/experiments/emotion_deap_v1_20260926"
+  },
+  "independent_unit": "subject",
+  "development_subjects_zero_based": [0, 14, 16, 30],
+  "development_selection": "one label-balanced subject from each consecutive block of eight, selected without outcome inspection",
+  "confirmation_subjects_zero_based": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31],
+  "confirmation_lock": "do not evaluate until the development gate passes",
+  "endpoints": {
+    "V": "binary valence, original rating >5 versus <=5",
+    "A": "binary arousal, original rating >5 versus <=5"
+  },
+  "input": {
+    "trials_per_subject": 40,
+    "segments_per_trial": 15,
+    "channels": 28,
+    "samples_per_segment": 512,
+    "sampling_rate_hz": 128,
+    "segment_seconds": 4,
+    "channel_order": "TSception order from the read-only source",
+    "clean_filter": "third-order zero-phase Butterworth 1-45 Hz, identical to NoiseInjectorV2",
+    "decoder_normalization": "per-segment global z-score using only that segment"
+  },
+  "decoder_design": {
+    "models": ["TSception", "DeepConvNet"],
+    "split": "five-fold subject-dependent StratifiedKFold at trial level",
+    "split_seed": 20260926,
+    "validation": "20% stratified trial split from each training fold",
+    "training_condition": "clean only; frozen for all noisy and denoised evaluations",
+    "selection_metric": "validation trial-level macro-F1 from mean segment logits",
+    "primary_metric": "test trial-level macro-F1 from mean segment logits",
+    "secondary_metrics": ["trial accuracy", "segment macro-F1"],
+    "loss": "class-weighted cross entropy",
+    "optimizer": "AdamW",
+    "max_epochs": 120,
+    "early_stopping_patience": 15,
+    "minimum_epochs": 20,
+    "TSception": {
+      "num_T": 15,
+      "num_S": 15,
+      "hidden": 32,
+      "dropout": 0.5,
+      "learning_rate": 0.001,
+      "weight_decay": 0.0001,
+      "batch_size": 64
+    },
+    "DeepConvNet": {
+      "dropout": 0.25,
+      "learning_rate": 0.0005,
+      "weight_decay": 0.0001,
+      "batch_size": 64
+    }
+  },
+  "artifact_design": {
+    "injector": "NoiseInjectorV2",
+    "artifact_partition": "test",
+    "artifact_split_seed": 1,
+    "noise_types": ["EOG", "EMG", "ECG", "motion"],
+    "snr_db": [-5, 0, 5],
+    "denoisers": ["EEGDnet", "EEGIFNet", "SimpleCNN"],
+    "denoising": "published checkpoints, per-channel standardization, 512-point windows, 256-point constant-power overlap-add",
+    "residual_alphas": [0.0, 0.05, 0.1, 0.2, 0.35, 0.5, 1.0],
+    "primary_alpha_rule": "one alpha per artifact, shared across SNR, denoisers, endpoints and decoders; selected only on development subjects",
+    "secondary_alpha_rule": "one global alpha shared across all artifacts"
+  },
+  "development_gate_per_endpoint_decoder": {
+    "clean_macro_f1_min": 0.55,
+    "mean_degradation_min": 0.03,
+    "mean_recovery_min": 0.015,
+    "positive_subjects_min": "3/4",
+    "positive_denoisers_min": "2/3"
+  },
+  "task_level_development_gate": "at least three of four endpoint-decoder families pass, with both endpoints and both decoders represented",
+  "confirmation_analysis": {
+    "n_subjects": 28,
+    "aggregation": "average folds, SNR cells and selected artifact cells within subject before inference",
+    "tests": ["paired subject bootstrap 95% CI", "two-sided Wilcoxon signed-rank"],
+    "multiplicity": "Holm correction across the four endpoint-decoder recovery families",
+    "degradation_requirement": "mean >=0.03 and bootstrap CI lower bound >0",
+    "recovery_requirement": "mean >=0.015, bootstrap CI lower bound >0, Holm-adjusted p<0.05, positive in >=20/28 subjects, and >=2/3 denoisers positive"
+  },
+  "reproducibility": {
+    "master_seed": 20260926,
+    "dtype": "float32",
+    "nonfinite_policy": "fail",
+    "resume_policy": "atomic per-fold checkpoints and per-cell manifest writes",
+    "gpu_plan": {
+      "gpu0": "V TSception training, then one development subject evaluation",
+      "gpu1": "V DeepConvNet training, then one development subject evaluation",
+      "gpu2": "A TSception training, then one development subject evaluation",
+      "gpu3": "A DeepConvNet training, then one development subject evaluation"
+    }
+  }
+}

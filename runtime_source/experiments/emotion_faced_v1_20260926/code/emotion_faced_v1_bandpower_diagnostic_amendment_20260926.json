@@ -1,0 +1,12 @@
+{
+  "amendment_id": "emotion_faced_v1_bandpower_diagnostic_20260926",
+  "stage": "development-only negative-control diagnostic",
+  "purpose": "Test whether a simple low-capacity spectral readout can decode the unchanged self-report V/A labels above the weak waveform decoders; not a replacement for required TSception/DeepConvNet benchmark families.",
+  "subjects": "all 20 preallocated FACED development subjects, with the unchanged endpoint eligibility rule",
+  "window": "early32 canonical",
+  "features": "Welch log10 power averaged across the eight 4-second segments and channels in four fixed scalp regions (frontal, central/temporal, parietal, occipital) for five fixed bands: 1-4, 4-8, 8-13, 13-30, 30-45 Hz; 20 trial features",
+  "classifier": "StandardScaler fit only on outer training trials followed by L2 logistic regression, C=1, class_weight=balanced, liblinear solver, no hyperparameter search",
+  "split_and_metric": "same subject-level four stratified video-trial folds and macro-F1 as FACED primary protocol; all 28 trials predicted exactly once",
+  "interpretation": "Exploratory mechanism diagnostic only; any apparent superiority requires an independently frozen study. It cannot pass the original four-family TSception/DeepConvNet gate.",
+  "confirmation_access": false
+}

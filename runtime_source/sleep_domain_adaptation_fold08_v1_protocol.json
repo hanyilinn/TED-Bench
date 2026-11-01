@@ -1,0 +1,9 @@
+{
+  "schema_version": 1, "protocol_id": "sleep_domain_adaptation_fold08_v1", "frozen_before_training": true, "seed": 20260917,
+  "dataset": "sleepedf78", "paradigm": "subject_wise", "fold": 8,
+  "partition_contract": "fold-8 train persons build the denoiser adaptation pool; fold-8 validation persons provide checkpoint selection; fold-8 test persons remain unread until frozen downstream confirmation",
+  "model": "EEGDnet", "noise_type": "EOG", "arms": ["all_target_stage_balanced"],
+  "training": {"windows_per_arm": 8000, "windows_per_stage": 1600, "validation_windows": 2050, "validation_windows_per_stage": 410, "max_selected_validation_windows_per_recording": 128, "window_seconds": 2.0, "target_sfreq_hz": 256, "epochs": 25, "lr": 0.00001, "batch_size": 256, "lambda_band": 0.05, "lambda_identity": 1.0, "band_weights": [1,1,1,1,1], "max_selected_windows_per_recording_per_arm": 32},
+  "candidate_sampling": {"max_epochs_per_training_recording": 256, "max_epochs_per_validation_recording": 512, "one_deterministic_random_2s_crop_per_selected_30s_epoch": true, "stage_stratified": true},
+  "downstream_confirmation": {"artifact": "EOG", "snr_db": 0.0, "residual_alpha": 0.5, "alpha_origin": "prospectively fixed from fold-1 validation; not reselected", "primary_classifier": "AttnSleep", "secondary_bounded_classifier": "AttnSleep", "independent_unit": "test person", "decision": "AttnSleep-only expansion"}
+}

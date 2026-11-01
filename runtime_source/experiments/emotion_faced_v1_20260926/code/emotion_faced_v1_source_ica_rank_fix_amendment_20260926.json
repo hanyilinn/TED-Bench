@@ -1,0 +1,10 @@
+{
+  "addendum_to": "emotion_faced_v1_source_inspired_ica_pilot_20260926",
+  "stage": "technical repair before any ICA-cleaned decoder outcome",
+  "observed_issue": "The original n_components=0.99 variance rule selected only one PCA component for sub-000 trial 0 (first component explained 99.0353%); preprocessing stopped before writing any cleaned subject cache or training any decoder.",
+  "read_only_check": "Across three pilot subjects, filtered channel RMS never exceeded 5 times the within-trial median; largest ratio was 3.3, so a single gross-amplitude channel did not explain the issue.",
+  "repair": "Use 29 ICA components for 30 average-referenced scalp channels, reducing dimensionality by one as recommended for average-reference rank deficiency. Keep the same FastICA, deterministic seeds, max_iter=400, Fp1/Fp2 ocular identification, at-most-two component exclusion, labels, trial folds and pilot advance rule.",
+  "source": "https://mne.tools/1.8/generated/mne.preprocessing.ICA.html",
+  "limitation": "A fixed 29-component ICA can still be unstable if other numerical ranks are deficient; record convergence warnings and fail rather than silently change the method again.",
+  "confirmation_access": false
+}

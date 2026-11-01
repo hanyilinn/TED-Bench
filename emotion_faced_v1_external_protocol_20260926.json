@@ -1,0 +1,80 @@
+{
+  "protocol_id": "emotion_faced_v1_external_20260926",
+  "status": "frozen_before_faced_eeg_download_or_outcome_evaluation",
+  "purpose": "Independent external validation of the task-oriented EEG denoising benchmark while keeping the DEAP v3 confirmation decision unchanged.",
+  "dataset": {
+    "name": "FACED",
+    "archive": "NEMAR nm000112",
+    "version": "v1.1.3",
+    "license": "CC-BY-4.0",
+    "archive_url": "https://nemar.org/dataset/nm000112",
+    "n_participants": 123,
+    "source_is_read_only": true
+  },
+  "allocation": {
+    "manifest": "remote_work/emotion_faced_v1_allocation_20260926.json",
+    "method": "seeded proportional sex x age-band (<23 versus >=23) stratification using participants.tsv only",
+    "metadata_previously_inspected_subjects": ["sub-000", "sub-001"],
+    "pilot_development_subjects": ["sub-000", "sub-001", "sub-041", "sub-100"],
+    "n_development": 20,
+    "n_confirmation": 40,
+    "n_reserve_untouched": 63,
+    "independent_unit": "participant",
+    "confirmation_eeg_and_ratings_access": "not before all preprocessing, model, denoiser and analysis settings are frozen"
+  },
+  "endpoints": {
+    "V": "self-reported Valence >=3.5 versus <3.5",
+    "A": "self-reported Arousal >=3.5 versus <3.5",
+    "neutral_videos": "retained and labeled by their self-reported V/A ratings, not by stimulus category",
+    "ineligibility": "for a given endpoint, missing rating, fewer than 28 valid video trials, or fewer than 4 trials in either class; enumerate all exclusions and retain the subject in the other endpoint if eligible"
+  },
+  "preprocessing": {
+    "input": "BDF continuous EEG at 1000 Hz; one events.tsv per subject",
+    "channel_policy": "use the 30 scalp EEG channels in channels.tsv order, excluding A1 and A2 mastoid channels; require identical names/order or fail",
+    "reference": "subtract instantaneous 30-channel average reference",
+    "video_window": "32 seconds from 2 through 34 seconds after each of the 28 video onsets; reject shorter or out-of-bounds windows",
+    "resampling": "scipy.signal.resample_poly up=16 down=125 to 128 Hz with antialias filter",
+    "filter": "the existing benchmark third-order zero-phase 1-45 Hz Butterworth on the 128 Hz signal; inject artifacts into the pre-filtered input and verify the injector clean output equals this filter",
+    "shape": "28 trials x 8 non-overlapping segments x 30 channels x 512 samples",
+    "decoder_normalization": "same per-4-second-window global z-score as DEAP for initial pipeline",
+    "fit_scope": "all learned normalization and weights fitted within each subject's outer training trials only"
+  },
+  "decoder_evaluation": {
+    "models": ["TSception", "DeepConvNet"],
+    "model_geometry": "same model families as DEAP, adapted only to 30 input channels and 8 segments per trial",
+    "cross_validation": "4 stratified outer folds per subject by trial, deterministic seed 20260926+subject index; 20% stratified inner validation from each outer-training partition",
+    "baseline_training": "same DEAP v3 replace50 augmentation for TSception and A-DeepConvNet, concat50 for V-DeepConvNet, unless changed by an explicitly logged development amendment before confirmation",
+    "checkpoint_selection": "within-fold mean of clean and train-augmentation validation trial macro-F1; never outer test",
+    "prediction": "average segment logits within trial before argmax",
+    "primary_metric": "per-subject trial-level macro-F1, then average across independent subjects"
+  },
+  "noise_and_denoising": {
+    "artifacts": ["EOG", "EMG", "ECG", "motion"],
+    "snr_db": [-5, 0, 5],
+    "noise_source_partition": "test, split_seed=1, disjoint from denoiser training artifact partition",
+    "injector": "existing NoiseInjectorV2 at 128 Hz with the 30 named scalp channels and anatomical electrode coordinates",
+    "denoisers": ["EEGDnet", "EEGIFNet", "SimpleCNN"],
+    "initial_checkpoints": "frozen DEAP v3 final12 task-preserving denoiser checkpoints, applied channel-wise without FACED confirmation adaptation",
+    "development_adaptation_option": "if initial development screen fails, any FACED-specific denoiser fine-tuning uses development subjects only with subject-disjoint validation and a new frozen amendment; no confirmation access",
+    "postprocessing": "512-sample overlap-add, 256-sample hop; residual alphas frozen on development data and shared across endpoints, decoders and subjects"
+  },
+  "stages": {
+    "pilot": "download and process only four preassigned development subjects; audit BDF/channel/event/trial-shape and run one fold per decoder/endpoint before broader download",
+    "development": "complete all 20 preassigned development subjects; select at most one final method by the frozen primary gate, retaining failures",
+    "confirmation": "after lock, evaluate 40 preassigned previously untouched subjects exactly once",
+    "reserve": "63 subjects remain untouched unless a separately documented future study is explicitly authorized"
+  },
+  "confirmation_gate": {
+    "family_clean_macro_f1_min": 0.55,
+    "family_mean_clean_to_noisy_degradation_min": 0.03,
+    "degradation_bootstrap_ci_lower_gt": 0,
+    "family_mean_denoised_minus_noisy_recovery_min": 0.015,
+    "recovery_bootstrap_ci_lower_gt": 0,
+    "recovery_wilcoxon_holm_p_lt": 0.05,
+    "positive_subject_fraction_min": 0.75,
+    "positive_denoisers_min": 2,
+    "task_gate": "at least 3 of 4 V/A x TSception/DeepConvNet families pass, with both endpoints and both decoders represented",
+    "statistics": "subject-level paired means, 20000-resample subject bootstrap 95% CI, two-sided Wilcoxon recovery tests with Holm correction across four families",
+    "interpretation": "FACED is external dataset evidence and does not retroactively convert the failed DEAP v3 gate to PASS"
+  }
+}

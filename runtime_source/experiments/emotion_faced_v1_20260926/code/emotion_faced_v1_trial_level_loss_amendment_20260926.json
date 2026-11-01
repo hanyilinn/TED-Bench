@@ -1,0 +1,24 @@
+{
+  "amendment_id": "emotion_faced_v1_trial_level_waveform_loss_pilot_20260926",
+  "stage": "development_pilot_only",
+  "reason": "FACED self-report labels belong to a 32-second video trial, whereas the current waveform models minimize eight independent four-second segment losses. A fixed low-capacity trial-aggregated spectral diagnostic outperformed both original waveform families on clean development EEG.",
+  "primary_protocol_unchanged": "emotion_faced_v1_external_20260926",
+  "subjects": ["sub-000", "sub-001", "sub-041"],
+  "families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "window": "early32 canonical",
+  "data_and_split": "same 28 video trials, self-reported V/A labels, four stratified outer folds, 30 channels, eight four-second segments, per-segment global z-score, and trial-logit aggregation as the fixed-epoch baseline",
+  "model_architecture": "unchanged TSception or DeepConvNet waveforms; one two-class output for each four-second segment",
+  "changed_training_objective": "for each batch of whole trials, average the eight segment logits per trial and apply one class-weighted cross-entropy loss to its trial label; no segment labels used independently",
+  "hyperparameters": {
+    "batch_size_trials": 4,
+    "TSception_epochs": 12,
+    "DeepConvNet_epochs": 10,
+    "TSception_learning_rate": 0.001,
+    "DeepConvNet_learning_rate": 0.0005,
+    "optimizer": "AdamW, weight decay 0.0001",
+    "augmentation": "none, clean carrier diagnostic",
+    "checkpoint_selection": "fixed epoch, no outer-test or validation-based selection"
+  },
+  "pilot_advance_rule": "The three-subject pilot licenses extension to all 20 development subjects only if pooled paired macro-F1 improves >=0.03 versus matched clean-only fixed-epoch baseline and at least three of four families have positive mean deltas. Pilot is never a benchmark pass.",
+  "confirmation_access": false
+}

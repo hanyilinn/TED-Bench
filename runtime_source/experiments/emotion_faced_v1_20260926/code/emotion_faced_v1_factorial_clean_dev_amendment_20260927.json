@@ -1,0 +1,20 @@
+{
+  "amendment_id": "emotion_faced_v1_corrected_clean_2x2_factorial_20260927",
+  "stage": "exploratory development clean-carrier screen, fixed before running any 2x2 cell",
+  "question": "On the corrected FACED carrier, do amplitude preservation and video-trial-level supervision interact to improve TSception/DeepConvNet emotion decoding?",
+  "independent_unit": "participant; eight 4-second segments and 28 video trials remain nested within participant",
+  "population": "the same frozen 20 FACED development participants, V/A x TSception/DeepConvNet; exclude a participant-family only if fewer than four of the 28 trials are in either class",
+  "factors": {
+    "normalizer": ["per-segment channel-time z-score", "one scalar RMS estimated on the outer training-fold video trials and applied unchanged to train/test"],
+    "supervision": ["cross-entropy on all 8 segment logits with repeated video label", "cross-entropy on the mean of 8 segment logits against the video label"]
+  },
+  "cell_order": ["z_segment", "z_trial", "rms_segment", "rms_trial"],
+  "run_schedule": "seeded 20260927 random order of participant-family blocks and within-block four-cell/GPU assignments; four concurrent jobs per block, one per GPU, with a saved immutable schedule manifest",
+  "held_constant": "filter-first corrected 1-45-Hz late32 cache, 30 channels at 128 Hz, video-level fourfold stratified trial-disjoint splits, seeds/model initialization, TSception and DeepConvNet architectures, AdamW learning rates (1e-3/5e-4), 1e-4 weight decay, class weights, four trials (32 segments) per optimizer step, fixed epochs (V_TS 8, A_TS 7, V_DC 6, A_DC 6), and mean-logit video-level evaluation",
+  "comparison": "complete all four factorial cells on identical eligible participant-family sets; report all 16 family-cell means, per-subject scores, descriptive participant-bootstrap intervals and within-factor paired contrasts; no significance claim from exploratory cell selection",
+  "selection_rule": "choose exactly one cell for all four families by (1) greatest number of families with mean participant macro-F1 >=0.55, (2) greatest unweighted mean of the four family means, (3) earliest listed cell_order; all rules fixed before any new cell outcome",
+  "advance_rule": "only if the selected single cell has clean mean participant macro-F1 >=0.55 in at least three of four families, design and run a separately frozen development artifact/SNR/denoiser grid; otherwise stop this path without opening FACED confirmation",
+  "confirmation_rule": "40 preallocated FACED confirmation participants and 30 reserve participants remain unopened during development; a passed clean screen alone is not a denoising or external-confirmation result",
+  "interpretation": "All 20 development participants have been used in prior diagnostics. This new factorial is exploratory and cannot retroactively change the DEAP v3 1/4 strict confirmation failure or turn prior FACED pilot results into independent replication.",
+  "method_reference": "Kassis T, Agarwal V, He Y, Patel D, Brueckner AM. Scientific Agent Skills: A Library of Procedural Knowledge for Research Agents. arXiv:2609.00065 (current v2 checked 2026-09-27). https://doi.org/10.48550/arXiv.2609.00065"
+}

@@ -1,0 +1,10 @@
+{
+  "amendment_id": "emotion_deap_v1_clean_filter_single_application",
+  "locked_at": "2026-09-26T11:05:00+08:00",
+  "timing": "after decoder training, before any noisy or denoised DEAP metric was produced",
+  "observed_failure": "the evaluation consistency assertion detected that already bandpass-filtered clean data was passed into NoiseInjectorV2, whose public inject_dB method applies the same clean filter internally",
+  "implementation_correction": "pass the original unfiltered continuous DEAP trial to inject_dB; retain the separately once-filtered clean trial as the classifier training and clean-reference condition; assert injector clean equals that once-filtered reference",
+  "protocol_impact": "none; the preregistered requirement was one 1-45 Hz clean filter identical to NoiseInjectorV2",
+  "outcome_impact": "none observed; evaluation stopped at the first EOG clean-consistency assertion before noisy or denoised metrics were computed",
+  "confirmation_set": "untouched"
+}

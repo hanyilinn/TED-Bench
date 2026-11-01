@@ -1,0 +1,25 @@
+{
+  "plan_id": "emotion_faced_v1_joint_va_pilot_20260927",
+  "stage": "exploratory FACED development-only clean-carrier pilot, frozen before joint-model outcomes",
+  "question": "Does equal-weight V/A joint supervision of the same waveform backbone improve clean trial-disjoint decoding versus matched single-endpoint supervision?",
+  "pilot_subjects": ["sub-000", "sub-001", "sub-041"],
+  "reason_for_subjects": "The same three previously examined, V/A-eligible FACED development participants; no newly held-out evidence is claimed.",
+  "allocation_guard": "All pilot IDs must be in the frozen 20 development IDs and absent from 40 confirmation and 30 reserve IDs. No other FACED participant files may be opened.",
+  "input": "Existing filter-first corrected late32 cache, 28 whole-video trials, 30 scalp channels, 8 four-second waveform segments per trial, 128 Hz, fixed >=3.5 self-report V/A labels.",
+  "decoders": ["TSception", "DeepConvNet"],
+  "architecture": "For each decoder, use its existing waveform model with four output logits: first two for V, last two for A. The joint and V-only/A-only sham controls have identical full architecture and exactly copied initial weights.",
+  "folds": "For each subject, choose the first k=0..999 for which StratifiedKFold(n_splits=4, shuffle=True, random_state=20260926+subject_number+k) on V has both V and A classes in every held-out fold; choose using labels only, before training. Apply the same four whole-video train/test partitions to all three arms.",
+  "arms": {
+    "joint": "0.5*(class-weighted V segment CE + class-weighted A segment CE)",
+    "V_only_sham": "class-weighted V segment CE on first output pair; remaining output pair unused",
+    "A_only_sham": "class-weighted A segment CE on second output pair; remaining output pair unused"
+  },
+  "training": "Per-four-second-segment channel-time z-score; train only on outer-train video trials; four trials per optimizer batch; AdamW weight_decay=1e-4, LR=1e-3 TSception or 5e-4 DeepConvNet; 32 fixed epochs TSception and 24 fixed epochs DeepConvNet; no checkpoint selection or early stopping; same seeded batch order and arm-specific reset of training RNG.",
+  "inference": "Average eight held-out segment logits within each video for each endpoint; argmax the corresponding two-logit head. Pool four fold predictions to 28 video decisions, compute binary macro-F1 per subject and endpoint. The subject is the independent summary unit.",
+  "comparisons": "For each endpoint-decoder family compare joint to the same-initialization, same-fold, same-training-hyperparameter endpoint-only sham. Report every participant and all four families, including losses and negative gains.",
+  "pilot_progression_rule": "Only if at least three of four joint family means are >=0.55, at least three corresponding paired mean gains are >=0.03, and at least two of three pilot subjects improve in those same families may a separate all-development replication be frozen. Otherwise stop this branch without a FACED denoising grid or confirmation access.",
+  "pilot_gate": {"minimum_passing_families": 3, "minimum_joint_clean_macro_f1": 0.55, "minimum_paired_gain": 0.03, "minimum_positive_subjects_of_three": 2},
+  "interpretation": "A three-subject development pilot is hypothesis screening only. Even a pass would not establish FACED clean viability, noise degradation, denoising recovery, external confirmation or equivalence to MI/sleep. Original DEAP strict 1/4 and all prior FACED failed screens remain unchanged.",
+  "confirmation_access": false,
+  "skill_method_reference": "Kassis et al., Scientific Agent Skills, arXiv:2609.00065, https://doi.org/10.48550/arXiv.2609.00065"
+}

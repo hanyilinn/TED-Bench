@@ -1,0 +1,22 @@
+{
+  "amendment_id": "emotion_faced_v1_corrected_epoch_curve_dev_20260927",
+  "frozen_before_new_decoder_outcomes": true,
+  "stage": "exploratory development-only clean-carrier training-duration screen",
+  "question": "Are the short fixed training runs of the corrected FACED waveform carriers undertrained?",
+  "participants": "exactly the frozen 20 FACED development participants; eligibility remains at least four of 28 whole-video trials in each self-rated V/A class; 40 confirmation and 30 reserve participants remain unopened",
+  "families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "independent_unit": "participant; trials and waveform views are nested within participant",
+  "carrier_and_split": "filter-first corrected late32 cache, 30 channels at 128 Hz, unchanged self-rated binary V/A labels and participant-specific four-fold stratified whole-video test splits",
+  "training_control": "the corrected 2x2 factorial z_segment cell: per-segment channel-time z-score, segment-level class-weighted cross-entropy, four training videos per optimizer batch, TSception/DeepConvNet classes, AdamW LR 0.001/0.0005, weight decay 0.0001, unchanged seeds and shuffling",
+  "base_epochs": {"V_TS": 8, "A_TS": 7, "V_DC": 6, "A_DC": 6},
+  "epoch_multipliers": [1, 2, 4],
+  "checkpoint_policy": "train one continuous trajectory per participant-family-fold; evaluate held-out whole videos only after the three fixed epoch counts, average eight segment logits per video, archive all checkpoint predictions and weights; no early stopping or per-participant checkpoint choice",
+  "baseline_parity": "all 1x held-out video predictions and labels must exactly match the previous corrected factorial z_segment subject summaries; if not, label this experiment technically invalid and do not interpret 2x/4x as a matched duration comparison",
+  "run_order": "seeded random permutation of 80 participant-family jobs, one job per GPU in four-job batches; log failures and retain partial output without silent replacement",
+  "selection_rule": "select one common multiplier across all four families by (1) the greatest number of family participant-mean macro-F1 values >=0.55, (2) the greatest unweighted mean of the four family means, (3) smallest multiplier; report every cell and participant, not only the selected one",
+  "progression_rule": "only if baseline parity passes and the selected common multiplier reaches participant-mean clean macro-F1 >=0.55 in at least three of four families may a separately frozen development artifact/SNR/denoiser grid begin; otherwise stop this branch",
+  "analysis": "pooled held-out whole-video macro-F1 within each participant, unweighted participant means and paired subject differences; bootstrap intervals are descriptive because all development participants have been repeatedly viewed",
+  "interpretation_limit": "This is exploratory adaptation to development data, not an independent replication, a denoising result, or a change to DEAP's failed strict 1/4 confirmation. A successful clean gate would not establish noise degradation or denoising recovery.",
+  "confirmation_access": false,
+  "method_reference": "Kassis et al., Scientific Agent Skills, arXiv:2609.00065, https://doi.org/10.48550/arXiv.2609.00065"
+}

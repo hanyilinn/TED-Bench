@@ -1,0 +1,21 @@
+{
+  "id": "emotion_deap_v8_a_dc_pooling_screen_20260927",
+  "status": "fixed_before_new_pooling_outputs",
+  "purpose": "Test whether trial aggregation, without changing weights or training data, can rescue the clean A x DeepConvNet anchor on already-seen DEAP development subjects.",
+  "scope": "Exploratory development diagnostic only; no independent DEAP confirmation remains.",
+  "subjects": [1, 5, 9, 13, 17, 21, 25, 29],
+  "family": "A_DC",
+  "existing_models": "/data2/ylhan2026/09_Benchmark_EEGDenoise/experiments/emotion_deap_v2_method_gate_20260926/models/A_DC",
+  "data_policy": "Read the original DEAP source and existing checkpoints only; write all new outputs under the benchmark project.",
+  "aggregation_rules": {
+    "baseline": "argmax of arithmetic mean of 15 two-class logits per trial, as in v2",
+    "median_logit": "argmax of coordinate-wise median of 15 logits",
+    "mean_probability": "argmax of arithmetic mean of 15 softmax probabilities",
+    "majority_vote": "argmax of 15 per-segment class predictions (odd count, no tie)"
+  },
+  "evaluation": "Frozen fivefold out-of-fold test trials, subject-level 40-trial macro-F1; each trial predicted once; verify baseline against existing method-gate manifests exactly.",
+  "clean_screen": "For any fixed alternative to advance to noisy/denoised analysis, mean clean macro-F1 over eight subjects must be at least 0.55, improvement over baseline at least 0.015, and at least 6/8 subjects must improve strictly. Do not choose subject-specific aggregation.",
+  "selection_if_multiple": "Largest mean clean improvement, then more improved subjects, then median_logit > mean_probability > majority_vote.",
+  "failure_rule": "If none advances, stop without generating new noisy/denoised outputs; retain every candidate's results and report the negative screen.",
+  "interpretation": "A passing screen authorizes only further development analysis; it cannot revise the frozen DEAP v3 confirmation or manuscript claim."
+}

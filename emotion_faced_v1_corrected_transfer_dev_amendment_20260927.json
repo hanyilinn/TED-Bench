@@ -1,0 +1,26 @@
+{
+  "amendment_id": "emotion_faced_v1_corrected_transfer_full_dev_20260927",
+  "frozen_before_outcome_access": true,
+  "status": "development-only clean-carrier experiment",
+  "rationale": "The previous stimulus-disjoint transfer pilot failed on an early32 cache subsequently found to contain severe boundary transients. The corrected late32 filter-first cache may change whether source-subject pretraining transfers. A completed 2x2 prediction diagnosis shows that global one-class prediction collapse is uncommon; this experiment targets small target-subject training-set size rather than changing labels or the benchmark gate.",
+  "subjects": "exactly the previously frozen 20 FACED development participants; confirmation 40 and reserve 30 inaccessible",
+  "families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "source_cache": "cache_filter_first_development, late32, 1-45 Hz filter-first, 30 EEG channels, 128 Hz, 28 videos x eight 4-s segments",
+  "labels": "unchanged participant self-ratings; V and A each use the existing binary threshold and the unchanged >=4 trials per class eligibility rule",
+  "splits": "same four participant-specific stratified whole-video folds as corrected clean screen and factorial; inference is at whole-video level",
+  "test_leakage_barrier": "for each target fold, supervised source-subject pretraining excludes the target participant and all source trials with a video identity appearing in that target test fold; target fine-tuning uses target train trials only",
+  "models": "original waveform TSception and DeepConvNet architectures, 30 x 512 input, no feature extraction",
+  "training": {
+    "normalization": "per four-second segment z-score, same as z_segment factorial control",
+    "pretrain": "12 fixed epochs, trials from all 19 other development subjects (including those whose own target classification is ineligible) after test-video exclusion, weighted segment-level cross-entropy, AdamW weight decay 1e-4, TSception LR 5e-4 or DeepConvNet LR 2.5e-4, batch 128 segments",
+    "target_finetune": "4 fixed epochs on target-fold training videos, weighted segment-level cross-entropy, AdamW weight decay 1e-4, LR 1e-4, batch 64 segments",
+    "matched_control": "same target fine-tuning schedule from the same initial random weights without source pretraining, independently instantiated per fold",
+    "selection": "no test/inner-validation checkpoint choice; fixed epochs and saved seeds"
+  },
+  "primary_metric": "per-participant out-of-fold whole-video macro-F1; participant is independent unit",
+  "analysis": "report all four family means, eligibility counts, descriptive paired transfer-minus-matched-control deltas, and the previously completed corrected z_segment benchmark as a contextual control",
+  "progression_rule": "advance to a separately frozen artifact/SNR/denoiser development grid only if at least three of four transfer family means reach the unchanged clean macro-F1 >=0.55 threshold; otherwise stop this transfer branch",
+  "negative_result_policy": "retain all family and subject results, including harmful transfer, and do not open confirmation or relabel outcomes after failure",
+  "confirmation_access": false,
+  "notes": "This is a new full-development arm on already used development subjects, not independent replication. Batch-size reductions, if a GPU memory error requires them, must be logged as a technical amendment before rerunning affected jobs."
+}

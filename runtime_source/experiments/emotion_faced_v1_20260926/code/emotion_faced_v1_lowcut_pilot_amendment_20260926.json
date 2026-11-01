@@ -1,0 +1,15 @@
+{
+  "amendment_id": "emotion_faced_v1_lowcut_pilot_20260926",
+  "stage": "FACED corrected-cache development preprocessing pilot",
+  "rationale": "The FACED authors' released preprocessing code uses 0.05-47 Hz and comments a 0.5-47 Hz alternative, whereas our corrected carrier uses 1-45 Hz. A 0.5-Hz lower cutoff may retain slow emotion-related EEG activity while remaining numerically stable on 32-second video windows. This is a hypothesis, not an observed outcome.",
+  "source": "https://github.com/Rmin-cmd/FACED_Code/blob/master/Preprocessing/main.py",
+  "independent_unit": "subject",
+  "scope": "three previously probed development participants sub-000, sub-001 and sub-041 only; no FACED confirmation or reserve data",
+  "single_change": "replace both stages of the corrected 1-45-Hz third-order zero-phase Butterworth filter with 0.5-47 Hz, preserving filter-before-resample order",
+  "held_constant": "late32 video windows, 250-to-128-Hz polyphase resampling, 30 channels, average reference, video order, labels, eligibility, fourfold video-trial-disjoint splits, decoder settings, fixed epochs and trial-level mean-logit evaluation",
+  "technical_gate": "all 28 trials for each of the three participants must preserve exact source sample starts, ratings and labels, yield finite 28x8x30x512 arrays with whole-cache RMS <=100 microvolts, and have initial-1-second and final-1-second to central-30-second RMS ratios with median <=5 and maximum <=20 in each participant",
+  "decoder_pilot_gate": "if the technical gate passes, compare the three-subject four-family clean-only decoder scores with matched corrected 1-45-Hz controls; advance to all 20 development subjects only if at least three of four families have both pilot mean macro-F1 >=0.55 and positive paired mean change",
+  "full_development_gate": "the original >=0.55 mean subject macro-F1 in at least three of four families remains required before any denoising grid or confirmation",
+  "interpretation": "development-only, exploratory; no redefinition of the DEAP v3 confirmation decision or FACED clean prerequisite",
+  "confirmation_access": false
+}

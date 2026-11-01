@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "protocol_id": "emotion_feature_norm_v3_20260925",
+  "created_at": "2026-09-25T18:55:00+08:00",
+  "status": "post-v2-confirmation exploratory development; requires fresh replication before confirmatory claims",
+  "motivation": "v2 established clear noisy degradation but denoiser-aware full replacement failed to recover across session 3, consistent with DE distribution shift.",
+  "data_leakage_control": "Every transform is fitted on clean TRAIN windows only and applied unchanged to clean, noisy and denoised validation/test windows.",
+  "development": {
+    "dataset": "SEED",
+    "paradigm": "subject-dependent",
+    "splits": [2, 8, 17, 23],
+    "classifier": "GCBNet",
+    "protocol": "frozen_clean only",
+    "normalization_candidates": ["bandz", "chanz", "winz", "zscore"],
+    "denoisers": ["EEGDnet", "EEGIFNet", "CT_DCENet", "ResCNN", "SimpleCNN"],
+    "artifacts": ["EOG", "EMG", "ECG", "motion"],
+    "snr_db": [-5.0, 0.0, 5.0],
+    "selection_unit": "mean all cells within split first",
+    "selection_rule": "Among candidates passing every gate, choose maximum mean recovery; ties follow the declared candidate order.",
+    "gate": {
+      "mean_clean_macro_f1_min": 0.45,
+      "mean_degradation_macro_f1_min": 0.05,
+      "positive_degradation_split_fraction_min": 0.75,
+      "mean_recovery_macro_f1_min": 0.015,
+      "positive_recovery_split_fraction_min": 0.75,
+      "denoisers_with_positive_mean_recovery_min": 3
+    }
+  },
+  "expansion": {
+    "if_gate_passes": "Lock the normalization and evaluate additional session-1/2 splits before any new session-3 or SEED-IV inference.",
+    "claim_limit": "Results are exploratory because the v2 session-3 outcomes were already opened before this protocol was written."
+  }
+}

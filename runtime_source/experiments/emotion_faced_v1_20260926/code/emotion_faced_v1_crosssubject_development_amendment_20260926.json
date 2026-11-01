@@ -1,0 +1,21 @@
+{
+  "amendment_id": "emotion_faced_v1_crosssubject_development_20260926",
+  "status": "frozen_before_crosssubject_model_outcomes",
+  "reason": "The preallocated 20-subject within-subject 4-fold development baseline produced family mean clean trial macro-F1 of 0.4906, 0.4984, 0.4588, and 0.4730, all below the original 0.55 clean requirement. Each subject has only 28 video trials; the present experiment tests whether pooling training subjects improves the decoder without using confirmation data.",
+  "scope": "FACED development only. DEAP v3 confirmation remains FAIL. No FACED confirmation EEG or ratings may be read for this screen.",
+  "source_development_allocation": "emotion_faced_v1_usable_allocation_20260926.json",
+  "eligibility": "For each endpoint, retain only the preallocated development subjects with at least 4 valid trials in each self-reported class; document all exclusions without replacing subjects.",
+  "outer_evaluation": "Four deterministic GroupKFold splits over eligible development subjects, grouped by subject; each subject is tested once by a model trained and selected using only other subjects.",
+  "inner_validation": "For each outer split, a seed-20260926 deterministic 20% subset of the remaining subjects is held out for validation; no EEG segment from a test or validation subject enters model fitting.",
+  "arms": [
+    "clean-only waveform decoder training",
+    "DEAP v3-compatible train-partition replace50 for V/A TSception and A DeepConvNet, concat50 for V DeepConvNet"
+  ],
+  "decoders": ["TSception", "DeepConvNet"],
+  "labels": ["self-reported Valence >=3.5", "self-reported Arousal >=3.5"],
+  "normalization": "Per 4-second window global channel-time z-score, identical to the within-subject baseline.",
+  "model_selection": "Mean across validation subjects of the average clean and training-augmentation trial macro-F1 for the augmented arm; clean trial macro-F1 for the clean-only arm. No outer-test outcome is used to choose an epoch.",
+  "optimizer": "AdamW; TSception lr 0.001, DeepConvNet lr 0.0005, weight decay 0.0001, batch 128, maximum 60 epochs, minimum 10, early-stop patience 8; class-weighted cross entropy.",
+  "descriptive_advance_screen": "Compare subject-level out-of-fold clean macro-F1 with the within-subject baseline and the fixed 0.55 clean requirement. Do not run the full denoising grid or claim external success if the clean task carriers remain inadequate.",
+  "confirmation_rule": "If a cross-subject arm merits advancement, freeze the final full-development model training and denoiser connection in a new amendment before accessing any of the 40 confirmation subjects. The original 3-of-4 family confirmation gate and all thresholds remain unchanged."
+}

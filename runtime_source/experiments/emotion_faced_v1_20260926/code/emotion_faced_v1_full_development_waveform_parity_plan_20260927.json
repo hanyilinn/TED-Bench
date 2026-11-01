@@ -1,0 +1,16 @@
+{
+  "plan_id": "emotion_faced_v1_full_development_waveform_parity_20260927",
+  "stage": "read-only technical provenance audit; fixed before 20-subject results",
+  "question": "Does every corrected FACED development waveform cache numerically reconstruct from the declared public Zarr EEG samples, channel map, and filter/resample pipeline?",
+  "population": "Exactly the 20 previously allocated development subjects in emotion_faced_v1_usable_allocation_20260926.json; reject any other subject ID",
+  "source": "NEMAR FACED nm000112 Zarr, using the 28 per-video source sample starts previously checked against development BIDS events",
+  "target": "Existing cache_filter_first_development NPZ plus JSON manifest, read-only",
+  "procedure": "Independently read Zarr digital EEG and channel scale/offset, retain 30 scalp channels, 1–45 Hz 3rd-order Butterworth zero-phase filter at 250 Hz, average reference, resample_poly 64/125, then same bandpass at 128 Hz and reshape into eight 4-s windows per video. Do not invoke the production preprocessing function or alter any cache.",
+  "acceptance": "For each subject, both raw-resampled and clean-segment arrays have the expected shape, finite entries, matching channel order, maximum absolute difference <=0.005 microvolt and RMS error/reference RMS <=0.001. Preserve the earlier stricter 0.001-microvolt 3-subject failure as historical, not silently superseded.",
+  "audit_unit": "Subject; report all 20 rows and any failures, without interpreting sample values as independent replicates",
+  "stop_and_next_action": "If any subject fails, stop decoder exploration, diagnose source/processing mismatch without accessing confirmation. If all pass, narrow the remaining FACED clean-carrier explanations but do not claim task evidence, denoising recovery, or independent validation.",
+  "confirmation_access": false,
+  "reserve_access": false,
+  "model_training": false,
+  "denoising_grid": false
+}

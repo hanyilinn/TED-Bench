@@ -1,0 +1,32 @@
+{
+  "amendment_id": "emotion_faced_deap_transfer_v1_pilot_20260927",
+  "status": "fixed_before_new_model_outcomes",
+  "scope": "FACED corrected-cache development pilot, not external confirmation",
+  "question": "Does DEAP V/A waveform pretraining improve trial-disjoint FACED clean decoding relative to an identical target-only scratch control?",
+  "source_dataset": {
+    "directory": "/data2/ylhan2025/10_TSception-main/train_decode",
+    "policy": "strictly read-only",
+    "subjects_zero_indexed": [0, 1, 5, 9, 13, 14, 16, 17, 21, 25, 29, 30],
+    "labels": "Existing binary V or A source labels, no relabeling",
+    "epochs": 12
+  },
+  "target_dataset": {
+    "dataset": "FACED NEMAR nm000112 v1.1.3",
+    "cache": "existing late32 filter-first corrected development cache only",
+    "pilot_subjects": ["sub-000", "sub-001", "sub-041"],
+    "folds": "the same four stratified video-disjoint folds as the corrected FACED development screens",
+    "target_finetune_epochs": 4,
+    "confirmation_access": false,
+    "reserve_access": false
+  },
+  "families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "harmonization": "Take the 26 exact common canonical scalp channel names in DEAP order from both datasets; subtract the 26-channel instantaneous mean within every four-second segment; apply the existing segment-global z normalization. No interpolation, label use or target-test statistics in harmonization.",
+  "model": "Unchanged TSception and DeepConvNet model classes with 26 input channels and 512 time samples; one source pretraining checkpoint per family, reused for every target subject/fold.",
+  "optimizer": "AdamW, weight decay 1e-4, batch 128, class-weighted cross-entropy. Pretrain LR 5e-4 TSception or 2.5e-4 DeepConvNet; target LR 1e-4, batch 64 for both arms. Per-segment supervision and mean-logit trial prediction.",
+  "control": "Scratch arm starts from the exact saved pretraining initial state before any DEAP updates. For each target fold the transfer and scratch arms use identical target training trials, four epochs, class weights and seeded minibatch/dropout sequence.",
+  "independent_unit": "FACED participant; compare paired participant-level 28 held-out-video macro-F1, not segment-level pseudo-replicates.",
+  "pilot_progression": "At least 3 of 4 families must have pilot mean clean macro-F1 >=0.55, paired transfer-minus-scratch mean >=0.03, and strictly positive transfer-minus-scratch for >=2 of the 3 pilot subjects. All three conditions are required for each advancing family.",
+  "if_pilot_passes": "Freeze the same setting and run all 20 allocated FACED development subjects; only if at least 3/4 family means meet the unchanged 0.55 clean prerequisite consider a separately locked artifact/SNR/denoiser grid. FACED confirmation remains unopened until that later gate passes.",
+  "if_pilot_fails": "Do not expand this transfer branch; retain all negative family and subject results.",
+  "known_limitations": "DEAP and FACED have different affect stimuli and label distributions. This is a transfer hypothesis, not proof of a common latent emotion representation. Pilot participants were examined in earlier FACED experiments; pilot results are selection evidence only."
+}

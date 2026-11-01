@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "protocol_id": "sleep_domain_adaptation_v1",
+  "frozen_before_training": true,
+  "seed": 20260917,
+  "dataset": "sleepedf78",
+  "paradigm": "subject_wise",
+  "fold": 1,
+  "partition_contract": "fold-1 train persons build the training pools; fold-1 validation persons build the common validation pool; fold-1 test persons are not read",
+  "model": "EEGDnet",
+  "noise_type": "EOG",
+  "arms": [
+    "generic_public_pretrained_no_target_training",
+    "all_target_stage_balanced",
+    "quality_filtered_target_stage_balanced"
+  ],
+  "training": {
+    "windows_per_arm": 8000,
+    "windows_per_stage": 1600,
+    "validation_windows": 2050,
+    "validation_windows_per_stage": 410,
+    "window_seconds": 2.0,
+    "target_sfreq_hz": 256,
+    "epochs": 25,
+    "lr": 0.00001,
+    "batch_size": 256,
+    "lambda_band": 0.05,
+    "lambda_identity": 1.0,
+    "band_weights": [1, 1, 1, 1, 1],
+    "max_selected_windows_per_recording_per_arm": 32
+  },
+  "candidate_sampling": {
+    "max_epochs_per_training_recording": 256,
+    "one_deterministic_random_2s_crop_per_selected_30s_epoch": true,
+    "stage_stratified": true
+  },
+  "quality_score": {
+    "computed_within_sleep_stage": true,
+    "components": [
+      "log1p_peak_to_peak_percentile",
+      "derivative_rms_ratio_percentile",
+      "positive_excess_kurtosis_percentile",
+      "amplitude_tail_fraction_percentile",
+      "flatline_fraction_percentile"
+    ],
+    "selection": "lowest mean component percentile within each stage, subject to the recording cap",
+    "excluded_from_score": [
+      "low_frequency_power because it is sleep-stage physiology",
+      "high_frequency_power because it can be stage-informative",
+      "AMA relative bad-channel fraction because the sleep decode input is single-channel"
+    ]
+  },
+  "primary_signal_gate": {
+    "partition": "validation only",
+    "identity": "target-domain arms must improve clean-input correlation or not worsen it by more than the frozen tolerance",
+    "recovery": "target-domain arms must improve injected-noise output SNR over the generic pretrained arm",
+    "decision_order": "signal gate first; downstream sleep-staging classification only if the gate passes"
+  },
+  "interpretation": "all-target minus generic estimates target-domain adaptation; quality-filtered minus all-target estimates the incremental effect of excluding technically suspect target windows while holding stage counts, data budget, initialization, optimizer, and noise schedule fixed"
+}

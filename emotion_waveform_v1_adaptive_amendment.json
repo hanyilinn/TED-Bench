@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "parent_protocol": "emotion_waveform_v1_20260925",
+  "created_at": "2026-09-25T21:35:00+08:00",
+  "status": "locked_before_waveform_development_results",
+  "rationale": "The existing task-adapted EEGDnet uses one denoiser checkpoint per artifact and earlier DE-decoder work showed artifact-dependent optimal residual strength. This amendment defines a bounded rescue before any TSception or DeepConvNet development endpoint was available.",
+  "activation": "only if no single global residual alpha passes the development gate after the predeclared preprocessing and 2x2 hyperparameter screens",
+  "stage_4_artifact_specific_residual": {
+    "alpha_candidates": [0.0, 0.05, 0.1, 0.2, 0.35, 0.5, 1.0],
+    "selection_unit": "artifact type",
+    "shared_rule": "within a decoder, select one alpha for each artifact after averaging equally over three SNR levels and the three generic denoisers; the selected artifact mapping is shared by all three denoisers",
+    "selection_order": "maximize subject-averaged development recovery subject to clean/degradation eligibility; ties prefer smaller alpha",
+    "gate": {
+      "minimum_overall_recovery": 0.015,
+      "minimum_positive_development_subjects": "2/2",
+      "minimum_denoisers_with_positive_mean_recovery": 2
+    },
+    "confirmation_policy": "freeze all four alphas and decoder hyperparameters before opening the 13-subject primary confirmation set"
+  },
+  "task_adapted_secondary": {
+    "denoiser": "EEGDnet",
+    "checkpoint_family": "emotion_seed_shared_sh8k",
+    "condition_tag": "shared_sh8k",
+    "role": "secondary mechanism analysis, not evidence of cross-denoiser generality",
+    "selection": "one residual alpha per artifact on the same development blocks",
+    "confirmation_policy": "freeze before primary confirmation and report separately from the generic three-denoiser result"
+  },
+  "multiplicity": "The final two decoder recovery tests remain Holm-corrected. Artifact-resolved tests are descriptive unless separately corrected and are not used to replace the aggregate primary endpoint."
+}

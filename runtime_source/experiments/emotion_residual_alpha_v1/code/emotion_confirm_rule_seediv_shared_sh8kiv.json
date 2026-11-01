@@ -1,0 +1,12 @@
+{
+  "branch_id": "seediv_confirm_shared_sh8kiv_gcb_artifact_alpha_exploratory",
+  "classifier": "GCBNet",
+  "protocol": "frozen_clean",
+  "alpha_by_noise": {
+    "ECG": 1.0,
+    "EMG": 1.0,
+    "EOG": 0.5,
+    "motion": 0.35
+  },
+  "status": "exploratory dataset-specific rule locked from SEED-IV parts 1..30 before evaluating parts 31..45; the development positive-block fraction was 0.7333 and did not pass the predeclared 0.75 gate"
+}

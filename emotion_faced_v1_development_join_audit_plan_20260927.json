@@ -1,0 +1,16 @@
+{
+  "plan_id": "emotion_faced_v1_development_join_audit_20260927",
+  "purpose": "Check whether each existing corrected FACED development-cache trial retains the intended BIDS video event, onset-derived late32 EEG window, and self-reported V/A ratings without an off-by-one or order mismatch.",
+  "scope": "The 20 already allocated FACED development subjects only; read existing events TSV, corrected-cache NPZ/manifest, EEG sidecar and frozen allocation. Do not read confirmation or reserve EEG, events, ratings or caches.",
+  "locked_checks_before_execution": {
+    "participants": "exactly 20 development IDs; sets disjoint from 40 confirmation and 30 reserve IDs",
+    "video_trials": "exactly 28 event rows and cache entries per subject, unique video_index 1..28, sorted by increasing event onset",
+    "timing": "event sample/original sampling rate differs from event onset by <=0.01 seconds; reconstructed late32 250-Hz start equals manifest start; every 8000-sample window lies within its video up to one 250-Hz sample rounding allowance",
+    "ratings": "cache V/A rating arrays exactly equal float32 conversion of the correspondingly ordered event Valence/Arousal columns; all finite in 0..7",
+    "labels": "cache V/A labels exactly equal rating >=3.5; manifest counts match",
+    "provenance": "manifest hashes match events TSV and NPZ bytes; window video ID and source onset sample match event row",
+    "result": "all 560 development trials and both endpoint labels must pass every check; report any mismatch and retain negative output"
+  },
+  "upstream_boundary": "The BIDS converter source maps After_remarks.mat ratings by vid to event video_index, but the original After_remarks.mat and evt.bdf are not in the local benchmark project. This audit cannot prove that upstream BIDS conversion is correct or establish model performance.",
+  "progression": "A clean join weakens a local off-by-one explanation only; it does not override the FACED 0/4 clean-carrier gate or authorize confirmation/denoising runs."
+}

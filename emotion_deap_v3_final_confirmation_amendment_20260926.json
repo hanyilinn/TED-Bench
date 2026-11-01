@@ -1,0 +1,41 @@
+{
+  "amendment_id": "emotion_deap_v3_final_confirmation_20260926",
+  "date": "2026-09-26",
+  "status": "frozen_before_first_access_to_confirmation_subjects",
+  "authorization_basis": "the 12-subject subject-cross-fitted task gate passed all four endpoint-decoder families",
+  "seen_development_subjects": [0, 14, 16, 30, 1, 5, 9, 13, 17, 21, 25, 29],
+  "final_denoiser_train_subjects": [0, 14, 16, 30, 1, 5, 9, 13, 17, 21],
+  "final_denoiser_validation_subjects": [25, 29],
+  "confirmation_subjects": [2, 3, 4, 6, 7, 8, 10, 11, 12, 15, 18, 19, 20, 22, 23, 24, 26, 27, 28, 31],
+  "confirmation_subjects_previously_unopened": true,
+  "final_denoiser_task_name": "final12",
+  "denoiser_training": {
+    "initialization": "emotion_seed_shared_sh4k_b02_id5_v1",
+    "sampling_rate_hz": 128,
+    "models": ["EEGDnet", "EEGIFNet", "SimpleCNN"],
+    "artifacts": ["EOG", "EMG", "ECG", "motion"],
+    "windows_per_train_subject": 400,
+    "windows_per_validation_subject": 300,
+    "epochs": 8,
+    "optimizer": "RMSprop",
+    "learning_rate": 0.000005,
+    "batch_size": 256,
+    "loss_weights": {"waveform": 1.0, "band": 0.2, "identity": 5.0, "first_difference": 0.1}
+  },
+  "decoder_families": {
+    "V_TS": "TSception replace50 noise augmentation",
+    "A_TS": "TSception replace50 noise augmentation",
+    "V_DC": "DeepConvNet concat50 noise augmentation",
+    "A_DC": "DeepConvNet replace50 noise augmentation"
+  },
+  "locked_alpha_by_denoiser_artifact": {
+    "EEGDnet|ECG": 0.5, "EEGDnet|EMG": 0.25, "EEGDnet|EOG": 0.75, "EEGDnet|motion": 1.0,
+    "EEGIFNet|ECG": 1.0, "EEGIFNet|EMG": 0.5, "EEGIFNet|EOG": 1.0, "EEGIFNet|motion": 1.0,
+    "SimpleCNN|ECG": 1.0, "SimpleCNN|EMG": 1.0, "SimpleCNN|EOG": 1.0, "SimpleCNN|motion": 1.0
+  },
+  "independent_unit": "subject",
+  "statistics": "subject-level paired means, 20000-resample bootstrap 95% CI, two-sided Wilcoxon signed-rank recovery tests, Holm correction across four families",
+  "family_pass": "clean >= 0.55; degradation >= 0.03 with CI lower > 0; recovery >= 0.015 with CI lower > 0 and Holm p < 0.05; >=15/20 positive subjects; >=2/3 positive denoisers",
+  "task_pass": "at least 3/4 families pass with both endpoints and both decoders represented",
+  "no_adaptation_rule": "No hyperparameter, alpha, loss, decoder or analysis-rule change is permitted after confirmation access."
+}

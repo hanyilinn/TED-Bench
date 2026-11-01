@@ -1,0 +1,19 @@
+{
+  "amendment_id": "emotion_faced_v1_trial_mixup_pilot_20260927",
+  "status": "fixed_before_pilot_outcomes",
+  "scope": "Exploratory corrected-cache FACED development pilot only; DEAP frozen confirmation and FACED external partitions remain unchanged.",
+  "hypothesis": "Trial-level interpolation between outer-training videos of opposite self-report classes may regularize waveform decoders trained from very few independent videos and improve clean held-out-video macro-F1.",
+  "development_subjects": ["sub-000", "sub-001", "sub-041"],
+  "families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "input": "The existing filter-first corrected FACED cache, 28 videos x 8 nonoverlapping 4-s segments x 30 scalp channels x 512 samples; unchanged segment-global z normalization.",
+  "split": "The archived four stratified whole-video outer folds, seeded by 20260926 + participant number. No segment from a held-out video enters training or partner selection.",
+  "candidate": "At each optimizer step, pair each batch trial with one uniformly sampled opposite-class trial from that outer-training fold, draw an independent Beta(0.2, 0.2) coefficient, interpolate corresponding normalized segments, and use the matching class-weighted soft cross-entropy. Keep all other 2x fixed-epoch settings unchanged.",
+  "matched_control": "The archived unmodified global-z 2x-epoch waveform run for each identical participant/family/fold, with no mixup. Baseline is not retrained or selected post hoc.",
+  "evaluation": "Mean eight segment logits per held-out video, argmax, 28-video binary macro-F1. Participant is the independent unit; report every participant and all four families.",
+  "pilot_progression": "A family passes only if candidate mean clean macro-F1 >= 0.55, paired candidate-minus-control gain >= 0.03, and at least 2/3 participants improve strictly. Advance to all 20 FACED development subjects only if at least 3/4 families pass, including both V/A and both architectures. No denoising grid or external confirmation is authorized by this pilot alone.",
+  "negative_result_rule": "Retain every completed and failed pilot outcome. If fewer than three families pass, stop this mixup branch before full development. Do not relax or replace the original clean-carrier progression rule.",
+  "independent_confirmation_access": false,
+  "confirmation_access": false,
+  "reserve_access": false,
+  "interpretation_limit": "This is repeated exploration of three previously inspected development participants; even a positive pilot would not be independent emotion-denoising evidence. Mixup may create nonphysiologic interpolated EEG and any change is an algorithmic hypothesis, not a biological mechanism."
+}

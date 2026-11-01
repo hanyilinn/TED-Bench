@@ -1,0 +1,14 @@
+{
+  "experiment_id": "emotion_deap_v4_trialpool_dev_20260926",
+  "status": "development_only_pre_run",
+  "motivation": "A x DeepConvNet failed the frozen confirmation clean anchor and degradation gate. Existing training optimizes 4-second segment labels while the reported metric aggregates 15 segments per trial.",
+  "candidate": "DeepConvNet replace50 with trial-mean-logit cross entropy weight 1.0 plus segment cross entropy weight 0.25",
+  "comparator": "Previously frozen replace50 A x DeepConvNet with segment-only loss",
+  "controlled_conditions": "Same source waveforms, 1-45 Hz filter, global per-segment z-score, 5-fold subject-dependent trial split, 50% training artifact assignment, architecture, optimizer, learning rate, dropout, checkpoint selection and model initialization seed.",
+  "development_subjects_zero_based": [0, 14, 16, 30, 1, 5, 9, 13, 17, 21, 25, 29],
+  "primary_screen": "Paired subject-level clean macro-F1 and train-artifact variant degradation; inspect per-subject differences rather than treating 15 segments or 5 folds as independent units.",
+  "advance_only_if": "Development mean clean macro-F1 >= 0.55 and variant degradation >= 0.03, with no material loss of subject consistency against the prior replace50 baseline; then evaluate the full paired test-artifact denoising grid as exploratory evidence.",
+  "confirmation_limit": "All 32 DEAP subjects appeared in earlier analyses. No additional tuning on the former 20-subject confirmation set can be called an independent confirmation; a new untouched source or prospective collection is needed for a fresh confirmatory claim.",
+  "source_policy": "/data2/ylhan2025/10_TSception-main/train_decode is read-only",
+  "result_policy": "Keep every configuration, checkpoint, and negative result; do not alter the previous v3 gate or overwrite its outputs."
+}

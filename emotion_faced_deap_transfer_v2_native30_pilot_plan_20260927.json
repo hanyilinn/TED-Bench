@@ -1,0 +1,27 @@
+{
+  "amendment_id": "emotion_faced_deap_transfer_v2_native30_pilot_20260927",
+  "status": "fixed_before_v2_model_outcomes",
+  "parent_diagnostic": "paper_outputs/emotion_faced_deap_transfer_v1_pilot_20260927/PREDICTION_DIAGNOSTIC.md",
+  "scope": "Exploratory FACED corrected-cache development pilot only; the v1 26-channel failed progression remains failed.",
+  "hypothesis": "Preserving FACED's native 30 scalp channels avoids the severe single-class predictions observed in the 26-channel scratch control and may let DEAP source pretraining yield a more stable clean carrier.",
+  "source": "The same 12 previously examined DEAP source participants and binary V/A labels as v1; original /data2/ylhan2025/10_TSception-main/train_decode is read-only.",
+  "target": "The same corrected late32 FACED cache, fixed 3 development pilot participants sub-000/sub-001/sub-041, unchanged 4 video-trial-disjoint folds; 40 confirmation and 30 reserve participants remain unopened.",
+  "montage": {
+    "target": "Use all 30 real FACED scalp channels in canonical cache order.",
+    "source_direct_channels": "Copy the 26 exact-name DEAP/FACED shared scalp channels.",
+    "source_synthetic_channels": {
+      "Fz": "0.5*(F3+F4)",
+      "Cz": "0.5*(C3+C4)",
+      "Pz": "0.5*(P3+P4)",
+      "Oz": "0.5*(O1+O2)"
+    },
+    "normalization": "After source interpolation or target loading, subtract the per-sample mean over all 30 channels within each 4-second segment; then apply identical segment-global z normalization. No label or held-out-trial information enters preprocessing."
+  },
+  "model": "Same TSception and DeepConvNet classes as v1, now instantiated for 30x512 input; V_TS/A_TS/V_DC/A_DC tested.",
+  "training": "Same fixed source pretraining 12 epochs, source learning rates 5e-4 TSception and 2.5e-4 DeepConvNet, batch 128; same target 4 epochs at 1e-4, batch 64; AdamW weight decay 1e-4 and class-weighted segment cross-entropy. Trial prediction is mean-logit argmax.",
+  "paired_control": "For each family and target fold, transfer and scratch start from the same saved pretraining-initialization state except for the source updates in transfer. They use identical target train trials, label weights, deterministic minibatch/dropout seeds, schedule and native 30-channel target input.",
+  "independent_unit": "FACED participant; 28 video trials and their segments are nested measurements, not independent participants.",
+  "pilot_progression": "A family passes only if mean clean trial macro-F1 >=0.55, mean paired transfer-minus-scratch gain >=0.03, and >=2/3 pilot subjects show strictly positive gain. Advance to all 20 FACED development subjects only if >=3/4 families pass. Do not run an artifact/SNR/denoiser grid or open FACED confirmation without a separately fixed full-development clean prerequisite.",
+  "failure_rule": "Retain all four-family negative outputs and stop the native-30 transfer branch before full development if fewer than 3 families pass.",
+  "interpretation_limit": "Even a positive three-person pilot would be development selection, not independent external confirmation or denoising evidence. Source midline interpolation is a hypothesis about cross-dataset compatibility, not reconstruction of measured DEAP midline EEG."
+}

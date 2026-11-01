@@ -1,0 +1,15 @@
+{
+  "plan_id": "emotion_faced_v1_author_rating_provenance_20260927",
+  "stage": "read-only development-only upstream measurement provenance audit; fixed before opening original rating values",
+  "question": "Do the original FACED authors' per-video After_remarks.mat V/A self-reports match the NEMAR BIDS events and our corrected development cache by video ID?",
+  "author_source": "https://github.com/Rmin-cmd/FACED_Code/tree/master/Validation/Classification_validation/Svm_analysis/After_remarks; download only allocated development subjects and record each downloaded byte hash",
+  "authorization_scope": "FACED external-validation dataset already authorized; use exactly the frozen 20 development IDs, no confirmation or reserve IDs, and do not modify the authors' repository, NEMAR mirror, or existing benchmark caches",
+  "join_key": "Within subject, After_remark{i}.vid, not MATLAB array position or chronological event order, must equal BIDS video_index. Require 28 unique IDs 1..28 on both sides.",
+  "rating_schema": "The authors' documented 12-item score order uses Arousal at index 8 and Valence at index 9 (zero-based). Compare original numeric scores exactly to BIDS events Valence/Arousal and the existing cache ratings_V/ratings_A, then compare existing >=3.5 binary labels to those original scores.",
+  "acceptance": "All 20 subjects and all 560 trials have unique and complete video IDs; all 1,120 original-to-BIDS V/A ratings, 1,120 original-to-cache ratings, and 1,120 binary threshold labels match exactly; report every mismatch rather than silently relabeling or dropping trials.",
+  "failure_rule": "Any author-file absence, parse ambiguity, subject/ID discrepancy, or rating mismatch fails this technical audit. Diagnose only within development; do not train a new model or open confirmation as a response.",
+  "interpretation": "A pass would verify upstream self-report lineage from the authors' published rating copy, not the evt.bdf EEG-event timing conversion, EEG quality, emotion decodability, or denoising recovery. A failure would be a candidate measurement fault requiring correction and a new frozen development analysis, not a license to alter DEAP's completed confirmation gate.",
+  "confirmation_access": false,
+  "reserve_access": false,
+  "model_training": false
+}

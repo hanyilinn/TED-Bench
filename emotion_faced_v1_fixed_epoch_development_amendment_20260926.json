@@ -1,0 +1,22 @@
+{
+  "amendment_id": "emotion_faced_v1_full_outer_train_fixed_epoch_dev_20260926",
+  "status": "frozen_before_fixed_epoch_model_outcomes",
+  "reason": "The initial within-subject FACED development clean macro-F1 was 0.459-0.498. Its 4-5-trial inner validation partitions selected epochs <=3 in 28-44% of folds, motivating a bounded test of checkpoint-selection instability. This is a hypothesis, not a proven cause.",
+  "scope": "Only the 20 preallocated FACED development subjects; 40 confirmation subjects and 30 reserve subjects remain unopened.",
+  "outer_splits": "Exactly the original subject-specific 4 StratifiedKFold trial splits; no segment from an outer-test video enters model fitting.",
+  "training_trial_policy": "Use all 21 outer-training video trials per fold, with no inner validation partition; stop after a family-fixed epoch count rather than selecting on outer-test performance.",
+  "fixed_epochs_from_prior_inner_validation_histories_only": {
+    "V_TS": 8,
+    "A_TS": 7,
+    "V_DC": 6,
+    "A_DC": 6
+  },
+  "arms": {
+    "clean": "Train only on filtered clean outer-training trial segments.",
+    "augmented": "Use the original frozen DEAP-compatible replace50 mode for TSception and A DeepConvNet, and concat50 for V DeepConvNet, selecting only outer-training trials."
+  },
+  "constant_hyperparameters": "Identical TSception/DeepConvNet architectures, per-window global z-score, AdamW learning rates 0.001/0.0005, weight decay 0.0001, batch size 64, class-weighted cross entropy and trial-logit averaging.",
+  "development_comparison": "Pool all four outer-test folds into one macro-F1 per eligible subject, then compare each family/arm with the original inner-validation baseline by subject. Report all exclusions and negative results.",
+  "advance_rule": "Do not run a full denoising evaluation unless at least three of four families reach the pre-existing clean macro-F1 >=0.55 threshold on development, with both endpoints and decoders represented. Any subsequent confirmation method must be frozen separately before confirmation access.",
+  "source_and_construct_safeguard": "Original DEAP source directory remains read-only. FACED labels remain the participants' self-reported V/A >=3.5. Stimulus-assigned labels and segment-randomized splitting are not substituted."
+}

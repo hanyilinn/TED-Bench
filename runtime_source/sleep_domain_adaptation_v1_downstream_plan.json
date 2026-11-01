@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "analysis_plan_id": "sleep_domain_adaptation_v1_fold01_downstream_pilot",
+  "status": "prospective for the new target-adapted denoiser output; clean, noisy, and generic-denoiser fold-1 baselines already existed and were known",
+  "dataset": "sleepedf78",
+  "paradigm": "subject_wise",
+  "split": "fold_01",
+  "condition": "EOG_0.0dB",
+  "denoiser": "EEGDnet target-domain all-window arm domainall_v1",
+  "classifiers": ["AttnSleep", "DeepSleepNet"],
+  "classifier_protocol": "reuse the exact frozen-clean classifier checkpoints from results_sleep_artifact_eval_v1; no retraining or test adaptation",
+  "primary_endpoint": "macro_f1",
+  "secondary_endpoints": ["accuracy", "balanced_accuracy", "kappa", "signal CC", "signal SNR_out", "signal SNR_improvement"],
+  "recovery_ratio": "(macro_f1_target_adapted - macro_f1_noisy) / (macro_f1_clean - macro_f1_noisy), evaluated only when clean minus noisy is positive",
+  "pilot_expansion_rule": "expand beyond fold 1 only if target-adapted macro-F1 exceeds generic EEGDnet for both classifiers, exceeds noisy for at least one classifier, and is not more than 0.02 below noisy for the other classifier",
+  "scope_guardrail": "This one-fold pilot can authorize replication but cannot support the final benchmark conclusion; subject-wise inference requires multiple held-out folds."
+}

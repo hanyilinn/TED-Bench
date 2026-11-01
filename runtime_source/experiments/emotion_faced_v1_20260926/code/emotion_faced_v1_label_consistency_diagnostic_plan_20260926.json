@@ -1,0 +1,8 @@
+{
+  "diagnostic_id": "emotion_faced_v1_label_consistency_20260926",
+  "scope": "All 20 frozen FACED development subjects only; read labels, ratings, and video IDs from the existing late32 cache. Do not read EEG arrays, confirmation, or reserve recordings.",
+  "definitions": "For each endpoint and each of the 28 videos, compute positive-label prevalence across the 20 subjects and count videos with prevalence <=0.2 or >=0.8. For each subject, predict each video label using the majority label of the other 19 development subjects for the same video, and compute macro-F1. This leave-one-subject-out video-identity baseline is diagnostic of shared stimulus labels and is not an EEG classifier or a valid trial-disjoint within-subject benchmark method.",
+  "eligibility": "Report the stimulus baseline separately over all 20 and over subjects meeting the original >=4 trials per class criterion; compare with subject-specific majority-class macro-F1 as context.",
+  "inference_limit": "High video-label agreement does not imply EEG decodability and can reflect common stimulus properties. Low agreement would limit the usefulness of cross-subject labels. Neither result selects a decoder or validates denoising.",
+  "status": "fixed before reading the diagnostic outputs"
+}

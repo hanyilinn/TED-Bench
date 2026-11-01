@@ -1,0 +1,17 @@
+{
+  "experiment_id": "emotion_deap_v5_crosssubject_dc_dev_20260926",
+  "status": "development_only_pre_run",
+  "hypothesis": "Subject-disjoint supervised initialization may improve A x DeepConvNet's clean emotion-decoding anchor compared with random initialization, while subject-specific noise-augmented fine-tuning preserves the degradation test.",
+  "outer_subject_folds": {
+    "0": {"train": [9, 13, 17, 21, 25, 29], "validation": [1, 5], "evaluation": [0, 14, 16, 30]},
+    "1": {"train": [16, 30, 17, 21, 25, 29], "validation": [0, 14], "evaluation": [1, 5, 9, 13]},
+    "2": {"train": [16, 30, 1, 5, 9, 13], "validation": [0, 14], "evaluation": [17, 21, 25, 29]}
+  },
+  "outer_fold_property": "Each of 12 previously seen development subjects is evaluated exactly once, and never contributes to its initialization model's training or validation.",
+  "pretraining": "A-labeled clean 1-45 Hz, per-segment global z-scored windows from six other subjects; DeepConvNet dropout 0.25, AdamW lr 3e-4, weight decay 1e-4, batch 64, max 40 epochs; select on mean trial macro-F1 across two disjoint validation subjects.",
+  "fine_tuning": "Within each evaluation subject, reuse the original five StratifiedKFold trial splits and replace50 train-artifact assignment; initialize from outer-fold pretraining, train all layers with AdamW lr 1e-4, weight decay 1e-4, batch 64, max 80 epochs; select on mean clean and variant trial macro-F1 from inner validation trials.",
+  "primary_screen": "Paired per-subject clean macro-F1 against v3 development baseline; require mean >=0.55 and positive clean difference in at least 8/12 before advancing to a full test-artifact denoising grid.",
+  "secondary_screen": "Train-artifact variant degradation >=0.03; do not call it the frozen test-artifact effect.",
+  "confirmation_limit": "All DEAP subjects have been observed in prior analyses. This is development only, and no rerun on the old 20-subject set is a fresh independent confirmation.",
+  "source_policy": "Read-only /data2/ylhan2025/10_TSception-main/train_decode; all new outputs under the v5 benchmark experiment directory."
+}

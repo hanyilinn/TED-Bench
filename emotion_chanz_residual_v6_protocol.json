@@ -1,0 +1,35 @@
+{
+  "protocol_id": "emotion_chanz_simplecnn_residual_v6_20260925",
+  "status": "post-v5 exploratory mechanism test",
+  "timing": "written after v5 full-replacement failure and before evaluating alpha=0.5 with the chanz-trained checkpoints",
+  "fixed_configuration": {
+    "dataset": "SEED",
+    "session": 3,
+    "parts": [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
+    "classifier": "GCBNet",
+    "training_protocol": "frozen_clean",
+    "feature_transform": "chanz",
+    "denoiser": "SimpleCNN",
+    "residual_alpha": 0.5,
+    "blend_definition": "x_half = 0.5*x_noisy + 0.5*x_denoised; recompute DE-LDS from blended waveform, then apply chanz",
+    "alpha_rationale": "0.5 is fixed from the established residual-correction convention used in the existing benchmark branches; it is not searched on v5 outcomes",
+    "artifacts": ["EOG", "EMG", "ECG", "motion"],
+    "snr_db": [-5.0, 0.0, 5.0]
+  },
+  "inference": {
+    "independent_unit": "subject",
+    "bootstrap": "two-sided percentile 95% CI, 10000 resamples, seed 20260925",
+    "test": "two-sided Wilcoxon signed-rank",
+    "success_gate": {
+      "mean_clean_macro_f1_min": 0.45,
+      "mean_degradation_macro_f1_min": 0.05,
+      "degradation_ci_lower_gt": 0.0,
+      "positive_degradation_subjects_min": 11,
+      "mean_recovery_macro_f1_min": 0.015,
+      "recovery_ci_lower_gt": 0.0,
+      "recovery_wilcoxon_p_lt": 0.05,
+      "positive_recovery_subjects_min": 11
+    }
+  },
+  "claim_limit": "This reuses session-3 subjects after their full-replacement results were opened. A success is mechanistic, post hoc evidence that partial correction mitigates overcorrection; it is not independent confirmation."
+}

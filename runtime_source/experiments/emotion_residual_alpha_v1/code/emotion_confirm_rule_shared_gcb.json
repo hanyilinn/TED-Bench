@@ -1,0 +1,12 @@
+{
+  "branch_id": "seed_confirm_shared_sh8k_gcb_artifact_alpha",
+  "classifier": "GCBNet",
+  "protocol": "frozen_clean",
+  "alpha_by_noise": {
+    "ECG": 1.0,
+    "EMG": 1.0,
+    "EOG": 0.35,
+    "motion": 0.5
+  },
+  "status": "locked from SEED parts 1..30 before confirmation evaluation"
+}

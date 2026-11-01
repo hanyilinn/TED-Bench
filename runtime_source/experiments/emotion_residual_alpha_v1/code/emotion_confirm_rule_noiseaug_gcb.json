@@ -1,0 +1,7 @@
+{
+  "branch_id": "seed_confirm_noiseaug_gcb_alpha050",
+  "classifier": "GCBNet",
+  "protocol": "noise_augmented",
+  "alpha": 0.5,
+  "status": "locked from the four-block screen before confirmation evaluation"
+}

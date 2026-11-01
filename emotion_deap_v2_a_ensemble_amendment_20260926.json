@@ -1,0 +1,50 @@
+{
+  "amendment_id": "emotion_deap_v2_a_deepconv_three_seed_ensemble_20260926",
+  "locked_at_local": "2026-09-26T12:28:00+08:00",
+  "status": "locked_before_new_ensemble_outcomes",
+  "scope": "development-only A|DeepConvNet variance-reduction experiment",
+  "rationale": "After subject-safe residual calibration, A|DeepConvNet passes clean, degradation, positive-subject and positive-denoiser gates but misses mean recovery by 0.0017. The remaining failure is concentrated in one development subject and is consistent across denoisers, indicating decoder instability rather than an artifact-specific residual-strength problem. With only 40 trials per subject, a fixed three-seed fold-wise logit ensemble is a bounded variance-reduction intervention.",
+  "independent_unit": "subject",
+  "development_subjects": [0, 14, 16, 30],
+  "target_family": "A|DeepConvNet",
+  "training_protocol": "v2 noise_augmented replace50; unchanged folds, preprocessing, train artifact partition, optimizer, early stopping and validation objective",
+  "ensemble": {
+    "members": 3,
+    "member_0": "reuse existing v2 checkpoint",
+    "members_1_2": "new deterministic seeds locked by member index",
+    "aggregation": "arithmetic mean of the three segment-level logits within each fold before trial averaging and classification",
+    "selection": "no seed selection and no member pruning"
+  },
+  "fixed_training_hyperparameters": {
+    "dropout": 0.25,
+    "optimizer": "AdamW",
+    "learning_rate": 0.0005,
+    "weight_decay": 0.0001,
+    "segment_batch_size": 64,
+    "max_epochs": 120,
+    "early_stopping_patience": 15,
+    "minimum_epochs": 20
+  },
+  "fixed_residual_alpha_by_denoiser": {
+    "EEGDnet": 0.2,
+    "EEGIFNet": 1.0,
+    "SimpleCNN": 0.75
+  },
+  "residual_alpha_provenance": "locked output of the completed subject-safe development calibration; shared across artifacts and SNRs",
+  "frozen_families": {
+    "V|TSception": "v2 noise_augmented replace50",
+    "A|TSception": "v2 noise_augmented replace50",
+    "V|DeepConvNet": "mix-factorial concat50"
+  },
+  "family_gate_unchanged": {
+    "mean_clean_macro_f1_min": 0.55,
+    "mean_clean_to_noisy_degradation_min": 0.03,
+    "mean_denoised_minus_noisy_recovery_min": 0.015,
+    "positive_subjects_min": "3/4",
+    "positive_denoisers_min": "2/3"
+  },
+  "task_gate": "Advance to the predeclared 8-subject method gate only if the three-seed A|DeepConvNet ensemble and all three frozen families pass every unchanged gate. Otherwise do not access method-gate or confirmation subjects.",
+  "held_out_method_gate_subjects": [1, 5, 9, 13, 17, 21, 25, 29],
+  "held_out_confirmation_subjects": [2, 3, 4, 6, 7, 8, 10, 11, 12, 15, 18, 19, 20, 22, 23, 24, 26, 27, 28, 31],
+  "source_directory_policy": "/data2/ylhan2025/10_TSception-main/train_decode remains read-only"
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "analysis_plan_id": "sleep_domain_adaptation_v1_fold01_downstream_pilot_v2",
+  "reason_for_v2": "The v1 runner stopped before denoising because the current code snapshot did not reproduce the historical noisy-waveform hash. V2 makes a self-contained contemporaneous comparison and recomputes every waveform condition under one fixed current-code noise realization.",
+  "frozen_before_v2_readout": true,
+  "dataset": "sleepedf78",
+  "paradigm": "subject_wise",
+  "split": "fold_01",
+  "condition": "EOG_0.0dB, current NoiseInjectorV2 snapshot, fixed seed derived from the canonical split seed",
+  "conditions_recomputed_together": ["clean_roundtrip", "noisy", "generic_EEGDnet", "target_adapted_EEGDnet_domainall_v1"],
+  "classifiers": ["AttnSleep", "DeepSleepNet"],
+  "classifier_protocol": "reuse hash-verified frozen-clean checkpoints; no retraining or test adaptation",
+  "primary_endpoint": "macro_f1",
+  "secondary_endpoints": ["accuracy", "balanced_accuracy", "kappa", "signal CC", "signal SNR_out", "signal SNR_improvement"],
+  "recovery_ratio": "(macro_f1_condition - macro_f1_noisy) / (macro_f1_clean_roundtrip - macro_f1_noisy), only when the clean-noisy headroom is positive",
+  "pilot_expansion_rule": "expand beyond fold 1 only if target-adapted macro-F1 exceeds generic EEGDnet for both classifiers, exceeds noisy for at least one classifier, and is not more than 0.02 below noisy for the other classifier",
+  "scope_guardrail": "This one-fold pilot can authorize replication but cannot support the final benchmark conclusion; subject-wise inference requires multiple held-out folds."
+}

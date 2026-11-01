@@ -1,0 +1,11 @@
+{
+  "amendment_id": "emotion_faced_v1_ts_trial_loss_full_dev_replication_20260926",
+  "stage": "exploratory_development_replication_after_failed_four_family_pilot",
+  "trigger": "The prespecified four-family trial-loss pilot failed, but V and A TSception each showed >=0.05 paired gain and pilot macro-F1 >=0.55. A TSception-specific replication is scientifically informative, not a changed composite pass rule.",
+  "subjects": "all 20 allocated FACED development subjects; report the original three pilot subjects separately from the remaining 17 development subjects; endpoint eligibility remains >=4 trials per class",
+  "methods": ["V_TS", "A_TS"],
+  "protocol": "exact same early32 trial-level TSception architecture, labels, outer folds, 12 training epochs, learning rate 0.001, batch size four trials, and mean-eight-logit trial loss as the pilot; no tuning using new development-subject results",
+  "replication_screen": "For each V and A, the nonpilot eligible development-subject mean clean macro-F1 must be >=0.55 and its paired mean gain over matched clean-only fixed-epoch TSception must be >=0.03. This is a diagnostic to decide whether to develop a TS-specific denoising grid, not the original four-family pass rule.",
+  "confirmation_access": false,
+  "interpretation": "Even if both TSception families replicate, DeepConvNet and denoising recovery remain unresolved; the original task gate stays unchanged."
+}

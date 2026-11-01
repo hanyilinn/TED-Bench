@@ -1,0 +1,18 @@
+{
+  "plan_id": "emotion_faced_v1_channel_scale_diagnostic_20260927",
+  "status": "fixed_before_channel_scale_computation",
+  "question": "Do the corrected 30-channel FACED clean video waveforms have sufficiently heterogeneous electrode scales to make training-fold per-channel normalization a motivated, separately testable clean-decoder intervention?",
+  "population": "Only the frozen 20 FACED development subjects and their existing corrected filter-first caches; no confirmation or reserve files.",
+  "inputs": "clean_segments_uv only; no ratings, labels, model outcomes or other channels",
+  "per_subject_metrics": [
+    "30 electrode RMS values across all 28 videos, eight four-second windows, and 512 samples",
+    "ratio of maximum to minimum electrode RMS",
+    "coefficient of variation of the 30 electrode RMS values",
+    "same electrode RMS dispersion after the archived per-four-second global z-normalization"
+  ],
+  "summary_unit": "participant; report median and range of each per-participant dispersion measure, not 560 videos as independent samples",
+  "quality_checks": "20 authorized unique subjects, corrected-cache provenance and quality gate, 28x8x30x512 finite array per subject, 30 unique channel names and positive finite RMS",
+  "interpretation": "Label-blind technical diagnostic only. Neither heterogeneity nor homogeneity establishes the cause of decoder failure or denoising recovery. Any subsequent training change requires its own frozen development amendment and original >=3/4 clean gate.",
+  "confirmation_access": false,
+  "reserve_access": false
+}

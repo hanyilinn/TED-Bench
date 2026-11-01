@@ -1,0 +1,16 @@
+{
+  "amendment_id": "emotion_faced_v1_late32_development_20260926",
+  "status": "frozen_before_late_window_eeg_extraction_or_model_outcomes",
+  "scientific_motivation": "The original FACED dataset paper selected the last 30 seconds of each video to capture maximal emotional response. The initial DEAP-aligned FACED benchmark instead used seconds 2-34 after onset and all four clean waveform-decoder families failed the 0.55 development threshold. This matched-duration 32-second timing contrast tests whether the temporal selection contributes to failure.",
+  "source_paper": "Liu et al., A Large Finer-grained Affective Computing EEG Dataset, Scientific Data 10, 809 (2023), https://doi.org/10.1038/s41597-023-02650-w",
+  "development_only": true,
+  "subjects": "Exactly the 20 preallocated technically available FACED development subjects; endpoint-specific class eligibility and exclusions remain unchanged.",
+  "windows": {
+    "original_early32": "[onset+2s, onset+34s), 32 seconds",
+    "new_late32": "[onset+duration-32s, onset+duration), 32 seconds"
+  },
+  "constant_processing": "Same official 250-Hz NEMAR Zarr, source-rate-aware event mapping, digital-to-microvolt conversion, canonical 30 scalp channels, instantaneous average reference, 128-Hz polyphase resampling, 1-45-Hz third-order zero-phase Butterworth filter, and 8 nonoverlapping 4-second segments per trial as the early32 arm.",
+  "decoder_comparison": "Run the already frozen fixed-epoch full-outer-train TSception and DeepConvNet clean/augmented arms on late32, retaining the exact subject-specific trial folds and hyperparameters. Compare by subject against early32; no confirmation data used.",
+  "noise_and_denoising": "Do not launch the full denoising grid unless the original clean 0.55 threshold and 3-of-4 family coverage are met on development. Any advancing method must be locked before FACED confirmation is opened.",
+  "interpretation": "Late32 is a newly introduced development candidate, not a retroactive revision of the original FACED early32 result. Neither arm can change the failed DEAP v3 confirmation decision."
+}

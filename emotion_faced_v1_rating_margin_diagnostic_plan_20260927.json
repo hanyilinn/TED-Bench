@@ -1,0 +1,18 @@
+{
+  "plan_id": "emotion_faced_v1_rating_margin_diagnostic_20260927",
+  "status": "fixed_before_computing_margin_summary",
+  "purpose": "Describe whether already-used FACED development self-ratings cluster near the frozen 3.5 binary-label threshold; assess, but do not assert, a possible contributor to poor clean decoding.",
+  "inputs": {
+    "ratings": "paper_outputs/emotion_faced_v1_development_diagnosis_20260926/author_rating_provenance_float32_20260927.json",
+    "scores": "paper_outputs/emotion_faced_v1_development_diagnosis_20260926/factorial_clean_dev_summary.json"
+  },
+  "population": "Only the frozen 20 FACED development subjects and 28 video trials each; no confirmation or reserve access.",
+  "endpoints": ["V", "A"],
+  "frozen_label_rule": "rating >= 3.5 is class 1; rating < 3.5 is class 0",
+  "margin_bands": [0.1, 0.25, 0.5, 1.0],
+  "boundaries": "Use absolute distance to 3.5 and strictly less than the band; report both trial and subject-equal proportions, median distance, and per-subject counts.",
+  "score_association": "For eligible subjects only, describe rank correlation between subject fraction within 0.5 and archived z_segment clean macro-F1, separately by endpoint and decoder; no significance test or causal interpretation.",
+  "quality_checks": "All 20 development subjects, exactly 28 unique video IDs and 56 endpoint joins each; author/BIDS, float32 cache and label matches; archived score eligibility and subject IDs consistent.",
+  "decision_rule": "Descriptive diagnostic only. Do not alter labels, threshold, subject eligibility, frozen clean gate or confirmation access based on these results.",
+  "independent_unit": "Participant for summary proportions and associations; videos are nested within participant, not independent replicates."
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "analysis_plan_id": "sleep_domain_adaptation_v1_validation_gate",
+  "frozen_before_validation_readout": true,
+  "partition": "fold-1 validation persons only",
+  "unit_of_inference": "person; recording windows are averaged within recording and recordings are averaged within person",
+  "conditions": ["clean_identity", "synthetic_EOG_0dB"],
+  "comparisons": [
+    {"candidate": "all_target", "reference": "generic"},
+    {"candidate": "quality_filtered", "reference": "all_target"}
+  ],
+  "primary_endpoints": {
+    "identity": "clean-input output Pearson correlation",
+    "recovery": "SNR_out against the clean reference after 0 dB EOG injection"
+  },
+  "gate": {
+    "identity_noninferiority_margin_cc": -0.02,
+    "identity_rule": "lower bound of the deterministic person-bootstrap 95% CI for paired candidate-minus-reference CC exceeds -0.02",
+    "recovery_rule": "one-sided paired Wilcoxon candidate SNR_out > reference SNR_out, Holm-adjusted across the two planned recovery comparisons at alpha=0.05",
+    "absolute_recovery_support": "candidate median person-level SNR improvement is greater than zero",
+    "downstream_permission": "an arm proceeds to sleep-staging classification only if identity noninferiority and comparative recovery superiority both pass; absolute recovery is reported as supporting evidence"
+  },
+  "bootstrap": {"replicates": 50000, "seed": 20260918},
+  "secondary_endpoints": ["RRMSE", "CC on noisy input", "SNR improvement", "stage-stratified summaries"],
+  "multiplicity": "Holm adjustment over the two planned recovery comparisons",
+  "test_data_policy": "No fold-1 test person waveform, label, or result is read before the validation gate decision."
+}

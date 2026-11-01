@@ -1,0 +1,16 @@
+{
+  "diagnostic_id": "emotion_deap_v7_amplitude_signal_dev_20260926",
+  "status": "specified_before_v7_amplitude_results",
+  "purpose": "Assess whether per-window global z-scoring could remove trial-amplitude information relevant to DEAP A classification.",
+  "development_only": true,
+  "subjects": [0, 14, 16, 30, 1, 5, 9, 13, 17, 21, 25, 29],
+  "independent_unit": "subject",
+  "waveform": "existing 1-45 Hz filtered clean DEAP trial segments",
+  "feature": "per-trial mean log of 4-second segment global RMS after temporal mean removal",
+  "endpoints": ["A", "V"],
+  "descriptive_effect": "within-subject point-biserial correlation of binary label and trial log RMS; compare absolute A versus V correlations by subject",
+  "predictive_probe": "same subject-stratified five outer folds as decoder; train-only fitted StandardScaler and class-balanced logistic regression on the one RMS feature; aggregate held-out trial macro-F1",
+  "decision_heuristic": "Consider a fold-fitted amplitude-preserving normalization experiment only if A mean absolute correlation exceeds V by at least 0.05, at least 8/12 subjects have larger A absolute correlation, and A mean held-out one-feature macro-F1 is at least 0.52. This diagnostic cannot establish causal benefit of a new normalizer.",
+  "no_inference_claim": "Exploratory mechanism check; do not use window counts as independent n, do not call any subsequent DEAP evaluation independent confirmation.",
+  "source_directory_policy": "/data2/ylhan2025/10_TSception-main/train_decode is read-only"
+}

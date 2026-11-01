@@ -1,0 +1,16 @@
+{
+  "amendment_id": "emotion_faced_v1_corrected_bandpower_diagnostic_20260926",
+  "stage": "development-only signal-learnability diagnosis after failed corrected waveform clean gate",
+  "input_cache": "cache_filter_first_development",
+  "allocation": "the same frozen 20 FACED development subjects; 40 confirmation and 30 reserve subjects unopened",
+  "analysis_unit": "subject",
+  "folds": "the existing subject-seeded stratified fourfold, video-trial-disjoint splits",
+  "eligibility": "at least four trials in each class per endpoint; identical to the corrected waveform screen",
+  "features": "existing frozen five bandpower bands x four scalp regions, averaged over the eight non-overlapping four-second segments of each trial",
+  "readout": "existing StandardScaler plus class-balanced liblinear logistic regression, C=1.0, max_iter=1000, fitted within each train fold",
+  "endpoints": ["V", "A"],
+  "comparators": ["same-subject corrected clean TSception scores from the locked clean screen"],
+  "decision_use": "diagnostic only: examine whether corrected EEG contains decodable V/A information; this cannot satisfy the TSception/DeepConvNet prerequisite and cannot license denoising or external confirmation",
+  "interpretation_rule": "report both endpoint means, per-subject scores, and paired differences regardless of sign; no threshold redefinition or hyperparameter selection from this diagnostic",
+  "confirmation_access": false
+}

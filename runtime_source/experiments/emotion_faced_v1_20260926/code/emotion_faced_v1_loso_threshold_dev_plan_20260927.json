@@ -1,0 +1,21 @@
+{
+  "plan_id": "emotion_faced_v1_loso_threshold_dev_20260927",
+  "date": "2026-09-27",
+  "status": "fixed_before_all-development_probability_extraction_or_threshold_selection",
+  "scope": "corrected FACED development subjects only; reuse frozen 4x TSception/DeepConvNet checkpoints without retraining",
+  "allocation": "the same 20 development subjects from emotion_faced_v1_usable_allocation_20260926.json",
+  "families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "snapshot_multiplier": 4,
+  "probability_definition": "softmax of the mean of eight segment logits per held-out video; positive class index 1",
+  "extraction_gate": "each reconstructed 0.5 decision exactly matches saved fold and subject predictions; identical test indices, cache hash and 28-video coverage; no ineligible subject is evaluated",
+  "candidate_thresholds": [0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65],
+  "decision_rule": "positive iff probability > threshold, preserving class-0 tie behavior at 0.5",
+  "selection": "for each family and target development subject, choose the threshold maximizing mean subject-level macro-F1 among all OTHER eligible development subjects; tie break by smallest absolute distance from 0.5, then lower threshold; apply it once to target subject",
+  "evaluation": "mean of target-subject held-out 28-video macro-F1 after leave-one-subject-out threshold selection, compared with that subject's frozen 4x 0.5 score",
+  "final_threshold_if_progresses": "choose family-specific threshold by the same ranking using all eligible development subjects, freeze before any separately authorized confirmation",
+  "progression": "at least 3/4 cross-fitted family mean clean macro-F1 values >=0.55, representing V, A, TSception and DeepConvNet, before a separately frozen development denoising grid",
+  "independent_unit": "participant; video trials and eight segments are nested repeated measurements",
+  "confirmation_access": false,
+  "source_data_read_only": true,
+  "interpretation": "Repeatedly examined development cohort; even a positive screen is method selection, not independent external validation or a changed DEAP gate"
+}

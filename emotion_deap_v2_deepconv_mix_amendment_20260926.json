@@ -1,0 +1,57 @@
+{
+  "amendment_id": "emotion_deap_v2_deepconv_mix_factorial_20260926",
+  "locked_at_local": "2026-09-26T12:08:00+08:00",
+  "status": "locked_before_new_outcomes",
+  "scope": "development subjects only; DeepConvNet under the noise_augmented protocol",
+  "rationale": "The residual-strength screen passed both TSception endpoints. DeepConvNet is the sole task-level blocker: V recovery already exceeds the practical threshold but clean performance is low, while A recovery is just below threshold. This amendment tests whether retaining all clean trials while adding artifact variants stabilizes the small-subject decoder and reduces train/deployment distribution shift.",
+  "independent_unit": "subject",
+  "development_subjects": [0, 14, 16, 30],
+  "held_out_method_gate_subjects": [1, 5, 9, 13, 17, 21, 25, 29],
+  "held_out_confirmation_subjects": [2, 3, 4, 6, 7, 8, 10, 11, 12, 15, 18, 19, 20, 22, 23, 24, 26, 27, 28, 31],
+  "design": {
+    "type": "full 2x2 factorial",
+    "factor_1_mix_mode": ["replacement", "concatenation"],
+    "factor_2_variant_coverage": [0.5, 1.0],
+    "cells": {
+      "replace50": "existing v2 noise_augmented result; no rerun",
+      "replace100": "new",
+      "concat50": "new",
+      "concat100": "new"
+    },
+    "pairing": "Identical folds, initialization seeds, artifact train partition, test corruption realizations, optimizer and stopping rule across cells. The original 50% assignment is retained verbatim and the 100% assignment extends it to the remaining trials."
+  },
+  "fixed_training": {
+    "decoder": "DeepConvNet",
+    "dropout": 0.25,
+    "optimizer": "AdamW",
+    "learning_rate": 0.0005,
+    "weight_decay": 0.0001,
+    "segment_batch_size": 64,
+    "max_epochs": 120,
+    "early_stopping_patience": 15,
+    "minimum_epochs": 20,
+    "selection_metric": "0.5 * clean validation trial macro-F1 + 0.5 * assigned-variant validation trial macro-F1"
+  },
+  "fixed_evaluation": {
+    "artifact_partition": "test",
+    "snr_db": [-5, 0, 5],
+    "denoisers": ["EEGDnet", "EEGIFNet", "SimpleCNN"],
+    "artifact_specific_residual_alpha": {
+      "EOG": 1.0,
+      "EMG": 0.75,
+      "ECG": 0.75,
+      "motion": 0.75
+    },
+    "alpha_provenance": "locked noise_augmented choices from the completed v2 development residual-strength screen; not reselected per factorial cell"
+  },
+  "family_gate_unchanged": {
+    "mean_clean_macro_f1_min": 0.55,
+    "mean_clean_to_noisy_degradation_min": 0.03,
+    "mean_denoised_minus_noisy_recovery_min": 0.015,
+    "positive_subjects_min": "3/4",
+    "positive_denoisers_min": "2/3"
+  },
+  "selection_rule": "A new cell is eligible only if both V|DeepConvNet and A|DeepConvNet pass every unchanged family gate. Among eligible cells choose the largest minimum recovery margin above 0.015 across V and A, then the largest mean recovery; ties prefer 50% coverage and then concatenation. Combine that DeepConvNet cell only with the already-passing noise_augmented TSception families. Advance to the method gate only if all four combined families pass.",
+  "failure_rule": "If no cell is eligible, do not access method-gate or confirmation subjects. Estimate the factorial main effects and interaction on development subjects and lock a separate amendment before any further optimization.",
+  "source_directory_policy": "/data2/ylhan2025/10_TSception-main/train_decode remains read-only"
+}

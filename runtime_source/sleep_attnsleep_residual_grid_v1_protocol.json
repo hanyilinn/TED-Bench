@@ -1,0 +1,35 @@
+{
+  "study": "sleep_attnsleep_residual_grid_v2",
+  "frozen_before_grid": true,
+  "primary_estimand": "Within-split change in AttnSleep macro-F1 from noisy input to residual-denoised input",
+  "experimental_unit": "held-out person for subject_wise; held-out night-direction split for cross_night",
+  "datasets": ["sleepedf78", "mass_ss3"],
+  "paradigms": {
+    "sleepedf78": ["subject_wise", "cross_night"],
+    "mass_ss3": ["subject_wise"]
+  },
+  "classifier": "AttnSleep",
+  "classifier_protocols": ["frozen_clean", "noise_augmented", "denoiser_aware"],
+  "denoisers": ["EEGIFNet", "EEGDnet", "SimpleCNN", "ResCNN", "CT_DCENet"],
+  "noise_types": ["EOG", "EMG", "ECG", "motion"],
+  "snr_db": [-5.0, 0.0, 5.0],
+  "integration": {
+    "formula": "mixed = noisy + alpha * (generic_denoised - noisy)",
+    "alpha": 0.5,
+    "selection_rule": "alpha fixed from independent SleepEDF fold_01 development only; no retuning on this grid"
+  },
+  "multiplicity_policy": "Treat the matrix as factorial screening; confirm any selected claim with split-level paired inference and multiplicity-aware reporting",
+  "conditions_compared_within_current_run": ["clean", "noisy", "generic_full_alpha_1", "residual_alpha_0.5"],
+  "amendment_before_outcomes": {
+    "reason": "All four initial jobs stopped at the first EOG -5 dB source-hash gate before any denoiser outcome was produced; current code/data no longer byte-reconstruct the September 5-12 source noisy arrays.",
+    "action": "Recompute clean, noisy, generic-full, and residual conditions together under the current frozen code and treat old hashes as an audited provenance field rather than a comparability gate.",
+    "version": 2
+  },
+  "leakage_controls": [
+    "Reuse existing complete split-specific classifier checkpoints only",
+    "Record whether current noisy and generic-denoised arrays match the Phase-1 hashes; never silently claim a match",
+    "Compute every performance contrast from current-run paired arrays",
+    "Never use test labels for alpha, checkpoint, epoch, denoiser, or condition selection"
+  ],
+  "stopping_rule": "Run every valid existing split unless a reproducibility gate or resource-safety failure occurs"
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "protocol_id": "sleep_domain_adaptation_fold05_deepsleep_bounded_v1",
+  "frozen_before_evaluation": true,
+  "seed": 20260917,
+  "dataset": "sleepedf78",
+  "paradigm": "subject_wise",
+  "fold": 5,
+  "partition_contract": "reuse the completed fold-5 target-domain denoiser; evaluate the frozen-clean fold-5 DeepSleepNet once on its untouched test persons",
+  "model": "EEGDnet",
+  "noise_type": "EOG",
+  "downstream_confirmation": {
+    "artifact": "EOG",
+    "snr_db": 0.0,
+    "residual_alpha": 0.5,
+    "alpha_origin": "prospectively fixed from fold-1 validation; not reselected",
+    "primary_classifier": "DeepSleepNet",
+    "secondary_bounded_classifier": "DeepSleepNet",
+    "independent_unit": "test person",
+    "decision": "final bounded DeepSleepNet adjudication; no further DeepSleepNet folds regardless of result"
+  }
+}

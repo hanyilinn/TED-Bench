@@ -1,0 +1,10 @@
+{
+  "amendment_id": "emotion_faced_v1_filter_first_clean_screen_20260926",
+  "dependency": "All 20 frozen FACED development subjects pass the separate filter-first signal-quality gate before any model is trained",
+  "scope": "All 20 preallocated FACED development subjects, with the original >=4 video trials per class eligibility rule (expected 18 V and 16 A); no confirmation/reserve EEG or ratings",
+  "method": "Use corrected last32-s 30-channel 128-Hz cache and the original run_emotion_faced_v1_fixed_epoch_dev.py clean-only code, four whole-video StratifiedKFold splits, seeds, TSception/DeepConvNet architectures, class weights, AdamW settings, fixed epochs (V_TS 8, A_TS 7, V_DC 6, A_DC 6), per-segment normalization, and trial-mean-logit inference unchanged. The corrected signal pipeline, not model settings, is the only difference from the original late32 clean screen.",
+  "primary_screen": "Participant-mean pooled four-fold whole-video macro-F1 >=0.55 in at least three of the four V/A x TSception/DeepConvNet families, covering both endpoints and both decoders. Report all individual eligible subjects and ineligible cases, not only passing families.",
+  "comparison_to_old": "Old late32 scores are shown solely as a technical before/after diagnostic because the old cache contains large boundary transients; they are not a valid clean-reference benchmark and no paired p-value is used to claim model superiority.",
+  "next_gate": "Only if the corrected clean carrier passes may a separately specified artifact/SNR/denoiser development grid be run. A clean screen alone never licenses an independent-confirmation or denoising-effect claim.",
+  "status": "frozen before corrected-cache model outcomes"
+}

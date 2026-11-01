@@ -1,0 +1,21 @@
+{
+  "amendment_id": "emotion_faced_v1_dc_hybrid_loss_pilot_20260926",
+  "stage": "development_pilot_only",
+  "reason": "DeepConvNet trial-only loss reduced three-subject A/V pilot performance despite falling training cross entropy and subject-specific prediction imbalance. A fixed mixture of segment-level and trial-level supervision with stronger regularization tests whether a less extreme objective stabilizes predictions.",
+  "primary_protocol_unchanged": "emotion_faced_v1_external_20260926",
+  "subjects": ["sub-000", "sub-001", "sub-041"],
+  "families": ["V_DC", "A_DC"],
+  "window_and_split": "original early32 canonical 30-channel waveforms, unchanged four stratified outer video-trial folds and self-report labels",
+  "architecture": "unchanged DeepConvNet with 0.25 dropout and two-class segment output",
+  "training_objective": "0.5 times class-weighted CE of mean eight-segment trial logits plus 0.5 times class-weighted CE of the eight segment logits with the parent-trial label",
+  "hyperparameters": {
+    "epochs": 12,
+    "learning_rate": 0.0002,
+    "weight_decay": 0.001,
+    "batch_size_trials": 4,
+    "optimizer": "AdamW",
+    "augmentation": "none, clean-carrier diagnostic"
+  },
+  "pilot_advance_rule": "Each of V_DC and A_DC must reach matched three-subject clean macro-F1 >=0.55 and mean paired gain >=0.03 versus the original clean-only fixed-epoch DeepConvNet. If either fails, do not expand this configuration to full development.",
+  "confirmation_access": false
+}

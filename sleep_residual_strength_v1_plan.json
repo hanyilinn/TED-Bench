@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "analysis_plan_id": "sleep_residual_strength_v1",
+  "frozen_before_alpha_grid_readout": true,
+  "dataset": "sleepedf78",
+  "paradigm": "subject_wise",
+  "fold": 1,
+  "denoiser": "EEGDnet domainall_v1",
+  "noise": "EOG 0 dB",
+  "candidate_alpha": [0.0, 0.25, 0.5, 0.75, 1.0],
+  "operator": "mixed = noisy + alpha * (target_adapted_denoised - noisy)",
+  "selection_partition": "fold-1 validation persons",
+  "selection_metric": "unweighted mean macro-F1 across frozen-clean AttnSleep and DeepSleepNet",
+  "tie_rule": "choose the largest alpha within 0.002 macro-F1 of the best validation mean",
+  "test_policy": "after selecting alpha, evaluate only that alpha on fold-1 test; clean/noisy/generic/alpha1 baselines come from the already completed contemporaneous v2 run",
+  "success_rule": "selected alpha must be greater than zero and test macro-F1 must exceed noisy for both classifiers",
+  "interpretation": "This calibrates denoising strength, not model weights. It tests whether over-aggressive subtraction, rather than lack of useful denoising, caused the N3 collapse."
+}

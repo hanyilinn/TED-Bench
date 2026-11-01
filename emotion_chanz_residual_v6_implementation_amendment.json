@@ -1,0 +1,16 @@
+{
+  "amendment_id": "emotion_chanz_residual_v6_waveform_reader_20260925",
+  "parent_protocol": "emotion_chanz_simplecnn_residual_v6_20260925",
+  "timing": "written after all first-attempt jobs failed at input dtype validation and before any v6 metric was produced",
+  "failure": "The strict generic waveform loader rejected the legacy float16 dtype before evaluation. All 15 first-attempt jobs returned code 1 and produced no result manifest.",
+  "correction": "Use the same audited compatibility policy as the v2 residual evaluator: load each waveform, require numeric dtype, require every value finite, then explicitly convert to float32 before blending.",
+  "unchanged": [
+    "alpha=0.5",
+    "chanz transform",
+    "SimpleCNN denoiser",
+    "GCBNet frozen-clean checkpoints",
+    "session-3 subjects",
+    "all success gates"
+  ],
+  "disposition": "Retain the first failed queue and logs under failed_dtype_gate; rerun all 15 splits with the corrected evaluator hash."
+}

@@ -1,0 +1,39 @@
+{
+  "protocol_id": "emotion_chanz_simplecnn_v5_session3_20260925",
+  "status": "post-v4 data-informed exploratory cross-session stress test",
+  "timing": "written after opening v4 subject-holdout results and before computing any chanz+SimpleCNN result on SEED session 3",
+  "candidate_generation": {
+    "source": "v3 development plus v4 13-subject holdout",
+    "fixed_candidate": "GCBNet frozen-clean decoder, chanz transform, SimpleCNN denoiser",
+    "development": "mean recovery 0.0409140; 3/4 development split means positive",
+    "v4_holdout": "mean recovery 0.0330897; 11/13 subjects positive; bootstrap 95% CI [-0.0028845, 0.0681683]; Wilcoxon p=0.0573730",
+    "disclosure": "The v4 five-denoiser primary failed. SimpleCNN is selected post hoc because it was the strongest holdout denoiser. This v5 test cannot retroactively make v4 confirmatory."
+  },
+  "dataset": "SEED",
+  "evaluation": {
+    "session": 3,
+    "parts": [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
+    "independent_unit": "subject",
+    "classifier": "GCBNet",
+    "training_protocol": "frozen_clean",
+    "normalization": "chanz",
+    "denoiser": "SimpleCNN",
+    "artifacts": ["EOG", "EMG", "ECG", "motion"],
+    "snr_db": [-5.0, 0.0, 5.0]
+  },
+  "inference": {
+    "bootstrap": "two-sided percentile 95% CI over 15 subjects, 10000 resamples, seed 20260925",
+    "test": "two-sided Wilcoxon signed-rank over 15 subject means",
+    "success_gate": {
+      "mean_clean_macro_f1_min": 0.45,
+      "mean_degradation_macro_f1_min": 0.05,
+      "degradation_ci_lower_gt": 0.0,
+      "positive_degradation_subjects_min": 11,
+      "mean_recovery_macro_f1_min": 0.015,
+      "recovery_ci_lower_gt": 0.0,
+      "recovery_wilcoxon_p_lt": 0.05,
+      "positive_recovery_subjects_min": 11
+    }
+  },
+  "claim_limit": "Session 3 is a new session but contains the same 15 participants represented across earlier SEED work, and other non-chanz session-3 outcomes were previously inspected. A success is therefore cross-session exploratory replication, not a pristine external confirmation."
+}

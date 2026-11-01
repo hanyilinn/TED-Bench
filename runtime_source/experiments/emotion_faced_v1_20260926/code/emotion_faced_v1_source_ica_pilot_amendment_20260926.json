@@ -1,0 +1,14 @@
+{
+  "amendment_id": "emotion_faced_v1_source_inspired_ica_pilot_20260926",
+  "stage": "development_pilot_only",
+  "source": "https://github.com/Rmin-cmd/FACED_Code/blob/master/Preprocessing/main.py",
+  "reason": "The FACED authors used ocular ICA and bad-channel interpolation after selecting video-end EEG; our early32/late32 cache previously had neither. Decoder hyperparameter trials alone have not met the clean-carrier threshold.",
+  "subjects": ["sub-000", "sub-001", "sub-041"],
+  "input": "previously extracted official NEMAR late32 cache, 30 canonical scalp channels at 128 Hz, in microvolts; original cache unchanged",
+  "operation": "for each 32-second trial independently: third-order zero-phase 1-45 Hz filtering; MNE 1.8 FastICA on the 30 scalp channels with n_components=0.99, max_iter=400 and deterministic trial seed; identify ocular components using Fp1/Fp2 EOG proxies, exclude at most two highest-scoring components; reapply average reference. No labels are used in preprocessing.",
+  "deviations_from_source": "Not an exact reproduction: last 32 rather than 30 seconds to preserve eight four-second benchmark segments; original cache was already average-referenced and lacks mastoid channels; 128 rather than 250 Hz; 1-45 rather than 0.05-47 Hz; no bad-channel interpolation in this isolated ICA contrast.",
+  "audit": "retain the same subject, video order, trial count, V/A ratings and labels; record removed ICA components, RMS and source-cache SHA256; fail on missing or nonfinite data",
+  "decoder_screen": "unchanged clean-only fixed-epoch TSception/DeepConvNet hyperparameters, trial folds, normalization and macro-F1 applied to ICA-cleaned cache; compare to matched late32 clean-only fixed-epoch results on the same three subjects",
+  "pilot_advance_rule": "At least three of four family means >=0.55 and pooled mean paired gain >=0.03 versus matched late32 baseline are required to extend source-inspired ICA to all 20 development subjects. Otherwise stop this arm. Pilot is not confirmation.",
+  "confirmation_access": false
+}

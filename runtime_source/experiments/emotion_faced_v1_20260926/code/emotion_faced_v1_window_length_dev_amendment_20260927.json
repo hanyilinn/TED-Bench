@@ -1,0 +1,19 @@
+{
+  "amendment_id": "emotion_faced_v1_corrected_window_length_development_20260927",
+  "stage": "exploratory FACED corrected-cache clean-waveform time-scale study, fixed before 8s/16s outcomes",
+  "question": "Does giving waveform decoders 8 or 16 seconds of contiguous EEG per view improve unseen-video V/A classification beyond the matched 4-second trial-loss control?",
+  "independent_unit": "participant; outer test videos are trial-disjoint and 4/8/16-second windows remain nested within video",
+  "population": "the same frozen 20 FACED development participants, V/A x TSception/DeepConvNet, with the original >=4 video trials per class eligibility rule",
+  "input_construction": "reconstruct each corrected late32 video from eight contiguous 4-second segments without changing samples, then partition the same 4096 samples into 8x4s, 4x8s or 2x16s nonoverlapping windows; per-window channel-time z-score",
+  "control": "the already completed z_trial cell of the predeclared 2x2 factorial; it uses the same corrected cache, model classes, seeds, four trial-disjoint folds, four-trial batch, class weighting, AdamW parameters, fixed epochs and mean video-logit loss/evaluation",
+  "new_arms": ["8s", "16s"],
+  "run_schedule": "seeded 20260927 random order of 80 participant-family blocks, paired 8s/16s within blocks and all four GPUs used across two blocks per batch; immutable schedule saved",
+  "held_constant": "corrected filter-first 1-45-Hz signal, 30 channels at 128 Hz, V/A self-reports, whole-video folds, model-family hyperparameters except input temporal dimension, 8/7 TSception fixed epochs, 6/6 DeepConvNet fixed epochs, learning rates 1e-3/5e-4, weight decay 1e-4, four trials per batch, trial-mean-logit cross-entropy, class weights and trial-level macro-F1",
+  "technical_gate": "all 28x30x4096 reconstructed video signals must be exactly reversible to the stored 28x8x30x512 corrected segments, with 8/4/2 complete nonoverlapping views per video for 4/8/16 seconds; decoder output and backward pass were checked label-free for all three lengths before this amendment",
+  "analysis": "report all 12 family-length subject-mean macro-F1 values, paired participant differences against the matched 4s control, descriptive participant-bootstrap intervals and eligibility; no interim outcome-based rule changes",
+  "selection_rule": "choose one common length for all four families by (1) greatest count of family means >=0.55, (2) greatest unweighted mean of the four family means, (3) shortest length on an exact tie",
+  "advance_rule": "only if the selected length reaches >=0.55 clean mean participant macro-F1 in at least three of four V/A x decoder families, separately freeze a FACED development artifact/SNR/denoiser grid; otherwise stop this time-scale path",
+  "confirmation_access": false,
+  "interpretation": "This is exploratory development on previously used participants. A clean-carrier pass alone is neither denoising recovery nor independent FACED confirmation and cannot change the frozen DEAP v3 1/4 gate.",
+  "method_reference": "Kassis T, Agarwal V, He Y, Patel D, Brueckner AM. Scientific Agent Skills: A Library of Procedural Knowledge for Research Agents. arXiv:2609.00065 (current v2 checked 2026-09-27). https://doi.org/10.48550/arXiv.2609.00065"
+}

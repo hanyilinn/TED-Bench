@@ -1,0 +1,16 @@
+{
+  "amendment_id": "emotion_faced_v1_montage_and_source_rate_20260926",
+  "status": "locked_before_faced_decoder_or_denoiser_outcomes",
+  "technical_findings": "Across all 90 Zarr-converted recordings, metadata-only audit found two equivalent temporal/posterior channel naming conventions and original sample rates of 250 or 1000 Hz. All 90 have 30 mappable scalp positions, microvolt units and inference-usable level-0 arrays.",
+  "metadata_audit": "remote_work/emotion_faced_v1_zarr_technical_audit_20260926.json",
+  "channel_policy": {
+    "exclude_non_scalp_channels": ["A1", "A2", "HEOR", "HEOL"],
+    "canonical_mapping": {"T3": "T7", "T4": "T8", "T5": "P7", "T6": "P8"},
+    "canonical_output": "30 scalp electrodes in source order, with the four legacy labels renamed to their standard 10-10 equivalents",
+    "effect": "Models and artifact spatial projection receive the same 30 canonical channel names for all subjects"
+  },
+  "event_timing": "Use each subject's EEG sidecar SamplingFrequency (250 or 1000 Hz) to convert event sample to the Zarr 250 Hz sample index; verify onset/sample agreement within 0.01 s, then take 2-34 s after onset.",
+  "antialias_rule": "Require Zarr usable_for_inference; require anti_aliased only when original source rate exceeds 250 Hz. A native 250 Hz recording needs no 1000-to-250 Hz antialiasing.",
+  "preserved_pilot_caches": "Earlier sub-000/sub-001 caches with legacy channel names remain as technical prototypes and are not used for model training; all four pilot subjects will be regenerated with the canonical policy.",
+  "unchanged": ["40-subject independent confirmation split", "V/A rating threshold", "4-second decoder input", "noise/SNR conditions", "three denoisers", "confirmation gate", "DEAP v3 result"]
+}

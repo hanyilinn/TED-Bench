@@ -1,0 +1,16 @@
+{
+  "id": "emotion_faced_v1_midline_inference_sensitivity_20260927",
+  "status": "fixed_before_new_inference_outputs",
+  "scope": "Descriptive sensitivity analysis on three previously examined corrected-cache FACED development subjects only; no retraining or model selection.",
+  "subjects": ["sub-000", "sub-001", "sub-041"],
+  "families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "models": "Existing fourfold target-only scratch_state_dict from models_corrected_transfer_dev_20260927; the original held-out-video split and 30-channel architecture are frozen.",
+  "conditions": {
+    "original": "Unchanged corrected-cache 30-channel waveform; predictions must match the archived scratch trial predictions exactly.",
+    "rereference_only": "Subtract the instantaneous mean across the same 30 channels in each sample of each segment; all channels otherwise unchanged.",
+    "synthetic_midline": "On the same cached trial, replace Fz=(F3+F4)/2, Cz=(C3+C4)/2, Pz=(P3+P4)/2, Oz=(O1+O2)/2, then subtract the 30-channel instantaneous mean. Other channels unchanged before re-reference."
+  },
+  "evaluation": "For each subject and condition, pool the same four held-out-video folds to 28 predictions; report macro-F1, number of predicted-positive videos, trial prediction switches versus original and subject-level paired differences. No gate, hypothesis test or confirmation claim.",
+  "interpretation": "The existing models were trained on original 30-channel inputs; perturbing their held-out inputs measures model sensitivity and distribution shift, not the causal effect of native channels during training, the correctness of synthetic electrodes, or denoising recovery.",
+  "boundaries": "Original DEAP source code and FACED cache are read-only. Do not open FACED confirmation or reserve, retrain checkpoints, or revise any frozen gate."
+}

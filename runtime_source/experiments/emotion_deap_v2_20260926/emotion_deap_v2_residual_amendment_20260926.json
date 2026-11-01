@@ -1,0 +1,24 @@
+{
+  "protocol_id": "emotion_deap_v2_denoiser_aware_20260926",
+  "amendment_id": "v2_dev_residual_strength_screen",
+  "locked_at": "2026-09-26T11:47:09+08:00",
+  "status": "locked_before_residual_screen_outcomes",
+  "trigger": "The alpha=1 development screen did not pass the task-level gate. It produced strong positive recovery for denoiser-aware V/TSception and noise-augmented A/TSception, while several other families showed over-correction or inconsistent signs.",
+  "scope": "development subjects 0,14,16,30 only",
+  "unchanged": [
+    "source data and read-only contract",
+    "trial folds and validation splits",
+    "all trained v2 decoder checkpoints",
+    "noise generator partitions and seeds",
+    "denoisers, endpoints, decoders, SNRs, metrics and development thresholds"
+  ],
+  "residual_screen": {
+    "alphas": [0.0, 0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0],
+    "transform": "processed = noisy + alpha * (denoised - noisy)",
+    "selection": "one alpha per artifact and protocol, shared across V/A, TSception/DeepConvNet, all SNRs and all three denoisers",
+    "tie_break": "smaller alpha",
+    "protocol_choice": "noise_augmented and denoiser_aware are screened separately; a protocol advances only if its unchanged task-level development gate passes"
+  },
+  "holdout_policy": "method-gate subjects and confirmation subjects remain untouched unless this amended development gate passes",
+  "interpretation": "exploratory method development; the original alpha=1 development result remains reported"
+}

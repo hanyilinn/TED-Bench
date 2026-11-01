@@ -1,0 +1,23 @@
+{
+  "amendment_id": "emotion_faced_v1_raw32_technical_pilot_20260926",
+  "stage": "development-only preprocessing feasibility, before any decoder outcome",
+  "reason": "The prior 30-channel, already average-referenced, 128-Hz ICA contrast failed numerical convergence in 65 of 84 pilot trials. FACED's source preprocessing performs artifact handling before average reference on higher-rate EEG.",
+  "data_source": "official NEMAR nm000112 v1.1.3 Zarr, inference-usable conversion; source is read-only",
+  "subjects": ["sub-000", "sub-001", "sub-041"],
+  "extraction": "all 32 physical microvolt channels at 250 Hz for the last 32 seconds of each of 28 video trials, with event/sample-rate and official Zarr scale/offset checks; retain original presentation order and self-report V/A labels solely for alignment auditing",
+  "comparison": "trial video IDs, 250-Hz window starts, ratings, and labels must match the existing late32 cache; no confirmation or reserve subject access",
+  "technical_ica_smoke": {
+    "trials": "trial index 0 for each of the three pilot subjects, preselected without EEG outcome inspection",
+    "scalp_filter": "third-order zero-phase Butterworth 1-45 Hz at 250 Hz before average reference",
+    "bad_channel_rule": "among 30 scalp channels, flag a channel if more than 30% of its samples exceed three times the pooled trial scalp median absolute amplitude; fail if over three scalp channels are flagged; interpolate with standard_1020 montage before ICA",
+    "methods": ["FastICA", "extended Infomax"],
+    "components": "31 minus the number of interpolated scalp channels; remove one dimension as a numerical cushion, never below 2",
+    "iterations": 1000,
+    "selection": "choose FastICA only if it converges without warnings for all three preselected trials; otherwise choose extended Infomax only if it does so; if neither, stop before decoder training",
+    "ocular_component_detection": "Fp1 and Fp2 proxies with MNE find_bads_eog, at most two components selected by maximum absolute correlation score",
+    "no_outcome_selection": "No label, prediction, macro-F1, denoising score or confirmation data may influence ICA-method selection."
+  },
+  "future_decoder_gate": "If technical cleaning is valid on all three subjects, lock its method and compare the original four waveform families on the same trial-disjoint folds to matched late32 baseline; retain original 0.55 clean prerequisite and 3-of-4 task coverage. Pilot cannot establish confirmation.",
+  "source_code": "https://github.com/Rmin-cmd/FACED_Code/blob/master/Preprocessing/main.py",
+  "deviations": "Last32 instead of last30 seconds to preserve eight 4-second waveform segments; 1-45 instead of 0.05-47 Hz to match the benchmark; explicit convergence gate and rank handling."
+}

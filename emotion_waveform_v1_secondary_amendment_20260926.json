@@ -1,0 +1,56 @@
+{
+  "amendment_id": "emotion_waveform_v1_secondary_robust_decoder",
+  "locked_at_server_time": "2026-09-26T02:07:31+08:00",
+  "status": "locked_before_secondary_results",
+  "trigger": {
+    "observed_before_lock": [
+      "Neither decoder passed the global-alpha development gate after the preprocessing and hyperparameter screens.",
+      "The predeclared artifact-specific rule also failed for both decoders.",
+      "DeepConvNet with window_global_z showed a reproducible but sub-threshold recovery signal on both development subjects."
+    ],
+    "not_observed_before_lock": [
+      "No result from the secondary noise-augmented waveform-decoder arm.",
+      "No primary confirmation-set result."
+    ]
+  },
+  "secondary_arm": {
+    "name": "noise_augmented_waveform_decoder",
+    "rationale": "Reduce decoder-side covariate shift while preserving the same signal-space denoising comparison.",
+    "dataset": "SEED",
+    "development_parts": [2, 8, 17, 23],
+    "independent_unit": "subject_after_averaging_sessions",
+    "classifiers": ["TSception", "DeepConvNet"],
+    "wave_normalization": "window_global_z",
+    "training_protocol": "noise_augmented_only",
+    "epochs": 200,
+    "learning_rate": 0.001,
+    "batch_size": {
+      "TSception": 16,
+      "DeepConvNet": 32
+    },
+    "denoisers": ["EEGDnet", "EEGIFNet", "SimpleCNN"],
+    "noise_types": ["EOG", "EMG", "ECG", "motion"],
+    "snr_db": [-5, 0, 5],
+    "alpha_grid": [0, 0.05, 0.1, 0.2, 0.35, 0.5, 1],
+    "selection": "one global alpha per decoder; if it fails, one alpha per artifact shared across SNR and denoisers",
+    "development_gate": {
+      "clean_macro_f1_min": 0.45,
+      "mean_degradation_min": 0.03,
+      "mean_recovery_min": 0.015,
+      "positive_development_subjects": "2/2",
+      "positive_denoisers_min": "2/3"
+    }
+  },
+  "confirmation_policy": {
+    "primary_parts": "1-30 excluding 2,8,17,23",
+    "n_subjects": 13,
+    "launch_only_after_development_gate": true,
+    "statistics": "subject-level paired bootstrap and Wilcoxon; Holm correction across the two decoders",
+    "gate_unchanged_from_protocol": true
+  },
+  "fallback_if_secondary_fails": {
+    "allowed": true,
+    "description": "Develop a task-preserving denoiser fine-tuning arm on training/validation waveforms only, keeping test windows untouched; lock its loss weights and stopping rule before evaluating the development test cells.",
+    "confirmation_remains_untouched": true
+  }
+}

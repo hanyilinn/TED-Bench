@@ -1,0 +1,16 @@
+{
+  "plan_id": "emotion_faced_v1_checkpoint_probability_pilot_20260927",
+  "date": "2026-09-27",
+  "stage": "label-blind technical parity check before any threshold calibration",
+  "scope": "existing corrected FACED development cache and epoch-curve checkpoints only",
+  "pilot_subject": "sub-000",
+  "pilot_family": "V_TS",
+  "pilot_fold": 0,
+  "multipliers": [1, 2, 4],
+  "device": "cpu",
+  "parity_gate": "for each of three snapshots, reconstructed held-out trial argmax exactly equals the saved checkpoint and summary predictions, with finite logits/probabilities, identical test indices and cache hash",
+  "if_pass": "permit a separately documented all-development probability extraction and subject-disjoint threshold-selection analysis; no outcome threshold selection in this pilot",
+  "if_fail": "stop and diagnose without any calibration or confirmation access",
+  "confirmation_access": false,
+  "source_data_read_only": true
+}

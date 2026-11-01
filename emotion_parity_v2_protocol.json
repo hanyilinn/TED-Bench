@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "protocol_id": "emotion_parity_v2_20260925",
+  "created_at": "2026-09-25T17:55:00+08:00",
+  "objective": "Raise emotion-recognition evidence toward MI/sleep parity with a predeclared denoiser-aware residual interface.",
+  "provenance": {
+    "parent_protocol": "experiments/emotion_residual_alpha_v1/protocol.json",
+    "trigger": "The parent protocol predeclared matched denoiser-aware checkpoints as the second rescue if the noise-augmented branch failed.",
+    "immutability": "Write all outputs to experiments/emotion_parity_v2_20260925; do not overwrite v1."
+  },
+  "dataset": "SEED",
+  "paradigm": "subject-dependent",
+  "independent_unit": "subject-session split during development; subject in session 3 during confirmation",
+  "development": {
+    "splits": [2, 8, 17, 23],
+    "primary_classifier": "GCBNet",
+    "transfer_classifier": "DGCNN",
+    "denoisers": ["EEGDnet", "EEGIFNet", "CT_DCENet", "ResCNN", "SimpleCNN"],
+    "decoder_protocol": "denoiser_aware, each decoder checkpoint matched to the same denoiser",
+    "artifacts": ["EOG", "EMG", "ECG", "motion"],
+    "snr_db": [-5.0, 0.0, 5.0],
+    "alpha_grid": [0.0, 0.05, 0.1, 0.2, 0.35, 0.5, 1.0],
+    "blend": "(1-alpha)*noisy + alpha*denoised",
+    "selection": "One global alpha for GCBNet, pooled over all denoisers, artifacts and SNRs after averaging cells within each split.",
+    "tie_break": "Smaller alpha on exact ties.",
+    "gate": {
+      "mean_recovery_macro_f1_min": 0.015,
+      "positive_recovery_split_fraction_min": 0.75,
+      "mean_degradation_macro_f1_min": 0.05,
+      "positive_degradation_split_fraction_min": 0.75,
+      "complete_expected_manifests": 40,
+      "complete_expected_cells_per_manifest": 12
+    }
+  },
+  "confirmation": {
+    "splits": [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
+    "open_only_after_rule_lock": true,
+    "primary_estimand": "subject-level mean macro-F1(processed_locked)-macro-F1(noisy)",
+    "co_primary_sanity": "subject-level mean macro-F1(clean)-macro-F1(noisy)",
+    "inference": "Average all artifact/SNR/denoiser cells within subject; 10000 subject bootstrap CI and paired two-sided Wilcoxon signed-rank test.",
+    "success": "Both recovery and degradation 95% CIs exclude zero on the positive side, recovery p<0.05, and at least 11/15 subjects have positive recovery.",
+    "multiplicity": "Benjamini-Hochberg across the planned primary GCBNet and transfer DGCNN recovery tests.",
+    "transfer_rule": "DGCNN must use the GCBNet-selected global alpha without DGCNN-specific retuning."
+  },
+  "reporting": {
+    "retain_failures": true,
+    "artifact_and_snr_strata": "descriptive with multiplicity-adjusted q-values",
+    "claim_limit": "Do not call parity achieved unless the locked primary confirmation succeeds and either the transfer decoder or a separately locked dataset replication succeeds."
+  }
+}

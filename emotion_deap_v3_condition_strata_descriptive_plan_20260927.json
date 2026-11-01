@@ -1,0 +1,17 @@
+{
+  "analysis_id": "emotion_deap_v3_condition_strata_descriptive_20260927",
+  "status": "post-confirmation descriptive re-display, not preregistered inference",
+  "source": "the already audited 2,880-row subject_condition_effects.csv derived from the frozen 20-subject DEAP v3 confirmation manifests",
+  "purpose": "make every one of the 4 endpoint-decoder x 3 denoiser x 4 artifact x 3 SNR recovery cells and its degradation comparator inspectable, without hiding harmful or null cells",
+  "independent_unit": "subject; 40 video trials and multiple conditions within a subject are not independent confirmations",
+  "analysis_population": "all 20 frozen confirmation subjects for every cell, with no exclusions",
+  "primary_cell_effect": "processed minus noisy whole-video macro-F1, computed within subject and then equally averaged over 20 subjects",
+  "uncertainty": "descriptive 20,000-resample participant-bootstrap percentile interval per cell, with a deterministic cell-specific seed; 144 intervals are not multiplicity-adjusted tests and must not be called confirmatory",
+  "validation": "strict 2,880-key coverage, arithmetic, common clean/noisy comparator checks, aggregation back to the 48 existing denoiser-artifact values, post-hoc by-SNR means, and frozen family subject effects",
+  "reporting": "publish the complete 144-row CSV, a compact four-family summary of harmful/null-positive cells and SNR means, plus machine-readable audit; preserve DEAP strict 1/4 and A_DC missing-anchor status",
+  "model_selection": false,
+  "new_hypothesis_tests": false,
+  "gate_change": false,
+  "confirmation_rerun": false,
+  "method_reference": "Kassis et al., Scientific Agent Skills, arXiv:2609.00065, https://doi.org/10.48550/arXiv.2609.00065"
+}

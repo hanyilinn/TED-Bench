@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+data/
+results/
+logs/
+denoisers/checkpoints/
+denoisers/checkpoints_finetuned/
+denoisers/noise_source/
+classifiers/trained_models/
+github_reference/
+*.pkl
+*.pth
+*.pt

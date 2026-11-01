@@ -1,0 +1,16 @@
+{
+  "amendment_id": "emotion_faced_v1_recording_ica_technical_20260926",
+  "parent_results": [
+    "emotion_faced_v1_raw32_technical_pilot_20260926",
+    "emotion_faced_v1_raw32_technical_pilot_v2_20260926"
+  ],
+  "stage": "new recording-level label-blind preprocessing feasibility, not a reinterpretation of failed trial-wise ICA",
+  "rationale": "ICA is normally estimated on a longer recording. Both previous arms fitted each 32-second trial separately and failed technical convergence. Estimating from the other 27 whole-video trials supplies more samples without using the held-out trial's signal or label.",
+  "subjects_and_data": "The same three preallocated development pilot subjects sub-000, sub-001, sub-041; official raw32 aligned last32 cache only; no confirmation or reserve subjects",
+  "technical_split": "For each subject, trial index 0 is fixed test signal, and trial indices 1-27 supply only unlabeled ICA-fitting signal. No decoder training or classification outcome is used.",
+  "filter_and_channels": "Per-trial third-order zero-phase 1-45 Hz Butterworth at 250 Hz. Bad scalp electrodes are determined only from the training trials' 32-second pooled RMS, below 0.1 or above 150 microvolts; fail if more than three, otherwise interpolate by standard_1020 montage before ICA.",
+  "ica": "Fit on 27 training epochs using decimation by two (125-Hz fit rate, above twice the 45-Hz low-pass); request 31 minus bad-channel count components, 1000-iteration cap, fixed subject seed. Try FastICA first for all subjects; run extended Infomax only if FastICA fails the three-subject gate.",
+  "ocular_and_safety": "Fp1/Fp2 proxy correlation and at most two component removals are estimated on the training epochs only. Apply the fixed unmixing/removal to held-out trial index 0. Gate requires all three fits to terminate below the cap without nonconvergence warning, finite held-out output, and scalp RMS ratio in [0.05,5].",
+  "future": "Technical success alone permits a separate preregistered development-only decoder pilot with fold-wise training-only ICA. It never licenses confirmation or the full denoising grid by itself.",
+  "status": "predeclared before running recording-level smoke"
+}

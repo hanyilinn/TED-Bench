@@ -1,0 +1,30 @@
+{
+  "amendment_id": "emotion_faced_v1_corrected_2s_segment_dev_20260927",
+  "frozen_before_decoder_outcome_access": true,
+  "stage": "development-only clean-carrier comparison, not independent confirmation",
+  "rationale": "A corrected-cache comparison of 4, 8 and 16 second windows found no viable clean carrier, with 4 seconds best under trial-mean-logit supervision. A shorter nonoverlapping 2-second view is a single previously untested time-scale change that doubles training waveform views per video; it may help sample-limited within-subject learning but may also remove informative temporal context. This hypothesis is exploratory and was not selected using any 2-second decoder outcome.",
+  "technical_smoke": "Before freezing this plan, TSception and DeepConvNet both completed finite forward/backward passes with synthetic 4x1x30x256 inputs on server GPU 0; no FACED decoder outcome was read.",
+  "subjects": "exactly the previously allocated 20 FACED development participants; 40 confirmation and 30 reserve recordings inaccessible",
+  "families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "source_cache": "filter-first corrected late32; 28 videos x eight 4-second segments x 30 EEG channels x 512 samples at 128 Hz, with quality and provenance manifests",
+  "new_views": "reconstruct each 32-second video exactly from the eight cached 4-second segments, then reshape into 16 nonoverlapping 2-second views; no interpolation, additional filtering or new source recordings",
+  "labels": "unchanged participant self-rated binary V/A labels; same >=4 video trials per class eligibility",
+  "outer_splits": "same seeded four participant-specific stratified whole-video folds as corrected 4-second z_segment factorial; all 16 views of a video stay in one fold",
+  "models": "original TSception and DeepConvNet network classes parameterized for 30x256 waveform input and two output classes",
+  "training": {
+    "normalization": "per 2-second view z-score across its channels and samples, analogous to the existing 4-second z_segment control",
+    "supervision": "segment-level class-weighted cross-entropy with every video label repeated over its 16 views",
+    "batch": "four whole training video trials per optimizer step (64 views); deterministic DataLoader seed; one model trained per outer fold",
+    "epochs": {"V_TS": 8, "A_TS": 7, "V_DC": 6, "A_DC": 6},
+    "optimizer": "AdamW, weight decay 1e-4, TSception LR 1e-3, DeepConvNet LR 5e-4, no checkpoint selection or early stopping",
+    "seed": "same per-subject/family/fold seed generator as the corrected 4-second factorial control"
+  },
+  "inference": "mean two-class logits across all 16 held-out views to make one video prediction; each held-out video predicted exactly once",
+  "primary_metric": "per-participant pooled four-fold whole-video macro-F1, then unweighted mean over eligible participants in each family",
+  "matched_control": "already completed corrected-cache 4-second z_segment factorial cell: identical participants, video folds, seeds, optimizer, trial batch, supervision and family epochs; architecture time dimension differs by design",
+  "analysis": "report every eligible and ineligible subject, all four family means, paired 2s-minus-4s subject differences, descriptive participant bootstrap intervals, and completed 4/8/16-second context without treating those older cells as a cleanly matched training contrast",
+  "progression_rule": "advance to a separately frozen artifact/SNR/denoiser development grid only if at least three of four 2-second family mean clean macro-F1 values reach the unchanged >=0.55 prerequisite; otherwise stop this 2-second branch",
+  "negative_result_policy": "retain all family/subject scores and technical failures; do not select a favorable subset, alter V/A thresholds, change the clean gate, or open FACED confirmation after failure",
+  "confirmation_access": false,
+  "notes": "Because input duration changes network temporal geometry, the comparison estimates a complete 2-second versus 4-second training/inference protocol, not an isolated causal effect of example count. If GPU memory forces a batch or optimizer change, record a technical addendum before affected jobs run. Four GPUs may be used with one job each; throughput is secondary to reproducibility."
+}

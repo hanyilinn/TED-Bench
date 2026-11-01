@@ -1,0 +1,40 @@
+{
+  "amendment_id": "emotion_deap_v6_a_ts_three_seed_clean_anchor_dev_20260926",
+  "status": "prelocked_before_v6_training_or_outcomes",
+  "purpose": "Test whether fold-wise seed averaging raises the weak A|TSception clean anchor without changing its data, splits, architecture, noise augmentation or validation rule.",
+  "development_only": true,
+  "subjects": [0, 14, 16, 30, 1, 5, 9, 13, 17, 21, 25, 29],
+  "previously_opened_confirmation_subjects": [2, 3, 4, 6, 7, 8, 10, 11, 12, 15, 18, 19, 20, 22, 23, 24, 26, 27, 28, 31],
+  "confirmation_subjects_must_not_be_used_for_v6_selection": true,
+  "decoder": "TSception",
+  "endpoint": "A",
+  "training": {
+    "five_folds": "reuse v2 stratified trial folds and validation splits",
+    "training_variant": "replace50 train-partition artifact augmentation, unchanged from v2",
+    "class_weights": "inverse trial-frequency weights, unchanged",
+    "max_epochs": 120,
+    "minimum_epochs": 20,
+    "early_stopping_patience": 15,
+    "selection": "mean of clean and augmentation-variant validation trial macro-F1",
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 64,
+    "members": 3,
+    "member_0": "reuse v2 development or v2 method-gate checkpoint for each subject",
+    "members_1_and_2": "new deterministic seeds, no seed selection or pruning",
+    "aggregation": "arithmetic average of three member segment logits, then trial average and argmax"
+  },
+  "screen": {
+    "independent_unit": "subject",
+    "primary_metric": "clean trial macro-F1",
+    "baseline": "member-0 original A|TSception checkpoint evaluated on the identical test folds",
+    "minimum_mean_ensemble_clean": 0.57,
+    "minimum_mean_paired_clean_gain": 0.015,
+    "minimum_subjects_with_positive_clean_gain": 8,
+    "advance_only_if_all_conditions_met": true,
+    "otherwise": "stop before denoiser-by-artifact-by-SNR evaluation and retain negative result"
+  },
+  "interpretation": "Any v6 results are exploratory because all 32 DEAP participants, including the former confirmation set, have previously been opened. This screen does not create a new independent confirmation.",
+  "source_directory_policy": "/data2/ylhan2025/10_TSception-main/train_decode is read-only"
+}

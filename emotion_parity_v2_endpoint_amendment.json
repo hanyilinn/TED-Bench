@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "amendment_id": "emotion_parity_v2_endpoint_exact_20260925",
+  "created_at": "2026-09-25T18:23:00+08:00",
+  "timing": "Locked after complete-grid construction audit failed and before any alpha selection summary was produced.",
+  "observed_issue": "For DE decoders, alpha=0/1 were reconstructed from float16 waveform caches after conversion to float32, while the audit reference loaded the canonical precomputed DE cache. Numerical boundary differences changed a small number of predictions (example absolute macro-F1 delta 0.0024714).",
+  "correction": "In a new immutable result tree, define alpha=0 as the exact cached noisy DE endpoint and alpha=1 as the exact cached denoised DE endpoint. Preserve all alpha in (0,1) residual-blend evaluations byte-for-byte from the parent manifest.",
+  "rationale": "The benchmark estimand compares processed data with its canonical clean/noisy task baselines. Exact endpoints remove a representation-path artifact rather than relaxing the audit tolerance.",
+  "prohibited": [
+    "Do not change any intermediate-alpha metric.",
+    "Do not change the development gate or alpha grid.",
+    "Do not inspect alpha-selection outcomes before applying this correction to all 40 manifests.",
+    "Do not overwrite the raw manifests."
+  ],
+  "output": "experiments/emotion_parity_v2_20260925/results_dev_endpoint_exact"
+}

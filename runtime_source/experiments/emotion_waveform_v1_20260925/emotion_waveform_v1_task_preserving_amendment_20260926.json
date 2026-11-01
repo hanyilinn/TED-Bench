@@ -1,0 +1,49 @@
+{
+  "amendment_id": "emotion_waveform_v1_task_distribution_preserving_denoiser",
+  "locked_at": "2026-09-26T05:04:59+08:00",
+  "status": "locked_before_task_adapted_denoiser_results",
+  "trigger": "All decoder-side branches failed the unchanged development gate; the best frozen-clean DeepConvNet branch retained adequate clean performance and degradation but only sub-threshold positive recovery.",
+  "development_target": {
+    "decoder": "DeepConvNet",
+    "decoder_protocol": "frozen_clean",
+    "wave_normalization": "window_global_z",
+    "source_root": "results_dev_preprocess_window_global_z",
+    "development_parts": [2, 8, 17, 23],
+    "independent_unit": "subject_after_averaging_sessions"
+  },
+  "denoiser_adaptation": {
+    "scope": "one shared checkpoint per denoiser and artifact",
+    "training_data": "train and validation trials only from SEED parts 1-45; no test trial and no test label enters optimization",
+    "models": ["EEGDnet", "EEGIFNet", "SimpleCNN"],
+    "artifacts": ["EOG", "EMG", "ECG", "motion"],
+    "max_windows": 4000,
+    "sampling": "balanced strided sampling across all 45 parts",
+    "epochs": 12,
+    "learning_rate": 0.00001,
+    "batch_size": 256,
+    "loss": "MSE(denoised,clean) + 0.2*MSE(log_band_power(denoised),log_band_power(clean)) + 5.0*MSE(denoiser(clean),clean)",
+    "lambda_band": 0.2,
+    "lambda_identity": 5.0,
+    "band_weights": [1, 1, 1, 1, 1],
+    "checkpoint_selection": "lowest reconstruction validation loss within 12 epochs",
+    "tag": "sh4k_b02_id5_v1"
+  },
+  "evaluation": {
+    "alpha_grid": [0, 0.05, 0.1, 0.2, 0.35, 0.5, 1],
+    "primary_selection": "one alpha per artifact shared across SNR and denoisers",
+    "global_alpha_reported_as_sensitivity": true,
+    "development_gate": {
+      "clean_macro_f1_min": 0.45,
+      "mean_degradation_min": 0.03,
+      "mean_recovery_min": 0.015,
+      "positive_development_subjects": "2/2",
+      "positive_denoisers_min": "2/3"
+    }
+  },
+  "confirmation_policy": {
+    "confirmation_untouched_until_gate_pass": true,
+    "primary_parts": "1-30 excluding 2,8,17,23",
+    "n_subjects": 13,
+    "statistics": "subject-level paired bootstrap and Wilcoxon; Holm correction across the two preplanned waveform decoders if both advance"
+  }
+}

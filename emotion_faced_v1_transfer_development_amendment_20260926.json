@@ -1,0 +1,29 @@
+{
+  "amendment_id": "emotion_faced_v1_stimulus_disjoint_transfer_pilot_20260926",
+  "stage": "development_pilot_only",
+  "reason": "Early32 and late32 within-subject fixed-epoch clean carriers failed the original 0.55 macro-F1 advance screen; only about 21 target-subject trials are available per outer fold.",
+  "primary_protocol_unchanged": "emotion_faced_v1_external_20260926",
+  "window": "early32 canonical, because late32 did not improve the clean carrier",
+  "subjects": ["sub-000", "sub-001", "sub-041"],
+  "endpoints_and_decoders": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "split": "The unchanged four stratified outer video-trial folds per target subject. For each fold, supervised pretraining uses only other preallocated development subjects and excludes every video_index in the target outer-test fold. The target subject is completely excluded from pretraining. Fine-tuning uses only the target outer-training trials. No target outer-test data or labels enter model selection.",
+  "pretraining": {
+    "subjects": "other 19 allocated development subjects; include all valid self-reported labels regardless of their within-subject class eligibility",
+    "epochs": 12,
+    "learning_rate_TSception": 0.0005,
+    "learning_rate_DeepConvNet": 0.00025,
+    "batch_size": 128,
+    "optimizer": "AdamW, weight decay 0.0001, class-weighted cross entropy"
+  },
+  "fine_tuning": {
+    "epochs": 4,
+    "learning_rate": 0.0001,
+    "batch_size": 64,
+    "optimizer": "new AdamW, weight decay 0.0001, class-weighted cross entropy",
+    "augmentation": "none; this is a clean-carrier diagnostic"
+  },
+  "prediction_and_metric": "Mean eight segment logits per held-out video trial; subject-level macro-F1, compared descriptively to the pre-existing clean-only fixed-epoch early32 trial-fold baseline.",
+  "advance_rule": "This three-subject pilot only licenses full 20-development-subject extension if the pooled four-family mean macro-F1 improves at least 0.03 versus matched clean-only fixed-epoch results and at least three of four families show positive pilot deltas. The original >=0.55 clean gate and independent confirmation rules remain unchanged; pilot cannot establish success.",
+  "confirmation_access": "forbidden until a final method is selected and frozen",
+  "reserve_access": "forbidden"
+}

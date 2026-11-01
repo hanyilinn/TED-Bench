@@ -1,0 +1,23 @@
+{
+  "plan_id": "emotion_deap_waveform_provenance_audit_20260927",
+  "purpose": "Verify that the V/A HDF waveforms used by the benchmark correspond to the original DEAP .dat EEG arrays under the documented baseline removal, TS 28-channel ordering, and non-overlapping four-second segmentation.",
+  "source_contract": "Read /data2/ylhan2025/10_TSception-main/train_decode only; write audit code and results exclusively under /data2/ylhan2026/09_Benchmark_EEGDenoise or the local benchmark workspace.",
+  "reference_input": "s01.dat through s32.dat, each raw['data'] expected to have 40 trials, at least 32 EEG channels and 8064 samples at 128 Hz",
+  "expected_transform": {
+    "baseline_samples_removed": 384,
+    "channel_order": "The 28-channel TS order declared in prepare_data_DEAP.py, indexed from its 32-channel original_order",
+    "segment_samples": 512,
+    "segments_per_trial": 15,
+    "expected_hdf_shape": [40, 15, 1, 28, 512]
+  },
+  "acceptance_criteria_set_before_waveform_comparison": {
+    "endpoint_subject_pairs": 64,
+    "shape": "all HDF data shapes equal [40,15,1,28,512]",
+    "finite": "all raw reference and HDF EEG samples finite",
+    "pointwise_absolute_error_microvolts": "maximum <= 1e-8 across every sample of every endpoint-subject pair",
+    "mismatched_point_count": 0,
+    "source_preparation_sha256": "e848756e6a25b0d2b8ce82be6c3b8f359ae6450164fe8d6f4f6f9a81c6e01e33"
+  },
+  "execution": "First audit subject 0 in both V/A endpoints as a technical pilot. If it passes without changing the rule, run all 32 subjects and retain every result.",
+  "limitations": "A pointwise match validates the original .dat-to-HDF transformation only. It does not validate later denoising caches, checkpoint behavior, independent confirmation statistics, or the failed 1/4 task gate."
+}

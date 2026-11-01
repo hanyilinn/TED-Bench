@@ -1,0 +1,78 @@
+{
+  "protocol_id": "emotion_deap_v2_denoiser_aware_20260926",
+  "locked_at": "2026-09-26T11:34:26+08:00",
+  "status": "locked_before_v2_outcomes",
+  "objective": "Test whether the denoiser-aware decoder protocol that succeeded in the MI and sleep benchmark yields reproducible noisy-performance degradation and denoised recovery on DEAP valence and arousal.",
+  "source_contract": {
+    "read_only_root": "/data2/ylhan2025/10_TSception-main/train_decode",
+    "new_experiment_root": "/data2/ylhan2026/09_Benchmark_EEGDenoise/experiments/emotion_deap_v2_20260926",
+    "waveform_and_label_contract": "identical to emotion_deap_v1_20260926"
+  },
+  "interpretation": {
+    "v1_result": "preserved as the confirmatory result for the frozen-clean protocol",
+    "v2_status": "new method-development sequence; v1 results are not overwritten",
+    "dataset_naivety_limit": "aggregate v1 results from all 32 subjects were already observed, so the v2 gate and confirmation are prospective method-level holdouts rather than a never-observed dataset",
+    "independent_unit": "subject"
+  },
+  "subject_sequence": {
+    "development_zero_based": [0, 14, 16, 30],
+    "method_gate_zero_based": [1, 5, 9, 13, 17, 21, 25, 29],
+    "confirmation_zero_based": [2, 3, 4, 6, 7, 8, 10, 11, 12, 15, 18, 19, 20, 22, 23, 24, 26, 27, 28, 31],
+    "holdout_rule": "method-gate and confirmation outcomes remain unread until the prior stage passes",
+    "selection": "fixed subject-index schedule chosen without inspecting individual v2 outcomes"
+  },
+  "fixed_common_design": {
+    "endpoints": ["V", "A"],
+    "decoders": ["TSception", "DeepConvNet"],
+    "denoisers": ["EEGDnet", "EEGIFNet", "SimpleCNN"],
+    "noise_types": ["EOG", "EMG", "ECG", "motion"],
+    "test_snr_db": [-5, 0, 5],
+    "folds": 5,
+    "split": "subject-dependent trial-level StratifiedKFold identical to v1",
+    "primary_metric": "trial-level macro-F1 from mean segment logits",
+    "preprocessing": "1-45 Hz zero-phase filter followed by per-segment global z-score",
+    "test_artifact_partition": "test",
+    "residual_alpha": 1.0
+  },
+  "screened_protocols": {
+    "noise_augmented": {
+      "decoder_count_per_endpoint": 1,
+      "training_mix": "50% clean trials and 50% raw-noisy trials",
+      "variant_partition": "train",
+      "variant_assignment": "deterministic and balanced across four artifacts and three SNR values",
+      "checkpoint_selection": "mean of clean and augmented validation trial macro-F1"
+    },
+    "denoiser_aware": {
+      "decoder_count_per_endpoint": 3,
+      "training_mix": "for each denoiser, 50% clean trials and 50% matched denoised trials",
+      "variant_partition": "train",
+      "variant_assignment": "same deterministic noisy variants as the noise-augmented control",
+      "checkpoint_selection": "mean of clean and matched-denoised validation trial macro-F1",
+      "test_pairing": "each denoiser-aware decoder is evaluated only with the same denoiser"
+    }
+  },
+  "development_gate_per_endpoint_decoder": {
+    "clean_macro_f1_min": 0.55,
+    "mean_degradation_min": 0.03,
+    "mean_recovery_min": 0.015,
+    "positive_subjects_min": "3/4",
+    "positive_denoisers_min": "2/3"
+  },
+  "development_task_gate": "at least three of four endpoint-decoder families pass within one protocol, with both endpoints and both decoders represented",
+  "method_gate": {
+    "n_subjects": 8,
+    "frozen_choice": "the single protocol selected on development",
+    "requirements": "same magnitude thresholds, positive recovery in at least 6/8 subjects and at least 2/3 denoisers"
+  },
+  "confirmation": {
+    "n_subjects": 20,
+    "requirements": "mean degradation >=0.03 with bootstrap CI lower bound >0; mean recovery >=0.015 with bootstrap CI lower bound >0, two-sided Wilcoxon Holm-adjusted p<0.05, positive recovery in at least 14/20 subjects and at least 2/3 denoisers",
+    "family_multiplicity": "Holm across four endpoint-decoder families",
+    "task_conclusion": "at least three of four families pass, with V/A and TSception/DeepConvNet represented"
+  },
+  "gpu_plan": {
+    "development": "16 disjoint subject-protocol jobs dispatched through eight workers, two workers per GPU",
+    "scaling_rule": "retain two workers per GPU only while memory and utilization remain safe",
+    "resume": "atomic fold checkpoints and per-cell manifests"
+  }
+}

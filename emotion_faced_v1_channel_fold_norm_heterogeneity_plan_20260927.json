@@ -1,0 +1,21 @@
+{
+  "plan_id": "emotion_faced_v1_channel_fold_norm_heterogeneity_20260927",
+  "status": "post_outcome_exploratory_diagnostic_fixed_before_this_aggregation",
+  "question": "Is the development-only channel-fold normalization contrast broad across subjects or driven by a small number of participants, especially the V x DeepConvNet mean +0.0499?",
+  "population": "All eligible frozen FACED development subjects in each of the four V/A x TSception/DeepConvNet families; no subject selection or new data.",
+  "inputs": [
+    "paper_outputs/emotion_faced_v1_development_diagnosis_20260926/channel_fold_norm_dev_20260927/summary.json",
+    "paper_outputs/emotion_faced_v1_development_diagnosis_20260926/epoch_curve_dev_20260927/summary.json"
+  ],
+  "independent_unit": "participant; paired channel-normalized minus archived same-participant 2x global-z trial macro-F1",
+  "all_family_descriptives": [
+    "n, mean, median and sample standard deviation of paired differences",
+    "positive, zero and negative participant counts",
+    "20,000-resample seeded participant-bootstrap percentile 95% interval for the paired mean, descriptive only",
+    "minimum and maximum leave-one-participant-out paired mean"
+  ],
+  "seed": 20260927,
+  "decision_rule": "No training, no family-specific selection, no p-values and no alteration of the original 0.55/3-of-4 clean prerequisite. An apparent benefit in any family cannot be promoted to independent confirmation or denoising recovery.",
+  "confirmation_access": false,
+  "reserve_access": false
+}

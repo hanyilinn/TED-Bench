@@ -1,0 +1,16 @@
+{
+  "amendment_id": "emotion_feature_norm_v3_implementation_amendment_20260925",
+  "parent_protocol": "emotion_feature_norm_v3_20260925",
+  "timing": "written before inspecting any v3 metric values",
+  "reason": "The initial runner transformed training arrays once in _stack_srcs and a second time in _train_round, while validation and test arrays were transformed once. This violates the declared same-transform protocol and is non-idempotent for clean-train z-score.",
+  "disposition": {
+    "initial_outputs": "invalid for selection; retained under invalid_pre_fix for audit only",
+    "corrected_outputs": "all 16 development jobs rerun from scratch",
+    "implementation": "use an experiment-private run_artifact_split_v3.py; every train, validation, and test array receives exactly one transform",
+    "audit_fields_added": [
+      "feat_norm",
+      "emotion_feature_norm_v3_private_runner sha256"
+    ]
+  },
+  "selection_rules": "unchanged from the parent protocol"
+}

@@ -1,0 +1,28 @@
+{
+  "analysis_id": "emotion_faced_v1_factorial_prediction_diagnostic_20260927",
+  "status": "post-hoc descriptive diagnosis; no model selection or confirmation claim",
+  "dataset": "FACED corrected filter-first cache, 20 allocated development participants only",
+  "source": "models_factorial_clean_dev/{config}/{family}/{subject}/summary.json",
+  "configs": ["z_segment", "z_trial", "rms_segment", "rms_trial"],
+  "families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "independent_unit": "participant; class eligibility and 4 whole-video outer folds unchanged",
+  "descriptive_questions": [
+    "How often does a completed participant model predict only one of the two classes across all 28 held-out videos?",
+    "How far does held-out predicted-positive prevalence deviate from the true prevalence?",
+    "How many participant models beat a fold-train-majority constant predictor on macro-F1?",
+    "Does trial-level supervision consistently reduce prediction collapse compared with matched segment supervision?"
+  ],
+  "outputs": [
+    "all four configuration x four family cells, including ineligible counts",
+    "participant-level model and fold-train-majority baseline macro-F1",
+    "predicted-positive prevalence and all-one-class prediction indicators",
+    "descriptive paired trial-minus-segment contrasts within normalizer"
+  ],
+  "interpretation_guardrails": [
+    "This is not a test of denoising, not a new clean-carrier gate, and not an independent replication.",
+    "Do not infer that class imbalance causes failure from descriptive association alone.",
+    "Do not use this diagnostic to change the locked >=0.55 clean prerequisite or to open FACED confirmation.",
+    "No p-values or claims of a causal mechanism are planned."
+  ],
+  "confirmation_access": false
+}

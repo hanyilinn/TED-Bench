@@ -1,0 +1,14 @@
+{
+  "amendment_id": "emotion_faced_v1_corrected_train_scale_development_20260926",
+  "stage": "exploratory development clean-carrier experiment, fixed before this run",
+  "trigger": "On the corrected FACED cache, all four fixed-epoch waveform clean families failed the >=0.55 prerequisite. A fixed bandpower readout reached 0.5452 V and 0.5113 A while per-segment waveform z-scoring removed absolute amplitude; an earlier fold-scale pilot on the now-known contaminated cache was inconclusive for this corrected signal path.",
+  "independent_unit": "subject (not 4-second segment or video trial)",
+  "scope": "the same frozen 20 FACED development subjects, V/A x TSception/DeepConvNet, with the original >=4 trials per class eligibility rule; 40 confirmation and 30 reserve subjects untouched",
+  "single_change": "replace each segment's channel-time z-score with division by one scalar RMS estimated from the outer training-fold video trials only; apply that scalar unchanged to the held-out video trials",
+  "held_constant": "filter-first corrected cache, 28 late32 video trials, eight nonoverlapping 4-second segments per trial, 30 channels, labels, fourfold trial-disjoint splits, seeds, model architectures, fixed epochs, class weights, optimizer, learning rate, weight decay, batch size and mean-logit trial-level evaluation",
+  "comparators": "the matched corrected fixed-epoch clean-only screen on exactly the eligible subject sets",
+  "report": "all 20 subject identities and eligibility counts; per-family all-development mean macro-F1, paired difference, positive subjects and descriptive subject-bootstrap intervals; previously probed three shown separately",
+  "decision": "the unchanged clean prerequisite is >=0.55 mean subject macro-F1 in at least three of the four V/A x decoder families; a failure stops this amplitude-scale path before any denoising grid or external confirmation",
+  "interpretation": "All 20 are development participants and have been used in earlier diagnostics; no result here is an independent replication or a post-confirmation revision of DEAP v3",
+  "confirmation_access": false
+}

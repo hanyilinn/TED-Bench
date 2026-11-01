@@ -1,0 +1,18 @@
+{
+  "amendment_id": "emotion_faced_v1_channel_cap_dev_20260927",
+  "status": "frozen_before_new_model_outcomes",
+  "motivation": "Label-blind corrected-cache audit found median max/min electrode RMS ratio 5.23 after archived global segment z, with Fp1 or Fp2 largest in 20/20 development participants. Full fold-fitted per-channel equalization improved V_DC but worsened the other three families. A conservative cap tests whether attenuation of only unusually high-amplitude electrodes preserves useful relative amplitude.",
+  "population": "Only the same 20 allocated FACED development participants and existing corrected filter-first late32 caches; >=4 hard-label videos per class for each endpoint, without a new exclusion.",
+  "method_families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "single_new_protocol": "Within each subject and outer video-trial fold, fit RMS per 30 electrodes from only that fold's 21 training videos, eight segments/video, 512 samples/segment. Let m be the median of 30 electrode RMS values. For each channel j multiply both train and held-out test waveform by min(1, 2*m/RMS_j); do not amplify any channel. Then apply the unchanged per-four-second global z normalization across all 30 channels and 512 samples. The 2x median cap is fixed for all subjects and families; no test-video values or labels fit it.",
+  "paired_control": "Archived corrected epoch-curve 2x hard-label z_segment models on exact same subjects, four video-disjoint folds, architecture, seeds, class weights, optimizer and 2x epoch counts. This tests a whole pre-normalization protocol and does not isolate an ocular mechanism.",
+  "epochs": {"V_TS": 16, "A_TS": 14, "V_DC": 12, "A_DC": 12},
+  "evaluation": "Hard binary self-report V/A labels at >=3.5, video prediction from mean eight segment logits, then per-subject 28-video macro-F1; subject-equal family mean and descriptive paired difference to archived 2x control.",
+  "progression": "The one common channel-cap protocol advances to a separately fixed development denoising grid only if >=3/4 family mean clean macro-F1 values are >=0.55 with both V/A and TSception/DeepConvNet represented. Otherwise stop; do not open FACED confirmation/reserve.",
+  "analysis_unit": "Participant; folds, video trials and segments are repeated/nested observations, not independent participants.",
+  "schedule": "Seed 20260928 subject-family blocks shuffled once, 80 total jobs round-robin across four GPUs; one technical smoke on previously examined development subject before full schedule, included in final count.",
+  "confirmation_access": false,
+  "reserve_access": false,
+  "deap_confirmation_change": false,
+  "interpretation": "Exploratory repeatedly inspected development cohort. A clean-gate pass would not itself show noisy degradation, denoising recovery or external confirmation."
+}

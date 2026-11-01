@@ -1,0 +1,18 @@
+{
+  "plan_id": "emotion_external_recovery_power_sensitivity_20260927",
+  "date": "2026-09-27",
+  "purpose": "Prospective sensitivity analysis for a future independent emotion cohort, not observed power for the completed DEAP study and not a full composite-gate power claim",
+  "source": "paper_outputs/emotion_deap_v3_confirmation_20260926/authoritative_server_summary.json",
+  "source_use": "Use the 20 by 4 matrix of frozen DEAP subject-level recovery effects for centered residual shape and cross-family covariance only; replace each family mean with each scenario's common target effect.",
+  "n_eligible": [20, 34, 40],
+  "target_true_recovery_macro_f1": [0.015, 0.022, 0.03],
+  "residual_sd_multipliers": [1.0, 1.5],
+  "null_check": {"n_eligible": 34, "target_true_recovery_macro_f1": 0.0, "residual_sd_multiplier": 1.0},
+  "monte_carlo_replicates_per_scenario": 5000,
+  "seed": 20260927,
+  "recovery_proxy": "family passes if mean >=0.015, two-sided t lower 95% CI >0, approximate two-sided paired Wilcoxon with Holm adjustment across four families p<0.05, and at least ceil(0.75*n) subjects have positive effects; task proxy is >=3/4 families",
+  "omitted_from_proxy": "actual 20000-bootstrap CI, clean >=0.55, degradation >=0.03 and its CI, >=2/3 positive denoisers, eligibility losses, label/data shifts, and the task's true cross-dataset effect distribution",
+  "independent_unit": "participant; four family effects are jointly resampled by participant",
+  "third_dataset_access": false,
+  "interpretation": "Planning illustration conditional on DEAP-like residual variation; cannot certify adequacy of 34 participants or alter any frozen confirmation decision"
+}

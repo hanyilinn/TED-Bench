@@ -1,0 +1,7 @@
+{
+  "branch_id": "seed_confirm_noiseaug_dgcnn_artifact_alpha_secondary",
+  "classifier": "DGCNN",
+  "protocol": "noise_augmented",
+  "alpha_by_noise": {"ECG": 1.0, "EMG": 0.5, "EOG": 0.2, "motion": 0.5},
+  "status": "exploratory secondary rule locked from SEED parts 1..30 before its confirmation evaluation"
+}

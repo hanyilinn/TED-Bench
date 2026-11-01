@@ -1,0 +1,27 @@
+{
+  "protocol_id": "emotion_deap_v10_dc_dropout_dev_20260927",
+  "status": "frozen_before_candidate_training",
+  "scope": "exploratory_development_only",
+  "rationale": "Read-only audit of 240 existing development checkpoints showed early selection and later validation decline. This single-axis test asks whether stronger model dropout improves held-out Arousal DeepConvNet clean-trial generalization; it does not infer a causal overfitting mechanism from those histories.",
+  "subjects_zero_based": [0, 14, 16, 30, 1, 5, 9, 13, 17, 21, 25, 29],
+  "endpoint": "A",
+  "decoder": "DeepConvNet",
+  "changed_parameter": {"name": "dropoutP", "control": 0.25, "candidate": 0.5},
+  "fixed_parameters": {
+    "training_variant": "v2 replace50, existing training-artifact assignment",
+    "outer_split": "original 5-fold stratified video-trial-disjoint split",
+    "inner_split": "original stratified train/validation split",
+    "selection": "mean of clean and training-variant inner-validation video macro-F1, original early-stopping rule",
+    "learning_rate": 0.0005,
+    "weight_decay": 0.0001,
+    "batch_size": 64,
+    "max_epochs": 120,
+    "preprocessing": "original DEAP v2 28-channel 128-Hz four-second global-z waveform"
+  },
+  "comparison": "For each subject, average five outer test-fold clean video-trial macro-F1 values; compare to the archived matched A_DC clean subject score used in the completed v5 audit. Participant is the independent unit; folds and videos are nested, not independent replicates.",
+  "progression_rule": "Advance to a separately frozen development-only artifact/SNR/denoiser check only if candidate mean clean macro-F1 >= 0.55, mean paired gain over matched control >= 0.03, and at least 8 of 12 subjects have positive paired gain. Otherwise stop this branch.",
+  "confirmatory_boundary": "No DEAP subject remains independently untouched. Do not read DEAP confirmation checkpoint histories for tuning; do not rerun or reinterpret the frozen 20-subject 1/4 confirmation gate as a new independent result. Do not open FACED confirmation or reserve data in this experiment.",
+  "original_source": "/data2/ylhan2025/10_TSception-main/train_decode",
+  "original_source_access": "read_only",
+  "candidate_output": "/data2/ylhan2026/09_Benchmark_EEGDenoise/experiments/emotion_deap_v10_dc_dropout_dev_20260927"
+}

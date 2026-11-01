@@ -1,0 +1,24 @@
+{
+  "amendment_id": "emotion_faced_v1_soft_margin_dev_20260927",
+  "status": "frozen_before_new_model_outcomes",
+  "rationale": "Previously audited author self-ratings place 29.5% of V and 23.8% of A development videos within 0.5 of the frozen 3.5 binary threshold. Test whether soft training supervision around that boundary helps the unchanged binary trial-level decoding task.",
+  "population": "The same 20 FACED development subjects from emotion_faced_v1_usable_allocation_20260926.json; >=4 videos per hard-label class required, with no exclusion based on rating margin.",
+  "data": "Corrected filter-first 1-45 Hz, late32, 30-channel, 128 Hz cache; the same 28 whole-video trials and four stratified video-disjoint outer folds per subject.",
+  "model_families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "control": "Archived corrected epoch-curve 2x hard-label checkpoint on each identical subject/family/fold, not retrained or reselected; exact source cache hash, labels, model initialization seed, architecture, normalization, optimizer, and epoch count are matched.",
+  "intervention": {
+    "hard_evaluation_labels": "unchanged rating >=3.5 versus <3.5",
+    "soft_training_target": "q(class1)=clip(0.5+(rating-3.5),0,1); q(class0)=1-q(class1). Thus only scores strictly inside (3.0,4.0) are non-hard; no trial is removed or reweighted by margin.",
+    "loss": "Class-weighted soft cross-entropy, divided by the sum of per-sample expected class weights so one-hot targets match the archived hard-label CrossEntropyLoss scaling.",
+    "fixed_epochs": "2 times the archived V_TS/A_TS/V_DC/A_DC base epochs 8/7/6/6, i.e. 16/14/12/12; no checkpoint selection",
+    "other_training": "Same 4-video batches, per-4-second z-normalization, segment supervision, AdamW learning rates 0.001 TSception/0.0005 DeepConvNet, weight decay 0.0001, class weights from outer-training hard labels, and archived deterministic seeds."
+  },
+  "evaluation": "Average eight segment logits per held-out whole video, argmax, then per-subject trial macro-F1; subject-equal mean for each family. Paired subject delta from archived 2x hard control is descriptive.",
+  "progression": "A single common soft-margin setting advances to a separately frozen development denoising grid only if >=3 of 4 family mean clean macro-F1 values are >=0.55, with both V and A and both decoder architectures represented. Otherwise stop this branch. No family-specific selection or threshold adjustment.",
+  "analysis_unit": "Subject, not video, segment, fold, or training epoch.",
+  "schedule": "Seed 20260927, subject-family blocks shuffled once and assigned round-robin across four GPUs; all 80 jobs scheduled, with original eligibility exclusions retained.",
+  "confirmation_access": false,
+  "reserve_access": false,
+  "deap_confirmation_change": false,
+  "interpretation": "Exploratory development test on previously inspected subjects. A clean-gate pass would permit only development denoising testing and later a separately locked independent confirmation; it is not itself emotion recovery evidence."
+}

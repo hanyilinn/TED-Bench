@@ -1,0 +1,12 @@
+{
+  "alpha_by_denoiser_noise": {
+    "ResCNN|EOG": 1.0,
+    "ResCNN|EMG": 1.0,
+    "ResCNN|ECG": 1.0,
+    "ResCNN|motion": 1.0,
+    "CT_DCENet|EOG": 1.0,
+    "CT_DCENet|EMG": 1.0,
+    "CT_DCENet|ECG": 1.0,
+    "CT_DCENet|motion": 1.0
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "plan_id": "emotion_faced_v1_epoch_vote_dev_20260927",
+  "date": "2026-09-27",
+  "status": "fixed_before_reading_snapshot_predictions_for_this_analysis",
+  "scope": "exploratory analysis of already trained corrected-cache FACED development models; no retraining or GPU use",
+  "input_amendment": "emotion_faced_v1_corrected_epoch_curve_dev_20260927",
+  "subjects": "the same 20 allocated development subjects only",
+  "families": ["V_TS", "A_TS", "V_DC", "A_DC"],
+  "vote": "for each held-out video trial, binary majority vote of the pre-existing 1x, 2x, and 4x epoch-snapshot predictions; no family-specific weights or tie break",
+  "comparison": "within-subject difference in 28-video macro-F1 between the fixed vote and the previously selected common 4x snapshot",
+  "progression": "at least three of four family mean clean macro-F1 values >=0.55, with both V/A and TSception/DeepConvNet represented, before a separately frozen development denoising grid",
+  "independent_unit": "participant; folds, snapshots and trials are repeated observations, not independent participants",
+  "integrity": "validate all 80 scheduled subject-family terminal files, 68 eligible jobs, 12 ineligible jobs, four-fold test coverage, saved score arithmetic, and 1x factorial-control parity",
+  "confirmation_access": false,
+  "interpretation": "a development-only, outcome-visible exploratory screen; cannot revise DEAP v3 or justify FACED confirmation unless the unchanged clean-carrier prerequisite passes"
+}

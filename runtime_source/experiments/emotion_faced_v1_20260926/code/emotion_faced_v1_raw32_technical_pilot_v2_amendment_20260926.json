@@ -1,0 +1,11 @@
+{
+  "amendment_id": "emotion_faced_v1_raw32_technical_pilot_v2_20260926",
+  "parent_amendment": "emotion_faced_v1_raw32_technical_pilot_20260926",
+  "stage": "label-blind technical repair after the first bad-channel gate failed",
+  "observed_reason_for_revision": "The pooled scalp median threshold classified four and six frontal channels as bad in two of three fixed pilot trials; this reflects regional amplitude variation and cannot be interpreted as faulty electrodes. The first failure remains reported unchanged.",
+  "data_scope": "The same trial index 0 for sub-000, sub-001, and sub-041; no additional subjects/trials, decoder outcome, confirmation EEG, or reserve EEG",
+  "fixed_replacement_bad_channel_rule": "After the unchanged third-order zero-phase 1-45 Hz filter, classify a scalp electrode as bad only if its 32-second RMS is below 0.1 microvolt (flatline) or above 150 microvolts (extreme contamination). Fail if more than three are bad; interpolate any bad electrodes with standard_1020 coordinates before ICA.",
+  "unchanged": "The original raw32 extraction and alignment, the 31-minus-bad-channel rank rule, FastICA then extended Infomax priority, 1000-iteration cap, Fp1/Fp2 ocular proxies, at-most-two rejected components, and finite/0.05-to-5 RMS safety gate remain unchanged.",
+  "selection": "Choose the first method in priority order only if all three fixed trials pass the technical gate. Otherwise stop this ICA path before training.",
+  "status": "predeclared before executing the v2 technical smoke"
+}

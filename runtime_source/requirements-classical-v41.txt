@@ -1,0 +1,9 @@
+# Isolated Python 3.10 environment for externally sourced classical baselines.
+numpy==2.2.6
+scipy==1.13.1
+PyWavelets==1.8.0
+scikit-image==0.25.2
+meegkit==0.2.0
+pyriemann==0.12
+joblib==1.5.2
+scikit-learn==1.5.2

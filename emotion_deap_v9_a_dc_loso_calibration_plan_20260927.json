@@ -1,0 +1,18 @@
+{
+  "id": "emotion_deap_v9_a_dc_loso_calibration_20260927",
+  "status": "fixed_before_v9_outputs",
+  "scope": "Exploratory DEAP development analysis on the eight previously examined method-gate subjects; no new independent DEAP confirmation claim.",
+  "question": "Is the A x DeepConvNet clean-anchor deficit partly caused by a transferable, common decision-threshold bias rather than missing trial information?",
+  "unchanged": "Existing fivefold A_DC checkpoints, raw-to-clean preprocessing, training labels, architecture, weights, trial segmentation and mean-logit aggregation remain fixed.",
+  "subjects": [1, 5, 9, 13, 17, 21, 25, 29],
+  "independent_unit": "subject",
+  "test_unit_within_subject": "held-out video trial; each of 40 trials appears exactly once in fivefold out-of-fold predictions",
+  "grid_probability": [0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65],
+  "probability_definition": "softmax(class-1 mean logit, class-0 mean logit) per trial; predict positive only when p1 > threshold",
+  "selection": "For each held-out target subject, use only the other seven subjects' out-of-fold trial probabilities and labels. Maximize their unweighted mean subject macro-F1. Ties choose the grid value nearest 0.5, then the smaller threshold. Never use the target subject's labels to choose its threshold.",
+  "deployment_threshold": "Select once from all eight development subjects by the same mean macro-F1 and tie rule; report for possible future external use, but do not deploy into an opened confirmation set here.",
+  "clean_screen": "LOSO-selected threshold must yield mean clean macro-F1 >=0.55, mean paired improvement >=0.015 over the exact original 0.5 baseline, and strictly improve >=6/8 subjects. All three criteria are required.",
+  "failure_rule": "If the clean screen fails, retain all results and stop: do not generate additional noisy or denoised outputs in this branch.",
+  "source_policy": "Original DEAP source and prior checkpoints are read-only; all outputs live in the 2026 benchmark project.",
+  "methodological_note": "The eight subjects were previously used to choose the original family method. LOSO prevents direct target-label threshold fitting, but this is not independent confirmation of the benchmark. Subject-level paired scoring avoids treating 320 trials or 4800 segments as independent subjects."
+}

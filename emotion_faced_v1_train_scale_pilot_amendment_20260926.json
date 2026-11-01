@@ -1,0 +1,9 @@
+{
+  "amendment_id": "emotion_faced_v1_train_scale_pilot_20260926",
+  "motivation": "A development-only log-bandpower diagnostic outperformed waveform decoders, whereas the current waveform input is independently z-scored for every 4-second segment. The loss of whole-trial/whole-subject amplitude is a plausible but unproven contributor to low clean macro-F1.",
+  "scope": "Exactly the original three eligible FACED development pilot subjects sub-000, sub-001, sub-041; late32 30-channel 128-Hz non-ICA cache; four V/A × TSception/DeepConvNet clean-only families. No confirmation/reserve subjects or denoising grid.",
+  "single_change": "Replace each segment's own mean/SD standardization with division by one scalar RMS computed solely from all EEG samples in that outer fold's clean training video trials. Apply this fixed scalar to test trials. Do not use test data, labels, validation outcomes, or multiple candidate scalers to choose the value.",
+  "held_fixed": "The original StratifiedKFold trial splits, labels, architectures, fixed epochs, class weights, AdamW learning rates and weight decay, batch size, and trial-level mean-logit inference are unchanged from the late32 fixed-epoch clean-only baseline.",
+  "advance_screen": "Compare matched three-subject family means to late32 clean-only baseline. Advance only if at least three of four new family means have macro-F1 at least 0.55 and at least three of four paired mean gains are positive. Pilot success is not independent confirmation or a denoising result.",
+  "status": "predeclared before model outcomes"
+}

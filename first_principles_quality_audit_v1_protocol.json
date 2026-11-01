@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "protocol_id": "first_principles_quality_audit_v1",
+  "frozen_before_readout": true,
+  "seed": 20260917,
+  "question": "Do the target task corpora have a larger prevalence of waveform-level technical artifact proxies than the relatively clean motor-imagery reference, after balancing the duration and number of sampled windows?",
+  "estimand": "Distribution of pre-specified scale-invariant artifact proxies in deterministic 2-second windows, summarized with equal weight per recording and then per dataset.",
+  "datasets": [
+    "openbmi_mi",
+    "seed_emotion",
+    "seediv_emotion",
+    "sleepedf78_sleep",
+    "mass_ss3_sleep"
+  ],
+  "data_scope": {
+    "openbmi_mi": "existing preprocessed clean cache; both sessions; waveform audit only",
+    "seed_emotion": "existing corpus X_train and X_val only; X_test is not read",
+    "seediv_emotion": "existing corpus X_train and X_val only; X_test is not read",
+    "sleepedf78_sleep": "source recordings; deterministic balanced audit sample only",
+    "mass_ss3_sleep": "source recordings; deterministic balanced audit sample only"
+  },
+  "sampling": {
+    "window_seconds": 2.0,
+    "max_windows_per_recording": 256,
+    "multichannel_spectral_channels": 8,
+    "recording_weight_in_dataset_summary": "equal",
+    "selection": "deterministic without replacement using a stable recording-specific seed"
+  },
+  "primary_proxies": [
+    "ama_relative_bad_channel_fraction",
+    "amplitude_tail_fraction",
+    "flatline_fraction",
+    "excess_kurtosis",
+    "high_frequency_power_ratio_30_45_hz",
+    "low_frequency_power_ratio_0p5_4_hz"
+  ],
+  "secondary_proxies": [
+    "median_absolute_amplitude_uv",
+    "median_peak_to_peak_uv",
+    "derivative_rms_ratio",
+    "spectral_entropy"
+  ],
+  "ama_rule": "Within a window, threshold=3*median(abs(all samples and channels)); a channel is flagged when more than 40% of its samples exceed the threshold.",
+  "interpretation_guardrails": [
+    "These proxies are not ground-truth artifact labels.",
+    "Absolute amplitude is not compared inferentially across datasets because acquisition and preprocessing scales differ.",
+    "Low-frequency and high-frequency power can be physiological and task- or stage-informative; they are reported separately and are not sufficient evidence of contamination.",
+    "Longer recordings do not receive more weight merely because they contain more windows.",
+    "No test-set classification outcome is used to tune thresholds or select a clean pool.",
+    "A quality-filtered denoiser pilot must preserve label/stage balance and is evaluated on a separate validation partition."
+  ],
+  "planned_outputs": [
+    "window_metrics.csv.gz",
+    "recording_summary.csv",
+    "dataset_summary.csv",
+    "audit_manifest.json"
+  ]
+}
