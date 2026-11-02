@@ -70,11 +70,10 @@ class BCIC2aLoader:
             if not (subj_dir / "evaluation.mat").exists():
                 warnings.warn(f"Missing evaluation.mat for {subj}")
 
-    @staticmethod
-    def list_subjects() -> List[str]:
+    def list_subjects(self) -> List[str]:
         """Return sorted list of subject IDs."""
         subjects = sorted(
-            [d.name for d in _DATA_DIR.iterdir()
+            [d.name for d in self.data_dir.iterdir()
              if d.is_dir() and d.name.startswith("A")]
         )
         return subjects

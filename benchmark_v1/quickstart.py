@@ -44,7 +44,10 @@ def prepare(source,dest):
 def features(x,sfreq):
     power=np.abs(np.fft.rfft(x,axis=-1))**2;freq=np.fft.rfftfreq(x.shape[-1],1/sfreq)
     bands=[(1,4),(4,8),(8,12),(12,18),(18,30),(30,min(45,sfreq/2))]
-    return np.stack([np.log1p(power[...,(freq>=a)&(freq<b)].mean(axis=-1)) for a,b in bands],axis=-1).reshape(len(x),-1)
+    masks=[(freq>=a)&(freq<b) for a,b in bands]
+    if not all(mask.any() for mask in masks):
+        raise ValueError('CPU reference requires at least one Fourier bin in each 1–45 Hz band; increase sample rate or epoch length')
+    return np.stack([np.log1p(power[...,mask].mean(axis=-1)) for mask in masks],axis=-1).reshape(len(x),-1)
 
 def train(x,y,sfreq,classes):
     z=features(x,sfreq);mean=z.mean(axis=0);scale=np.maximum(z.std(axis=0),1e-8);z=(z-mean)/scale

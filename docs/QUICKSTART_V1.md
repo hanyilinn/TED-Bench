@@ -14,14 +14,14 @@ python -m venv .benchmark-venv
 .benchmark-venv\Scripts\python -m pip install -r benchmark_v1\requirements-smoke.txt
 ```
 
-以下 `python` 指这个隔离环境的解释器。仅包含固定版本 NumPy 和 PyWavelets，不依赖服务器路径。
+以下 `python` 指这个隔离环境的解释器。仅包含固定版本 NumPy 和 PyWavelets，不依赖服务器路径。统一入口为 `python -m benchmark_v1 --help`；每个子命令支持 `--help`，原模块入口继续兼容。
 
 ## B. 准备 → 评测 → 标准表
 
 ```bash
-python -m benchmark_v1.quickstart synthetic --task mi --output outputs/raw_mi.npz
-python -m benchmark_v1.quickstart prepare --input outputs/raw_mi.npz --output outputs/prepared_mi.npz
-python -m benchmark_v1.quickstart run --data outputs/prepared_mi.npz --output outputs/smoke_mi
+python -m benchmark_v1 synthetic --task mi --output outputs/raw_mi.npz
+python -m benchmark_v1 prepare --input outputs/raw_mi.npz --output outputs/prepared_mi.npz
+python -m benchmark_v1 smoke --data outputs/prepared_mi.npz --output outputs/smoke_mi
 python -m unittest benchmark_v1.test_contract -v
 ```
 
@@ -31,7 +31,7 @@ python -m unittest benchmark_v1.test_contract -v
 - `signal_results.csv`：信号 RRMSE 和 SNR 改善。
 - `run.json`：数据/规则哈希、是否合成数据、实验用途。
 
-示例解码器为固定频带特征最近质心模型，便于 CPU 集成测试；它不冒充论文中的 EEGNet、AttnSleep 或 TSception。示意伪迹也不冒充历史真实伪迹源。合成表禁止纳入正式排行榜。
+示例解码器为固定频带特征最近质心模型，便于 CPU 集成测试；它不冒充论文中的 EEGNet、AttnSleep 或 TSception。采样率与片段长度须让各频带至少有一个 Fourier bin，否则明确报错，不能用 NaN 生成分数。示意伪迹也不冒充历史真实伪迹源。合成表禁止纳入正式排行榜。
 
 ## C. 自有真实数据的明确输入契约
 
@@ -54,7 +54,7 @@ python -m unittest benchmark_v1.test_contract -v
 ## D. 汇总既有真实实验
 
 ```bash
-python -m benchmark_v1.report --mi /path/balanced_accuracy_long.csv --sleep /path/paired_cells.csv --emotion /path/subject_condition_effects.csv --output /path/standard_report
+python -m benchmark_v1 report --mi /path/balanced_accuracy_long.csv --sleep /path/paired_cells.csv --emotion /path/subject_condition_effects.csv --output /path/standard_report
 ```
 
 输入就是项目结构文档指向的历史主表；可提供其中任一任务。缺少整个任务时会在 coverage.json 标明。MI 原表没有 DA 原污染锚点，不会用 FC 锚点填充 plugin_gain；完整回放目录通过 `--mi-controls /path/mi_controls` 接入。
@@ -68,14 +68,17 @@ python -m benchmark_v1.report --mi /path/balanced_accuracy_long.csv --sleep /pat
 ```bash
 python -m pip install -r benchmark_v1/requirements-neural-smoke-win-py311.lock.txt
 # 在拥有现有 cross-session 缓存与伪迹资源的机器上准备私有 fixture：
-python -m benchmark_v1.prepare_mi_smoke --cache /data/mi-cache/A01 --noise-dir /data/artifacts --output /data/smoke/A01.npz
+python -m benchmark_v1 prepare-mi --cache /data/mi-cache/A01 --noise-dir /data/artifacts --output /data/smoke/A01.npz
 # 在新机器上使用该私有 fixture；代码来自仓库，所有数据路径显式传入：
-python -m benchmark_v1.neural_smoke --data /data/smoke/A01.npz --output outputs/real_mi
+python -m benchmark_v1 neural-smoke --data /data/smoke/A01.npz --output outputs/real_mi
+python -m unittest benchmark_v1.test_contract benchmark_v1.test_data_paths
 ```
 
 跨平台环境可先用 `requirements-neural-smoke.txt`；完整依赖锁只声明已验收的 Windows/Python 3.11 环境，不保证所有操作系统 wheel 均相同。默认 CPU；GPU 可显式指定 `--device cuda:0`。
 
 fixture 生成器校验缓存数组哈希，保留同一个训练/验证划分，按预定每类数量取试次，使用分离的训练/测试伪迹池；不根据解码分数选样本。`noisy_*` 是来自真实伪迹源的预生成污染，神经 smoke 不使用示意伪迹。fixture 是私有 EEG 数据，不放入 Git。
+
+路径回归检查覆盖 BCIC 加载器：显式 `data_dir` 的列举和加载均使用实例目录，即使默认数据树不存在也可工作。该修复不改变信号预处理或已冻结服务器回放版本。
 
 ## 尚未通过的正式发布验收
 

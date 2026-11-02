@@ -108,6 +108,7 @@
 /tools/deploy_v1.py
 /tools/collect_v1_controls.py
 /tools/collect_v1_real_smoke.py
+/tools/verify_v1_pairing.py
 
 # Never add local evidence, manuscripts, third-party skill checkouts or environments.
 /audit/
