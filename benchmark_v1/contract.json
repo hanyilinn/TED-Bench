@@ -1,0 +1,68 @@
+{
+  "version": "mtb-eeg-v1-contract-20261102",
+  "status": "frozen_evaluation_rules_not_completed_release",
+  "historical_evidence": "retrospective; all historical test outcomes were already inspected",
+  "freeze_applies_to": "new control replays and reporting; no outcome-dependent inclusion changes",
+  "artifacts": ["EOG", "EMG", "ECG", "motion"],
+  "snr_db": [-5.0, 0.0, 5.0],
+  "primary_models": ["EEGDnet", "EEGIFNet", "SimpleCNN", "ResCNN", "CT_DCENet"],
+  "estimands": {
+    "corruption_loss": "clean_same_decoder - noisy_same_decoder",
+    "plugin_gain": "processed_same_decoder - noisy_same_decoder",
+    "clean_preservation_gain": "processed_clean_same_decoder - clean_same_decoder",
+    "system_score": "processed_score under the specified training/deployment protocol",
+    "system_gain_vs_frozen": "processed_protocol_decoder - noisy_frozen_clean_decoder",
+    "remaining_gap": "clean_same_decoder - processed_same_decoder",
+    "recovery_fraction": "plugin_gain / corruption_loss, only when corruption_loss > 0.01; descriptive, no clipping"
+  },
+  "protocols": {
+    "frozen_clean": "P1: clean-trained fixed decoder",
+    "noise_augmented": "P2: noise-trained fixed decoder; raw-noisy decoding is a valid standalone path",
+    "denoiser_aware": "P3: separately trained decoder for each denoiser; raw-noisy replay is a deployment ablation, not an optimal P3 deployment"
+  },
+  "formal_retrospective_suites": [
+    {"task": "mi", "dataset": "mi_bci", "split": "cross_session", "units": 9, "splits": 9, "metric": "balanced_accuracy", "decoders": ["EEGNetRef", "IFNet"], "protocols": ["frozen_clean", "noise_augmented", "denoiser_aware"], "models": "primary_models", "interface": "native"},
+    {"task": "mi", "dataset": "mi_bci", "split": "zero_cal", "units": 9, "splits": 9, "metric": "balanced_accuracy", "decoders": ["EEGNetRef", "IFNet"], "protocols": ["frozen_clean", "noise_augmented", "denoiser_aware"], "models": "primary_models", "interface": "native"},
+    {"task": "mi", "dataset": "openbmi_mi", "split": "cross_session", "units": 54, "splits": 54, "metric": "balanced_accuracy", "decoders": ["EEGNetRef", "IFNet"], "protocols": ["frozen_clean", "noise_augmented", "denoiser_aware"], "models": "primary_models", "interface": "native"},
+    {"task": "mi", "dataset": "openbmi_mi", "split": "zero_cal", "units": 5, "splits": 5, "metric": "balanced_accuracy", "decoders": ["EEGNetRef", "IFNet"], "protocols": ["frozen_clean", "noise_augmented", "denoiser_aware"], "models": "primary_models", "interface": "native", "inference": "descriptive_only"},
+    {"task": "sleep", "dataset": "mass_ss3", "split": "subject_wise", "units": 31, "splits": 31, "metric": "macro_f1_fixed5", "decoders": ["AttnSleep", "DeepSleepNet"], "protocols": ["frozen_clean", "noise_augmented", "denoiser_aware"], "models": "primary_models", "interfaces": ["generic", "residual"]},
+    {"task": "sleep", "dataset": "sleepedf78", "split": "subject_wise", "units": 10, "splits": 10, "metric": "macro_f1_fixed5", "decoders": ["AttnSleep", "DeepSleepNet"], "protocols": ["frozen_clean", "noise_augmented", "denoiser_aware"], "models": "primary_models", "interfaces": ["generic", "residual"]},
+    {"task": "sleep", "dataset": "sleepedf78", "split": "cross_night", "units": 75, "splits": 150, "metric": "macro_f1_fixed5", "decoders": ["AttnSleep", "DeepSleepNet"], "protocols": ["frozen_clean", "noise_augmented", "denoiser_aware"], "models": "primary_models", "interfaces": ["generic", "residual"], "aggregation": "average both directions within physical person"},
+    {"task": "emotion", "dataset": "DEAP", "split": "subject_dependent_trial_cv", "units": 20, "metric": "macro_f1_fixed2", "families": ["V_TS", "A_TS", "V_DC", "A_DC"], "protocols": ["noise_augmented"], "models": ["EEGDnet", "EEGIFNet", "SimpleCNN"], "interface": "locked_development_alpha", "adaptation": "historical_task_adapted_three_model_cohort", "missing_protocols": ["frozen_clean", "denoiser_aware"], "inclusion": "retain all four families, including failed historical gates; no positive-effect eligibility"}
+  ],
+  "exploratory_appendices": [
+    {"name": "SEED and SEED-IV graph-decoder branches", "reason": "separate feature-domain and rule-transfer studies, not the waveform ranking cohort"},
+    {"name": "DEAP ResCNN and CT_DCENet additions", "reason": "different adaptation budget and alpha, already-inspected confirmation subjects"},
+    {"name": "FACED", "reason": "development diagnostics only; external confirmation unopened"},
+    {"name": "legacy v4/v4.1 grids", "reason": "different decoder budgets and pipeline contracts"}
+  ],
+  "ranking": {
+    "strata": ["task", "dataset", "split", "decoder", "endpoint", "protocol", "interface", "adaptation_cohort"],
+    "primary_order": "descending mean system_score; ordinal descriptive rank with ties",
+    "also_report": ["corruption_loss", "plugin_gain", "system_gain_vs_frozen", "clean_preservation_gain", "negative_gain_unit_fraction", "95_percent_cluster_bootstrap_ci"],
+    "no_global_cross_task_leaderboard": true,
+    "no_architecture_superiority_claim_from_historical_checkpoint_rank": true,
+    "complete_coverage_required": true,
+    "missing_cells": "block the stratum ranking, retain errors in coverage report; never fill missing scores with zero",
+    "average_order": "conditions within split, split directions within person, people equally weighted",
+    "bootstrap": {"resamples": 5000, "seed": 20261102, "unit": "physical person or held-out subject"},
+    "hypothesis_tests": "no new confirmatory tests on reused historical outcomes; paired descriptive intervals only"
+  },
+  "controls_to_add": {
+    "mi": ["same DA checkpoint on clean and raw-noisy input with historical checkpoint and noisy hashes verified", "clean-through-each-denoiser under P1/P2/P3", "Identity", "WaveletBayes under fixed P1/P2 decoders"],
+    "sleep": ["clean-through-denoiser", "Identity", "WaveletBayes under fixed P1/P2 decoders"],
+    "emotion": ["clean-through-denoiser", "Identity", "WaveletBayes with frozen NA decoder bundles"]
+  },
+  "classical_rules": {
+    "Identity": "return input unchanged; paired baseline reference",
+    "WaveletBayes": "per channel PyWavelets db1, soft BayesShrink per detail scale; no test-label tuning; finite input; preserve length and amplitude; raw task sample rate",
+    "ASR": "multichannel only; train-only calibration; separate later preregistered cohort, not silently added to single-channel sleep",
+    "P3_classical": "requires separately trained decoder under frozen budget; never label P1/P2 outputs P3"
+  },
+  "freeze_policy": {
+    "allow": ["documented implementation bug fixes retaining all exclusions and negative outcomes", "resource-only batch-size changes with parity checks", "new separately versioned extension cohorts"],
+    "forbid": ["test-score-based model/dataset/family removal", "test-label-based hyperparameter or alpha selection", "silent replacement of historical outcomes", "claiming this retrospective freeze was preregistered"],
+    "artifact_integrity": "canonical JSON SHA256 checked by lock; changes require new version and amendment",
+    "source_results": "immutable; new control manifests go into distinct roots"
+  }
+}

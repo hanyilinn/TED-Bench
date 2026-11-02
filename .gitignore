@@ -8,6 +8,7 @@
 !/runtime_source/
 !/remote_work/
 !/server_snapshot/
+!/benchmark_v1/
 !/*.py
 !/*.sh
 !/*protocol*.json
@@ -98,6 +99,15 @@
 /tools/remote_audit_probe.py
 /tools/remote_result_audit.py
 /tools/remote_pairing_audit.py
+/tools/probe_v1_assets.py
+/tools/probe_v1_queue.py
+/tools/probe_v1_dependency.py
+/tools/probe_v1_acceptance.py
+/tools/compile_v1_manuscript.py
+/tools/inspect_v1_paper.py
+/tools/deploy_v1.py
+/tools/collect_v1_controls.py
+/tools/collect_v1_real_smoke.py
 
 # Never add local evidence, manuscripts, third-party skill checkouts or environments.
 /audit/

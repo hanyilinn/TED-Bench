@@ -111,12 +111,14 @@ def _cell_value(split_data: dict, ck: str | None, classifier: str, proto: str, d
             return None
         return _ba(split_data["clean"][classifier].get(proto))
     if den is None:
-        # DA classifiers always run behind their denoiser; raw noisy is only for frozen/aug.
+        # The historical source schema omitted DA raw-noisy prediction. This is
+        # missing evidence, not an invalid deployment ablation. New controls
+        # are stored separately and normalized by benchmark_v1/adapters.py.
         if proto == "denoiser_aware":
             return None
         return _ba(split_data["noisy"][ck][classifier].get(proto))
     if proto == "denoiser_aware":
-        # only the DA model coupled to this denoiser is meaningful on denoised input
+        # Select the historical DA checkpoint coupled to this denoiser.
         return _ba(split_data["denoised"][ck][den][classifier].get("denoiser_aware"))
     return _ba(split_data["denoised"][ck][den][classifier].get(proto))
 

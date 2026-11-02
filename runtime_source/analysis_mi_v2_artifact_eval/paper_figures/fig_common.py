@@ -38,11 +38,12 @@ DEN_FULL = {"EEGDnet": "EEGDnet", "EEGIFNet": "EEGIFNet", "SimpleCNN": "SimpleCN
             "ResCNN": "ResCNN", "CT_DCENet": "CT-DCENet"}
 
 PROTO_FULL = {"frozen_clean": "frozen", "noise_augmented": "aug", "denoiser_aware": "DA"}
-# Protocol prefix -> raw-input baseline pipe used to define "recovery" (pp).
-#   DA classifier is never evaluated on raw-noisy input, so DA recovery is vs
-#   the standard operating point (frozen classifier on raw noisy), matching the
-#   analysis report.  frozen/aug recovery are vs their own raw-noisy baseline.
+# Historical figure baseline, retained to reproduce existing numbers.
+# DA here is SYSTEM GAIN vs frozen raw-noisy, not a same-decoder plug-in gain.
+# The legacy table has no DA raw-noisy anchor. New replay controls and explicit
+# estimands live in benchmark_v1; never relabel this baseline as matched P3.
 RECOV_BASELINE = {"frozen": "frozen_raw", "aug": "aug_raw", "DA": "frozen_raw"}
+EFFECT_LABEL = {"frozen": "Plug-in gain", "aug": "Plug-in gain", "DA": "System gain vs frozen noisy"}
 
 def pipe_id(train_proto, den):
     """(train_protocol, test_denoiser-or-None) -> pipeline token, e.g. 'DA_EEGDnet' / 'frozen_raw'."""

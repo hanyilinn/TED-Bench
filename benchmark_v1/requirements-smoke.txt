@@ -1,0 +1,2 @@
+numpy==1.26.4
+PyWavelets==1.6.0

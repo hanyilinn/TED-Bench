@@ -1,0 +1,17 @@
+{
+  "scope": "previously inspected historical aggregate input bytes; no test-result selection",
+  "sources": {
+    "mi": {
+      "filename": "balanced_accuracy_long.csv",
+      "sha256": "0cee7227ad757facfcdca23798ab1f95dd3d68a0f699cb642e338993e8109a69"
+    },
+    "sleep": {
+      "filename": "paired_cells.csv",
+      "sha256": "0b8cc10da29f82f621687117ec0bb55d733c2429e3f414b520da3da8e8580b5a"
+    },
+    "emotion": {
+      "filename": "subject_condition_effects.csv",
+      "sha256": "6ac88ad088fd3f6c7a982d651e87cb0936cbdf8a0c08c9e87ce680855a61a2cd"
+    }
+  }
+}

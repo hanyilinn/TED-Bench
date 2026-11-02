@@ -1,0 +1,17 @@
+{
+  "id": "20261102-analysis-guardrails-001",
+  "base_contract_sha256": "e13c97ea624700f83650ae18b6e0f8ee14085481a8bda5f37fa5f41e121d73a8",
+  "type": "clarification_and_validation_bugfix",
+  "outcome_selection_changed": false,
+  "changes": [
+    "Historical subject-wise sleep summaries have held-out-fold units: 31 MASS folds and 10 SleepEDF folds. These counts must not be called independent people. Cross-night still collapses 150 directions into 75 physical people.",
+    "Explicitly reject unregistered protocols, decoders, model cohorts, missing entire expected strata, and changed historical interface strengths.",
+    "Vectorized WaveletBayes preserves per-trace statistics and parameters; scalar/vector parity is tested. Completed scalar controls remain valid and retain their original implementation hashes."
+  ],
+  "historical_profiles": {
+    "sleep_residual_alpha": {"AttnSleep": 0.5, "DeepSleepNet": 0.2},
+    "expected_strata": {"mi": 24, "sleep": 36, "emotion": 4},
+    "sleep_subject_wise_unit": "held_out_fold",
+    "sleep_cross_night_unit": "physical_person"
+  }
+}
