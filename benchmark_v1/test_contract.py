@@ -51,5 +51,32 @@ class ContractTests(unittest.TestCase):
         row={'task':'mi','dataset':'mi_bci','paradigm':'cross_session','decoder':'EEGNetRef','endpoint':'MI','protocol':'frozen_clean','interface':'native','cohort':'historical_generic','metric':'balanced_accuracy','model':'EEGDnet','unit':'A01','split':'A01','artifact':'EOG','snr_db':0.,**effects(.8,.4,.5)}
         summary,coverage,_=summarize([row],contract)
         self.assertEqual(summary,[]);self.assertEqual(coverage[0]['status'],'blocked')
+    def test_cross_root_merge_rejects_changed_corruption_or_baseline(self):
+        import importlib.util
+        path=Path(__file__).resolve().parents[1]/'runtime_source/analysis_mi_v2_artifact_eval/analyze_mi_v2_artifact_eval.py'
+        spec=importlib.util.spec_from_file_location('legacy_mi_merge',path);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+        d={'split_meta':{'fold_seed':42},'window':[.5,3.5],'clean':{'decoder':{'frozen_clean':{'balanced_accuracy':.8},'noise_augmented':{'balanced_accuracy':.7}}},'conditions':{ck:{'noisy_sha256':'same','spatial_mixing_sha256':'spatial','noisy':{'decoder':{'balanced_accuracy':.4}}} for ck in m.CONDITION_KEYS}}
+        changed=copy.deepcopy(d);changed['conditions'][m.CONDITION_KEYS[0]]['noisy_sha256']='different'
+        self.assertNotEqual(m._pairing_signature(d),m._pairing_signature(changed))
+        changed=copy.deepcopy(d);changed['clean']['decoder']['frozen_clean']['balanced_accuracy']=.9
+        self.assertNotEqual(m._pairing_signature(d),m._pairing_signature(changed))
+        # Exercise the merge itself: matching roots union models, mismatches fail.
+        d['status']='complete'
+        for condition in d['conditions'].values():
+            condition['denoisers']={'first':{'classifiers':{'decoder':{'frozen_clean':{'balanced_accuracy':.5}}}}}
+        second=copy.deepcopy(d)
+        for condition in second['conditions'].values():
+            condition['denoisers']['second']=condition['denoisers'].pop('first')
+        with tempfile.TemporaryDirectory() as tmp:
+            m.RESULTS_ROOTS=[Path(tmp)/'one',Path(tmp)/'two'];m.EXPECTED_SPLITS={('task','paradigm'):['split']}
+            paths=[root/'task/paradigm/split/manifest.json' for root in m.RESULTS_ROOTS]
+            for path,manifest in zip(paths,[d,second]):
+                path.parent.mkdir(parents=True);path.write_text(json.dumps(manifest))
+            pool,_=m._load_splits()
+            self.assertEqual(set(pool[('task','paradigm','split')]['denoised'][m.CONDITION_KEYS[0]]),{'first','second'})
+            second['conditions'][m.CONDITION_KEYS[0]]['noisy_sha256']='changed'
+            paths[1].write_text(json.dumps(second))
+            with self.assertRaisesRegex(ValueError,'non-paired'):
+                m._load_splits()
 
 if __name__=='__main__':unittest.main()

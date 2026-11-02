@@ -17,7 +17,7 @@ runner into a separate result root (results_mi_v2_artifact_eval_5den), so each
 manifest stays self-consistent (identity_sha256 includes the denoiser list). This
 script scans BOTH roots and merges per split, unioning the denoiser-specific cells.
 Clean / raw-noisy cells (denoiser-independent) are taken from the first complete
-manifest encountered per split (both roots run them deterministically).
+manifest only after checking shared inputs, split metadata, and baseline metrics.
 
 Cell schema (verified against run_mi_v2_artifact_eval.py eval section):
   clean[clf][frozen_clean|noise_augmented]                 = that classifier on raw clean test
@@ -123,6 +123,22 @@ def _cell_value(split_data: dict, ck: str | None, classifier: str, proto: str, d
     return _ba(split_data["denoised"][ck][den][classifier].get(proto))
 
 
+def _pairing_signature(data: dict) -> str:
+    """Fields that must be identical before unioning different denoiser batches."""
+    if set(data['conditions']) != set(CONDITION_KEYS):
+        raise ValueError('Incomplete or unexpected historical condition grid')
+    shared = {
+        'split_meta': data['split_meta'],
+        'window': data['window'],
+        'clean': {clf: {p: values[p] for p in ('frozen_clean', 'noise_augmented')}
+                  for clf, values in data['clean'].items()},
+        'conditions': {ck: {name: data['conditions'][ck][name] for name in
+                            ('noisy_sha256', 'spatial_mixing_sha256', 'noisy')}
+                       for ck in CONDITION_KEYS},
+    }
+    return json.dumps(shared, sort_keys=True, separators=(',', ':'), allow_nan=False)
+
+
 def _load_splits() -> tuple[dict, dict]:
     """Return (split_pool, sig_pool).
 
@@ -140,7 +156,10 @@ def _load_splits() -> tuple[dict, dict]:
                 data = _read_json(mp)
                 if data.get("status") != "complete":
                     continue
-                parsed = pool.setdefault((task, par, split), {"clean": None, "noisy": None, "denoised": {}})
+                signature = _pairing_signature(data)
+                parsed = pool.setdefault((task, par, split), {"clean": None, "noisy": None, "denoised": {}, "pairing_signature": signature})
+                if parsed['pairing_signature'] != signature:
+                    raise ValueError(f'Cannot merge non-paired result roots: {task}/{par}/{split}: {mp}')
                 if parsed["clean"] is None:
                     parsed["clean"] = data["clean"]
                     parsed["noisy"] = {ck: data["conditions"][ck]["noisy"] for ck in CONDITION_KEYS}
@@ -151,12 +170,22 @@ def _load_splits() -> tuple[dict, dict]:
                     for clf_name, clf_clean in data["clean"].items():
                         tar_clf = parsed["clean"].setdefault(clf_name, {})
                         for den, val in clf_clean.get("denoiser_aware", {}).items():
-                            tar_clf.setdefault("denoiser_aware", {})[den] = val
+                            target = tar_clf.setdefault("denoiser_aware", {})
+                            if den in target and target[den] != val:
+                                raise ValueError(f'Conflicting duplicate clean DA result: {mp}: {clf_name}/{den}')
+                            target[den] = val
                 for ck in CONDITION_KEYS:
                     den_map = data["conditions"].get(ck, {}).get("denoisers", {})
                     for den in den_map:
+                        previous = parsed['denoised'].get(ck, {}).get(den)
+                        if previous is not None and previous != den_map[den]['classifiers']:
+                            raise ValueError(f'Conflicting duplicate denoiser result: {mp}: {ck}/{den}')
                         parsed["denoised"].setdefault(ck, {})[den] = den_map[den]["classifiers"]
-                        sig_pool[(task, par, split, ck, den)] = den_map[den].get("signal_metrics")
+                        signal_key = (task, par, split, ck, den)
+                        signal = den_map[den].get("signal_metrics")
+                        if signal_key in sig_pool and sig_pool[signal_key] != signal:
+                            raise ValueError(f'Conflicting duplicate signal metrics: {mp}: {ck}/{den}')
+                        sig_pool[signal_key] = signal
     return pool, sig_pool
 
 
