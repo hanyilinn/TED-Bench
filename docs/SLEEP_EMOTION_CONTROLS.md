@@ -45,7 +45,9 @@ python -m benchmark_v1 queue-controls \
   --output-root /path/to/new-run/full --gpus 0 1 2 3
 ```
 
-每张 GPU 同时一个 worker，至少 7,000 MiB 空闲显存才派发。任务交错安排，已完成 worker 立即领取下一任务。队列使用文件锁，支持完整分片跳过及同身份未完成分片恢复；创建 `STOP_AFTER_CURRENT` 可停止继续派发。
+默认每卡一个 worker；可通过 `--workers-per-gpu 3` 提高到四卡共 12 个并发，允许范围 1–4。调度只改变分片并发，不改变评测批大小、数据、权重、随机数或指标。默认至少 3,000 MiB 空闲显存、20,000 MiB 可用系统内存才派发；每轮最多启动一个进程，同卡启动间隔至少 30 秒，并为前 90 秒仍在装载的进程预留显存。资源门槛控制新任务启动，不终止已运行任务。
+
+可指定 `--runtime-config /path/runtime_resources.json`，文件内容如 `{"workers_per_gpu":3}`；降低值只减少后续派发。原子替换该文件，避免读取到写入中的 JSON。任务交错安排，空出的槽位领取下一任务。队列使用文件锁，支持完整分片跳过及同身份未完成分片恢复；创建 `STOP_AFTER_CURRENT` 可停止继续派发。升级调度器时先等现有 worker 正常完成、队列释放锁，再移除停止标记并恢复同一输出目录，防止重复运行。
 
 状态在输出根的 `queue_status.json`，每分片有 `manifest.json` 和 `manifest.log`。正式共 402 个分片。全部完成后，预期：睡眠五模型 clean 保真 45,840 单元、小波任务分数 18,336 单元；DEAP 三模型 clean 保真 960 单元、小波任务分数 960 单元。clean 不因三个 SNR 被重复计数。
 
