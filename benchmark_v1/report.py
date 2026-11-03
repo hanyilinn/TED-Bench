@@ -75,6 +75,7 @@ def write_csv(path,rows):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mi',type=Path);p.add_argument('--sleep',type=Path);p.add_argument('--emotion',type=Path);p.add_argument('--mi-controls',type=Path);p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--sleep-controls',type=Path);p.add_argument('--emotion-controls',type=Path)
     a=p.parse_args();sha=verify();contract=json.loads(Path(__file__).with_name('contract.json').read_text())
     rows=[];sources={};registry=json.loads(Path(__file__).with_name('historical_sources.json').read_text())['sources']
     for name,adapter in [('mi',mi_rows),('sleep',sleep_rows),('emotion',emotion_rows)]:
@@ -82,7 +83,11 @@ def main():
         if path:
             input_hash=file_hash(path)
             if input_hash!=registry[name]['sha256']:raise ValueError('Historical source bytes changed; use a separately versioned source registry: '+name)
-            rows.extend(adapter(path,a.mi_controls) if name=='mi' else adapter(path));sources[str(path)]=input_hash
+            new_rows=adapter(path,a.mi_controls) if name=='mi' else adapter(path)
+            if name!='mi' and getattr(a,name+'_controls'):
+                from benchmark_v1.supplement_controls import attach_clean
+                new_rows=attach_clean(new_rows,getattr(a,name+'_controls'),name)
+            rows.extend(new_rows);sources[str(path)]=input_hash
     if not rows:raise ValueError('At least one source CSV is required')
     summary,coverage,units=summarize(rows,contract)
     a.output.mkdir(parents=True,exist_ok=True)
@@ -98,6 +103,13 @@ def main():
         cr=mi_classical_rows(rows,a.mi_controls);cs,cc,cu=summarize(cr,control_contract(contract))
         write_csv(a.output/'mi_classical_cells.csv',cr);write_csv(a.output/'mi_classical_results.csv',cs)
         (a.output/'mi_classical_coverage.json').write_text(json.dumps({'scope':'separate P1/P2 control extension; no P3 classical training claimed','coverage':cc,'ranked_strata':len([c for c in cc if c['status']=='complete'])},indent=2))
+    for task in ['sleep','emotion']:
+        controls=getattr(a,task+'_controls')
+        if controls and getattr(a,task):
+            from benchmark_v1.supplement_controls import classical_rows,classical_contract
+            cr=classical_rows(rows,controls,task);cs,cc,cu=summarize(cr,classical_contract(contract,task))
+            write_csv(a.output/(task+'_classical_cells.csv'),cr);write_csv(a.output/(task+'_classical_results.csv'),cs)
+            (a.output/(task+'_classical_coverage.json')).write_text(json.dumps({'scope':'fixed classical controls under existing decoders; no new training','coverage':cc,'ranked_strata':sum(c['status']=='complete' for c in cc)},indent=2))
     lines=['# Benchmark v1 standard report','','Historical retrospective checkpoint/pipeline ranking. All effects are scores on a 0–1 scale; multiply by 100 for percentage points. No global cross-task ranking.','','| Task | Dataset / split | Decoder / endpoint | Protocol / interface | Model | Rank | System score | Loss | Plug-in gain | System gain vs FC |','|---|---|---|---|---|---:|---:|---:|---:|---:|']
     fmt=lambda v:'missing' if v is None else f'{v:.4f}'
     for r in summary:

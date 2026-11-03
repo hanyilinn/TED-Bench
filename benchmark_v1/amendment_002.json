@@ -1,0 +1,32 @@
+{
+  "version": "sleep-emotion-controls-20261103",
+  "base_contract_sha256": "e13c97ea624700f83650ae18b6e0f8ee14085481a8bda5f37fa5f41e121d73a8",
+  "scope": "Implement already specified sleep/emotion controls; retain historical cohorts and all negative outcomes",
+  "sleep": {
+    "expected_shards": 382,
+    "decoders": ["AttnSleep", "DeepSleepNet"],
+    "clean_preservation": "five denoisers x four artifact-specific weights x generic/residual x matching FC/NA/DA decoders",
+    "residual_alpha": {"AttnSleep": 0.5, "DeepSleepNet": 0.2},
+    "classical": "Identity and fixed WaveletBayes, FC/NA only, both generic and residual interfaces",
+    "wavelet_input": "native 100-Hz decoder input after the same historical 100->256->100 roundtrip; residual strength identical to the decoder-specific fixed interface",
+    "metric": "macro-F1 with fixed labels 0,1,2,3,4",
+    "parity": "exact latest-cohort noisy hashes for all 12 conditions; exact 0-dB generic and residual hashes for every denoiser/artifact; clean and FC/NA noisy F1 agreement <=1e-7"
+  },
+  "emotion": {
+    "subjects": [2,3,4,6,7,8,10,11,12,15,18,19,20,22,23,24,26,27,28,31],
+    "families": ["V_TS","A_TS","V_DC","A_DC"],
+    "models": ["EEGDnet","EEGIFNet","SimpleCNN"],
+    "protocol": "existing frozen noise-augmented five-fold decoder bundles, never retrained",
+    "clean_preservation": "same task-adapted denoiser weights and locked model/artifact alpha as historical confirmation",
+    "classical": "Identity and fixed WaveletBayes at native 128 Hz on continuous trials, alpha=1, no test-dependent strength selection",
+    "parity": "all historical clean, raw-noisy and processed family metrics replayed within 1e-7; trial train/validation/test disjoint and complete five-fold test coverage",
+    "historical_limitation": "historical evaluation manifests did not store waveform/checkpoint digests; freeze current asset digests before replay and require all historical metric parity, but do not claim historical byte-level waveform provenance"
+  },
+  "execution": {
+    "new_output_root": true,
+    "retrain_or_tune": false,
+    "pilot": "bounded integration jobs written separately; not formal coverage",
+    "failure_policy": "fail closed on provenance/parity mismatch; stop dispatch after four failures; retain failures",
+    "ranking": "require all declared shards and conditions; no pooling different tasks, decoders, interfaces or adaptation cohorts"
+  }
+}

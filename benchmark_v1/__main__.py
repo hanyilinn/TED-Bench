@@ -14,6 +14,9 @@ COMMANDS = {
     'verify': ('freeze', [], 'Verify the frozen evaluation rules'),
     'replay-mi': ('replay_mi', [], 'Replay one historical MI split with additional controls'),
     'queue-mi': ('queue_mi', [], 'Schedule the MI control replay across available GPUs'),
+    'inventory-controls': ('inventory_controls', [], 'Freeze sleep/emotion replay assets and jobs'),
+    'queue-controls': ('queue_controls', [], 'Schedule sleep/emotion controls across available GPUs'),
+    'accept-controls': ('accept_controls', [], 'Validate complete sleep/emotion control coverage'),
 }
 
 
@@ -28,8 +31,8 @@ def main():
     command = parser.parse_args(sys.argv[1:2]).command
     module, prefix, _ = COMMANDS[command]
     sys.argv = [f'python -m benchmark_v1 {command}', *prefix, *sys.argv[2:]]
-    importlib.import_module(f'benchmark_v1.{module}').main()
+    return importlib.import_module(f'benchmark_v1.{module}').main()
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())
