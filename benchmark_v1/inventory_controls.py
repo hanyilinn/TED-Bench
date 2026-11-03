@@ -47,8 +47,12 @@ def main():
                 assets[str(cp)]=rec['sha256']
             jobs.append({'id':f"sleep/{decoder}/{i['dataset']}/{i['paradigm']}/{i['split']}",'task':'sleep','decoder':decoder,'source':str(path),'dataset':i['dataset'],'paradigm':i['paradigm'],'split':i['split'],'assets':assets})
     exp=root/'experiments/emotion_deap_v3_confirmation_20260926'
-    ft={str(f):file_sha(f) for f in (exp/'checkpoints/final12').glob('*.pkl')}
-    if len(ft)!=16:raise ValueError('Expected twelve denoisers (including four paired EEGIFNet weights)')
+    # EEGIFNet also has unused combined training snapshots. Freeze the exact
+    # INet/MNet files consumed by inference, not every file in the directory.
+    ft_paths=[exp/'checkpoints/final12'/f'{noise}_{name}_finetuned.pkl'
+              for noise in ['EOG','EMG','ECG','motion']
+              for name in ['EEGDnet','SimpleCNN','INet','MNet']]
+    ft={str(f):file_sha(f) for f in ft_paths}
     for subject in rule['emotion']['subjects']:
         path=exp/f'eval_manifests/sub{subject:02d}.json';d=read(path)
         if d['status']!='complete' or len(d['cells'])!=36:raise ValueError('Incomplete DEAP source')

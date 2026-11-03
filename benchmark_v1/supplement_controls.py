@@ -1,7 +1,7 @@
 """Attach complete sleep/emotion control replays without changing historical scores."""
 import copy
 from pathlib import Path
-from benchmark_v1.control_common import read, close
+from benchmark_v1.control_common import read, close, file_sha
 from benchmark_v1.freeze import verify
 from benchmark_v1.adapters import record
 
@@ -14,6 +14,7 @@ def load_controls(root, task):
         if d.get('task')!=task or d.get('status')!='complete':continue
         if d['identity']['pilot']:raise ValueError('Pilot control outputs cannot enter formal tables')
         if d['identity']['contract_sha256']!=verify():raise ValueError('Control contract differs')
+        if d['identity']['amendment_sha256']!=file_sha(Path(__file__).with_name('amendment_002.json')):raise ValueError('Supplement amendment differs')
         job=d['job']
         if task=='sleep':
             key=(job['decoder'],job['dataset'],job['paradigm'],job['split'])
