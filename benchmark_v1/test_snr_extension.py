@@ -2,10 +2,18 @@ import json,tempfile,unittest
 from pathlib import Path
 from benchmark_v1.control_common import atomic,file_sha
 from benchmark_v1.snr_common import spec,cache_path,retire_cache
-from benchmark_v1.queue_snr import completion_evidence
+from benchmark_v1.queue_snr import completion_evidence,authorized_start
 from benchmark_v1.report_snr import validate_job
 
 class SNRTests(unittest.TestCase):
+    def test_authorized_start_requires_registry_bound_instruction(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);registry=p/'registry.json';atomic(registry,{'jobs':[]});auth=p/'authorization.json'
+            self.assertFalse(authorized_start(None,registry))
+            atomic(auth,{'action':'start_without_external_gate','registry_sha256':'wrong','user_instruction':'Start now'})
+            with self.assertRaises(ValueError):authorized_start(auth,registry)
+            atomic(auth,{'action':'start_without_external_gate','registry_sha256':file_sha(registry),'user_instruction':'Start now'})
+            self.assertTrue(authorized_start(auth,registry))
     def test_disjoint_grid(self):
         p=spec();self.assertEqual(p['reuse_snr_db'],[-5,0]);self.assertEqual(len(p['new_snr_db']),8);self.assertEqual(sorted(p['reuse_snr_db']+p['new_snr_db']),list(range(-7,3)))
     def test_idle_or_failed_is_not_success(self):

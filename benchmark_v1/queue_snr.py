@@ -1,4 +1,4 @@
-"""Durable finite queue: successful external completion -> pilot -> full inference."""
+"""Durable finite queue: external gate or explicit authorization -> pilot -> full."""
 import argparse,os,random,shutil,subprocess,sys,time,traceback
 from pathlib import Path
 from benchmark_v1.control_common import read,atomic,file_sha
@@ -31,8 +31,18 @@ def gpu_snapshot():
     s=subprocess.check_output(['nvidia-smi','--query-gpu=index,memory.free,utilization.gpu','--format=csv,noheader,nounits'],text=True,timeout=15)
     return {v[0].strip():{'free':int(v[1]),'util':int(v[2])} for v in (line.split(',') for line in s.strip().splitlines())}
 
+def authorized_start(path,registry):
+    if path is None:return False
+    d=read(path)
+    if d.get('action')!='start_without_external_gate' or d.get('registry_sha256')!=file_sha(registry) or not d.get('user_instruction'):
+        raise ValueError('Missing or mismatched explicit scheduling authorization')
+    return True
+
 def wait_gate(a,r):
     root=Path(r['project_root']).parent/'11_Network_EEGDN';other=root/spec()['gate']['other_run'];first=None
+    if a.external_authorized:
+        atomic(a.run/'external_gate_waived.json',{'time':time.time(),'authorization':str(a.start_authorization),'authorization_sha256':file_sha(a.start_authorization),'external_pids_observed':other_active(root),'gpus':gpu_snapshot(),'resource_limits_retained':True})
+        return
     while True:
         good,reason=completion_evidence(other);active=other_active(root);g=gpu_snapshot()
         ready=good and not active and set(g)=={'0','1','2','3'} and all(v['free']>=9000 and v['util']<10 for v in g.values())
@@ -69,7 +79,8 @@ def run_stage(stage,jobs,a,r):
                 validate_job(j,a.run/'outputs'/j['id']/'manifest.json',sha);done.append(j['id'])
             except Exception as exc:failed.append({'job':j['id'],'error':str(exc)})
         stopped=len(failed)>=4 or (a.run/'STOP_AFTER_CURRENT').exists()
-        blocked=other_active(other);disk=shutil.disk_usage(root).free;g=gpu_snapshot();ram=int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))//1024
+        observed=other_active(other);blocked=[] if a.external_authorized else observed
+        disk=shutil.disk_usage(root).free;g=gpu_snapshot();ram=int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))//1024
         slot=resource_slot(['0','1','2','3'],active,{k:v['free'] for k,v in g.items()},ram,a.workers_per_gpu,3000,20000,time.time()) if pending and not stopped and not blocked and disk>spec()['cache']['minimum_free_disk_gib']*2**30 else None
         if slot:
             j=pending.pop(0);dest=a.run/'outputs'/j['id'];dest.mkdir(parents=True,exist_ok=True);log=(dest/'worker.log').open('a')
@@ -77,18 +88,19 @@ def run_stage(stage,jobs,a,r):
             cmd=[sys.executable,'-u','-m','benchmark_v1.'+worker,'--registry',str(a.registry),'--job',j['id'],'--output',str(dest/'manifest.json'),'--gpu',slot.split(':')[0]]
             env=dict(os.environ,OMP_NUM_THREADS='2',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='2',PYTHONDONTWRITEBYTECODE='1')
             p=subprocess.Popen(cmd,cwd=Path(__file__).resolve().parents[1],stdout=log,stderr=subprocess.STDOUT,env=env,start_new_session=True);active[slot]=(p,log,j,time.time())
-        atomic(a.run/'queue_status.json',{'stage':stage,'expected':len(jobs),'complete':done,'pending':len(pending),'failed':failed,'running':{s:{'pid':v[0].pid,'job':v[2]['id']} for s,v in active.items()},'external_pids':blocked,'disk_free':disk,'workers_per_gpu':a.workers_per_gpu,'stop_dispatch':stopped,'updated_at':time.time()})
+        atomic(a.run/'queue_status.json',{'stage':stage,'expected':len(jobs),'complete':done,'pending':len(pending),'failed':failed,'running':{s:{'pid':v[0].pid,'job':v[2]['id']} for s,v in active.items()},'external_pids':observed,'external_gate_waived':a.external_authorized,'gpus':g,'host_available_mb':ram,'disk_free':disk,'workers_per_gpu':a.workers_per_gpu,'stop_dispatch':stopped,'updated_at':time.time()})
         if stopped and not active:break
         if pending or active:time.sleep(5)
     if failed or pending:raise RuntimeError('Stage incomplete; no cells excluded')
 
 def main():
     import fcntl
-    p=argparse.ArgumentParser();p.add_argument('--registry',type=Path,required=True);p.add_argument('--run',type=Path,required=True);p.add_argument('--workers-per-gpu',type=int,default=3);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--registry',type=Path,required=True);p.add_argument('--run',type=Path,required=True);p.add_argument('--workers-per-gpu',type=int,default=3);p.add_argument('--start-authorization',type=Path);a=p.parse_args()
     if not 1<=a.workers_per_gpu<=3:raise ValueError('Concurrency outside frozen cache envelope')
     a.registry=a.registry.resolve();a.run=a.run.resolve();a.run.mkdir(parents=True,exist_ok=True)
     lock=(a.run/'queue.lock').open('a+');fcntl.flock(lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
     r=read(a.registry);spec();verify_files(r['code']);verify_files(r['assets'])
+    a.external_authorized=authorized_start(a.start_authorization,a.registry)
     try:
         wait_gate(a,r)
         run_stage('pilot',pilot_jobs(r['jobs']),a,r)

@@ -4,6 +4,28 @@ This is a separate, frozen test-SNR extension. It does not replace the original
 v1 contract or retroactively change training distributions. Preserve every
 checkpoint and every historical result, including +5 dB.
 
+## Authorized scheduling revision (2026-11-05, 22:50 Asia/Shanghai)
+
+The user explicitly authorized starting on all four GPUs without waiting for
+`11_Network_EEGDN` completion or its audit. Deployment `code_r3`, registry
+`asset_registry_r3.json`, and `run_r3` implement that instruction. The old
+waiting coordinators were stopped only after verifying that they had no active
+workers; `code_r2`, `run_r1` and their logs remain intact.
+
+Pass `--start-authorization "$EXPERIMENT/start_authorization_r3.json"` to
+`queue_snr` to apply this recorded override. It must contain action
+`start_without_external_gate`, the exact registry SHA256 and the user's
+instruction. It waives external completion, idle observations and external
+process dispatch blocking; external processes are still recorded and are not
+terminated. GPU/host memory and disk thresholds, five complete pilots,
+failure handling and the three-worker-per-GPU limit remain in force.
+
+The 556 jobs, all asset hashes and the scientific specification are identical
+to R2. Only queue scheduling and its authorization test changed. Eleven CPU
+tests pass locally and on the server. The R3 registry SHA256 is
+`d0160eef78a6093fc2ef0f1e417dd4bf78779845ca28b6bc4a8ae99ef688df91`.
+The default gate described below still applies when no authorization is given.
+
 ## Scope
 
 * Reuse −5 and 0 dB metrics, clean anchors and clean-preservation controls.
