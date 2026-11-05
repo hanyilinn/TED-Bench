@@ -7,6 +7,8 @@ Task-Oriented Evaluation of EEG Denoising: A Multi-Task Benchmark of Downstream 
 
 当前开发： [Benchmark v1 冻结规则与阶段验收](docs/BENCHMARK_V1.md)；[隔离环境小型评测入口](docs/QUICKSTART_V1.md)。`benchmark_v1/` 提供显式比较量、历史结果统一汇总、完整性约束与补充对照回放。正式发布仍须通过文档所列验收。
 
+新增扩展：[−7 至 +2 dB 固定权重评测](benchmark_v1/SNR_EXTENSION.md)。复用 −5、0 dB 及全部已有权重，只补八档测试条件；包含外部项目完成后启动的四卡队列、缓存回收与完整覆盖验收，不改变原 v1 冻结规则。
+
 1. [项目结构与阅读顺序](docs/PROJECT_STRUCTURE.md)：三个任务的实际入口、公共模块、历史脚本的作用。
 2. [复现与运行边界](docs/REPRODUCIBILITY.md)：依赖、数据、预训练权重、配置与测试要求。
 3. [Git 使用说明](docs/GIT_WORKFLOW.md)：仓库来源、分支、提交范围和远程连接。

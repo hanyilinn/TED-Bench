@@ -1,0 +1,96 @@
+# −7…+2 dB fixed-weight extension (2026-11-05)
+
+This is a separate, frozen test-SNR extension. It does not replace the original
+v1 contract or retroactively change training distributions. Preserve every
+checkpoint and every historical result, including +5 dB.
+
+## Scope
+
+* Reuse −5 and 0 dB metrics, clean anchors and clean-preservation controls.
+* Evaluate only −7, −6, −4, −3, −2, −1, +1 and +2 dB.
+* MI: 77 splits × two disjoint source cohorts (two plus three denoisers), two
+  decoders and P1/P2/P3. The old directory suffix `5den` contains the three
+  additional models; both directories are required.
+* Sleep: 191 splits × two decoders, five neural denoisers, generic/residual
+  interfaces and P1/P2/P3. Retain decoder-specific alpha and batch parity.
+* DEAP: 20 subjects × four families × three seeds × six existing training arms;
+  reuse all 7,200 fold checkpoints. Three neural denoisers plus WaveletBayes.
+* Identity is a standalone P1/P2 system. A P3 decoder on raw noisy EEG is its
+  matched deployment ablation, not a new universal Identity model.
+* WaveletBayes uses P1/P2 in MI/sleep and existing P1/P2/P3 models in DEAP.
+  Exploratory legacy emotion/SEED/FACED branches are not silently added.
+
+No optimizer, fit, validation selection or test-driven exclusion is executed.
+Models trained on the historical SNR distribution remain trained on that
+distribution; this experiment measures their response across ten test SNRs.
+
+## Preparation and start
+
+Run in the existing server environment. The inventory discovers historical
+assets under `PROJECT_ROOT`, verifies source code, and stores file references
+and hashes rather than copying historical directories. The earlier matched
+DEAP registry supplies its existing external source-data root.
+
+```bash
+python -m unittest benchmark_v1.test_snr_extension benchmark_v1.test_queue_resources
+python -m benchmark_v1.inventory_snr --project-root "$PROJECT_ROOT" --output "$EXPERIMENT/asset_registry.json"
+python -m benchmark_v1.queue_snr --registry "$EXPERIMENT/asset_registry.json" --run "$EXPERIMENT/run_r1" --workers-per-gpu 3
+```
+
+The queue is finite, restartable and protected by a process lock. It first waits
+for the `11_Network_EEGDN/runs/tccr_ablation_nineseed_v1_20261105` completion record,
+matching independent audit digest and `integrity_passed`. Failure markers,
+active project processes or non-idle GPUs block launch. Two idle observations
+at least 60 seconds apart are required. It then runs five complete engineering
+pilot jobs; all must pass before the full 556-job queue. Accepted pilot outputs
+count toward the full run. Start it detached on the server to survive SSH loss.
+
+Up to three workers per GPU are admitted with startup reservations, at least
+3,000 MiB free GPU memory and 20,000 MiB available host memory at admission.
+The queue reserves 300 GiB free disk and pauses new dispatch when the other
+project becomes active again. Four worker failures stop further dispatch and
+drain active workers. No failed cell is excluded. `STOP_AFTER_CURRENT` in the
+run directory stops new jobs without killing active experiments.
+
+## Pairing and storage
+
+Each worker verifies source/weight hashes, old clean predictions, −5/0 dB
+contamination hashes and 0 dB denoised waveform hashes. MI/sleep preserve their
+original zero-dB noise scaling and resampling order. DEAP uses `inject_dB` with
+the original seeds and arithmetic. Test partitions never enter training.
+
+MI/sleep waveforms stay in RAM. DEAP caches only the 160 newly needed test
+arrays per active subject (~5.51 GB), shares them across all 72 decoder arms,
+and retires only those registered `.npy` files after validating saved logits
+and metrics. At most twelve active subjects means ~66.1 GB of waveform caches;
+no clean/train/validation cache, dataset or checkpoint is copied. Cache hashes,
+retirement receipts, model predictions and results remain. A partial worker
+resumes its own unchanged outputs.
+
+## Acceptance and reporting
+
+```bash
+python -m benchmark_v1.report_snr --registry "$EXPERIMENT/asset_registry.json" --run "$EXPERIMENT/run_r1"
+```
+
+The queue calls this automatically. `acceptance.json` requires all 556 jobs and
+72 task/dataset/split/decoder/protocol/interface strata. Outputs include
+`standard_report/standard_cells.csv`, `standard_results.csv`,
+`independent_units.csv`, `deap_seed_cells.csv` and `signal_cells.json`.
+SNR origin is explicit (`reused` or `new`). Identical MI baseline duplicates
+must agree before deduplication. DEAP seeds are averaged within subject;
+sleep night directions are averaged within person; subject-wise sleep units
+remain folds. Rankings and bootstrap intervals are descriptive, with no
+cross-task pooling or claim of architecture superiority.
+
+GPU parity is intentionally deferred until the external project finishes.
+Passing CPU tests or creating the queue does not certify GPU pilot success.
+
+## Cleanup policy
+
+`tools/audit_benchmark_cleanup.py` deletes only four explicitly identified empty
+failed directories and compiled Python bytecode in selected code directories.
+It logs each deletion, checks root containment and refuses symlink traversal.
+Weights, results, failure diagnostics, datasets, backups and large legacy caches
+are preserved. A documented bad experiment does not prove that every file in
+its directory has no remaining scientific or reproducibility value.

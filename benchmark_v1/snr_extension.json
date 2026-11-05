@@ -1,0 +1,15 @@
+{
+  "version": "snr_m7_p2_fixed_weights_20261105",
+  "target_snr_db": [-7, -6, -5, -4, -3, -2, -1, 0, 1, 2],
+  "reuse_snr_db": [-5, 0],
+  "new_snr_db": [-7, -6, -4, -3, -2, -1, 1, 2],
+  "artifacts": ["EOG", "EMG", "ECG", "motion"],
+  "training": "No fitting or selection. Reuse all historical denoiser and decoder checkpoints, training distributions, splits, validation choices and interface alphas.",
+  "scope": "154 MI source shards (77 splits, disjoint 2+3 denoisers); 382 sleep decoder/split shards; 20 matched-budget DEAP subjects, four families, three seeds, six training arms.",
+  "interpretation": "A prespecified fixed-weight test-SNR extension; not adaptation trained uniformly on the new ten-bin grid. Historical +5 dB is retained outside this extension. DEAP keeps its matched-budget cohort separate from MI/sleep and from the legacy emotion cohort.",
+  "pairing": "Same historical test artifact partition, source draws, spatial mixing and seeds. MI/sleep preserve historical noise-at-zero scaling, DEAP uses original inject_dB arithmetic. Verify -5/0 noisy hashes and 0-dB denoised hashes before new inference.",
+  "cache": {"mi_sleep_waveforms": "memory only", "deap": "new test arrays only, one subject per worker; delete only registered generated npy files after predictions and metrics pass", "max_active_subjects": 12, "minimum_free_disk_gib": 300},
+  "gate": {"other_run": "runs/tccr_ablation_nineseed_v1_20261105", "requires": ["execution_complete.json", "matching terminal_audit.json hash", "integrity_passed", "no execution_failed.json", "no active 11_Network_EEGDN process", "two idle GPU samples at least 60 seconds apart"]},
+  "pilot": "Complete one split from each MI source root, one small split per sleep decoder and one full DEAP subject. Reuse accepted pilot outputs in the full run. Any pilot failure blocks full dispatch.",
+  "failure_policy": "Never exclude a failed cell. Preserve diagnostics, drain after four worker failures, then stop. Resume requires the same registry and code identity. All registered cells must pass before final acceptance."
+}
