@@ -4,6 +4,34 @@ This is a separate, frozen test-SNR extension. It does not replace the original
 v1 contract or retroactively change training distributions. Preserve every
 checkpoint and every historical result, including +5 dB.
 
+## Progressive scheduling revision (2026-11-05, 23:30 Asia/Shanghai)
+
+Following the user's request to fill idle GPUs with two to three workers each,
+the scheduler now releases each cohort after its own complete pilot validates.
+The two MI source cohorts, each sleep decoder, and DEAP are five separate
+engineering gates. This replaces the global barrier that left GPUs idle while
+the longest pilot finished. Final acceptance still requires all five pilots,
+all 556 jobs and the full 72-stratum table; no scientific inclusion rule changes.
+
+`tools/schedule_snr_progressive.py` is deployed separately under `scheduler_r4/`.
+It launches the unchanged `code_r3` workers with the unchanged R3 registry and
+`run_r3` outputs, preserving completed work and active pilots. The legacy queue
+acknowledged `STOP_AFTER_CURRENT` and only drains its remaining original pilots;
+it was not restarted and no workers were terminated. Its eventual
+`Stage incomplete; no cells excluded` stop is expected during handoff, provided
+`progressive_status.json` is healthy. The supplementary scheduler acquires the
+original queue lock once the legacy coordinator exits and produces the final
+standard report itself.
+
+Authoritative current status: `run_r3/progressive_status.json`; failures:
+`run_r3/progressive_failed.json`; log: `scheduler_r4/scheduler.log`.
+It counts original and newly launched workers together, fills the least occupied
+GPU first, caps each GPU at three workers, preserves startup/memory/disk reserves,
+and stops new dispatch on a worker validation failure. To drain it deliberately,
+create `run_r3/STOP_PROGRESSIVE_AFTER_CURRENT`. Do not restart it blindly while
+workers remain alive. The Codex heartbeat is paused at the user's request;
+the server scheduler runs independently without model tokens.
+
 ## Authorized scheduling revision (2026-11-05, 22:50 Asia/Shanghai)
 
 The user explicitly authorized starting on all four GPUs without waiting for
