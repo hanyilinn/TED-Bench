@@ -4,6 +4,33 @@ This is a separate, frozen test-SNR extension. It does not replace the original
 v1 contract or retroactively change training distributions. Preserve every
 checkpoint and every historical result, including +5 dB.
 
+## OOM recovery revision (2026-11-06)
+
+The R4 scheduler drained after a CUDA OOM in
+`mi/results_mi_v2_artifact_eval_5den/mi_bci/zero_cal/fold_3`.
+All five pilots had passed; 28 jobs were complete (18 MI, 9 sleep, 1 DEAP).
+This was a resource failure, not final acceptance. Its logs and partial results
+remain, with an additional small evidence snapshot under `scheduler_r5/prior_evidence`.
+
+The independently deployed `scheduler_r5/schedule_snr_progressive.py` uses
+`--resume-stopped` only after confirming the previous coordinators and workers
+have exited and both queue locks are free. It keeps the exact R3 worker code,
+registry, weights, inference batches and outputs. It validates and reuses all
+completed jobs and continues partial jobs from their existing atomic manifests.
+
+Recovery admits at most two regular workers per GPU with 5,000 MiB free at
+admission plus startup reservations. CUDA OOM alone permits up to three retries,
+with a 60-second cooldown, at least 6,000 MiB free, and no other benchmark worker
+on the retry GPU. Other users' processes are not killed; their memory use still
+counts in actual free memory. OOM retry history is saved, and numerical/parity
+or other errors still stop new dispatch. This changes scheduling only.
+
+Current status is `run_r3/recovery_status.json`; errors are in
+`run_r3/recovery_failed.json`; retries in `run_r3/recovery_attempts.json`;
+log in `scheduler_r5/scheduler.log`. Prior R3/R4 failure files are historical
+evidence and must not be confused with the R5 status. The Codex automation
+remains paused. Final acceptance still requires 556 jobs and 72 strata.
+
 ## Progressive scheduling revision (2026-11-05, 23:30 Asia/Shanghai)
 
 Following the user's request to fill idle GPUs with two to three workers each,
