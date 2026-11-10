@@ -5,8 +5,9 @@ from collections import defaultdict
 import numpy as np
 from benchmark_v1.control_common import read,atomic,file_sha,fixed_f1
 from benchmark_v1.snr_common import spec
-from benchmark_v1.effects import effects
+from benchmark_v1.effects import effects,recovery_fraction
 from benchmark_v1.report import summarize,write_csv,STRATA,MEASURES
+from benchmark_v1.signal_domains import annotate_signal_rows,input_snr_audit
 
 def validate_job(j,path,registry_sha):
     m=read(path)
@@ -111,6 +112,20 @@ def deduplicate(rows):
         else:unique[k]=r
     return list(unique.values())
 
+def average_deap_seeds(values):
+    """Average paired seed scores before computing the nonlinear recovery ratio.
+
+    A mean of seed-wise ratios is not the ratio of the reported mean effects,
+    and a small loss in one seed must not blank a well-defined mean-cell ratio.
+    """
+    if sorted(v['seed'] for v in values)!=[1104,1105,1106]:
+        raise ValueError('DEAP paired seeds incomplete')
+    v=dict(values[0]);v.pop('seed')
+    for key in MEASURES:
+        v[key]=float(np.mean([x[key] for x in values])) if all(x[key] is not None for x in values) else None
+    v['recovery_fraction']=recovery_fraction(v['corruption_loss'],v['plugin_gain'])
+    return v
+
 def report(registry,run):
     r=read(registry);sha=file_sha(registry);rows=[];seeds=[];signals=[]
     for j in r['jobs']:
@@ -127,10 +142,7 @@ def report(registry,run):
     groups=defaultdict(list)
     for v in seeds:groups[tuple(v[k] for k in STRATA+['unit','split','artifact','snr_db','model'])].append(v)
     for values in groups.values():
-        if sorted(v['seed'] for v in values)!=[1104,1105,1106]:raise ValueError('DEAP paired seeds incomplete')
-        v=dict(values[0]);v.pop('seed')
-        for key in MEASURES+['recovery_fraction']:v[key]=float(np.mean([x[key] for x in values])) if all(x[key] is not None for x in values) else None
-        rows.append(v)
+        rows.append(average_deap_seeds(values))
     rows=deduplicate(rows);summaries=[];coverage=[];units=[]
     # Model sets differ only by registered task/protocol. Reuse established
     # subject/fold aggregation and paired bootstrap, without changing v1 files.
@@ -146,7 +158,10 @@ def report(registry,run):
     if any(c['status']!='complete' for c in coverage) or len(coverage)!=72:raise ValueError('Coverage/ranking failed')
     dest=run/'standard_report';dest.mkdir(exist_ok=True)
     write_csv(dest/'standard_cells.csv',rows);write_csv(dest/'standard_results.csv',summaries);write_csv(dest/'independent_units.csv',units);write_csv(dest/'deap_seed_cells.csv',seeds)
-    atomic(dest/'signal_cells.json',signals);atomic(run/'acceptance.json',{'status':'passed','jobs':len(r['jobs']),'cells':len(rows),'registry_sha256':sha,'coverage':coverage,'reuse_snr_db':spec()['reuse_snr_db'],'new_snr_db':spec()['new_snr_db'],'interpretation':spec()['interpretation']})
+    signals,signal_audit=annotate_signal_rows(signals,r['jobs'])
+    write_csv(dest/'input_snr_audit.csv',input_snr_audit(signals))
+    atomic(dest/'signal_domain_audit.json',signal_audit)
+    atomic(dest/'signal_cells.json',signals);atomic(run/'acceptance.json',{'status':'passed','jobs':len(r['jobs']),'cells':len(rows),'registry_sha256':sha,'coverage':coverage,'reuse_snr_db':spec()['reuse_snr_db'],'new_snr_db':spec()['new_snr_db'],'interpretation':spec()['interpretation'],'signal_comparison_status':signal_audit['full_ten_bin_sleep_neural_signal_comparison']})
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--registry',type=Path,required=True);p.add_argument('--run',type=Path,required=True);a=p.parse_args();report(a.registry,a.run)

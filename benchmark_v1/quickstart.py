@@ -11,13 +11,22 @@ def array_hash(a):
     a=np.ascontiguousarray(a); h=hashlib.sha256();h.update(str(a.shape).encode());h.update(a.dtype.str.encode());h.update(a.tobytes());return h.hexdigest()
 
 def validate(data):
+    required={'sfreq','classes','task','synthetic'} | {f'{prefix}_{split}' for prefix in ['X','y','group'] for split in ['train','validation','test']}
+    if required-set(data):raise ValueError('Missing data fields: '+', '.join(sorted(required-set(data))))
+    if np.asarray(data['sfreq']).ndim!=0:raise ValueError('Sampling frequency must be a scalar')
+    if np.asarray(data['task']).ndim!=0 or str(data['task']) not in ['mi','sleep','emotion']:raise ValueError('Invalid task')
+    synthetic=np.asarray(data['synthetic'])
+    if synthetic.ndim!=0 or synthetic.dtype.kind!='b':raise ValueError('synthetic must be an explicit scalar boolean')
     sfreq=float(data['sfreq']);classes=np.asarray(data['classes'])
     if sfreq<=0 or not np.isfinite(sfreq):raise ValueError('Invalid sampling frequency')
-    if len(classes)<2 or len(np.unique(classes))!=len(classes):raise ValueError('Invalid fixed class vocabulary')
+    if classes.ndim!=1 or classes.dtype.kind not in 'iuUS' or len(classes)<2 or len(np.unique(classes))!=len(classes):raise ValueError('Invalid fixed class vocabulary; use one-dimensional integer or string labels')
     ids=[];shape=None
     for split in ['train','validation','test']:
-        x=data['X_'+split];y=data['y_'+split];groups=data['group_'+split]
-        if x.ndim!=3 or len(x)==0 or len(x)!=len(y) or len(x)!=len(groups):raise ValueError('Invalid [sample,channel,time] split '+split)
+        x=np.asarray(data['X_'+split]);y=np.asarray(data['y_'+split]);groups=np.asarray(data['group_'+split])
+        if x.ndim!=3 or min(x.shape)==0 or x.dtype.kind!='f':raise ValueError('Expected nonempty floating [sample,channel,time] signal '+split)
+        if y.ndim!=1 or y.dtype.kind not in 'iuUS':raise ValueError('Expected one-dimensional integer or string labels '+split)
+        if groups.ndim!=1 or groups.dtype.kind not in 'iuUS':raise ValueError('Expected one-dimensional integer or string groups '+split)
+        if len(x)!=len(y) or len(x)!=len(groups):raise ValueError('Mismatched signal/label/group lengths '+split)
         if not np.isfinite(x).all() or not set(np.unique(y)).issubset(set(classes)):raise ValueError('Invalid signal or labels '+split)
         if shape is not None and shape!=x.shape[1:]:raise ValueError('Incompatible channel/time grids')
         shape=x.shape[1:];ids.append(set(groups.astype(str)))
@@ -36,7 +45,6 @@ def synthetic(path,task):
 def prepare(source,dest):
     with np.load(source,allow_pickle=False) as f:data={k:f[k] for k in f.files}
     validate(data)
-    if 'synthetic' not in data:data['synthetic']=np.array(False)
     dest.parent.mkdir(parents=True,exist_ok=True);np.savez_compressed(dest,**data)
     meta={'input_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'prepared_arrays':{k:array_hash(v) for k,v in data.items()},'group_disjoint':True,'synthetic':bool(data['synthetic'])}
     dest.with_suffix('.json').write_text(json.dumps(meta,indent=2))
@@ -58,6 +66,8 @@ def predict(model,x,sfreq,classes):
     return classes[((z[:,None,:]-centroids[None,:,:])**2).sum(axis=-1).argmin(axis=1)]
 
 def score(y,pred,classes,task):
+    y=np.asarray(y);pred=np.asarray(pred)
+    if y.ndim!=1 or pred.ndim!=1 or y.shape!=pred.shape:raise ValueError('Scores require matching one-dimensional true/predicted labels')
     recalls=[];f1=[]
     for c in classes:
         tp=np.sum((y==c)&(pred==c));fp=np.sum((y!=c)&(pred==c));fn=np.sum((y==c)&(pred!=c))
@@ -74,15 +84,28 @@ def corrupt(x,sfreq,artifact,snr,seed):
     power=lambda a:np.sqrt(np.mean(a*a,axis=(1,2),keepdims=True))
     return (x+noise*power(x)/np.maximum(power(noise),1e-12)*10**(-snr/20)).astype(np.float32)
 
+def training_augmentation(x,sfreq,seed=20261109):
+    """Assign corruption independently of label/order and retain clean examples.
+
+    Each artifact receives a random subset; every other item *within* that
+    subset is replaced. A global even-index mask would drop two artifacts and,
+    for class-sorted input, can make contamination perfectly label-dependent.
+    """
+    rng=np.random.default_rng(seed);mix=x.copy();replace=np.zeros(len(x),dtype=bool)
+    assignments=np.empty(len(x),dtype='U6')
+    for i,(artifact,indices) in enumerate(zip(['EOG','EMG','ECG','motion'],np.array_split(rng.permutation(len(x)),4))):
+        if not len(indices):continue
+        mix[indices]=corrupt(x[indices],sfreq,artifact,0.,100+i)
+        replace[indices[::2]]=True;assignments[indices]=artifact
+    return mix,replace,assignments
+
 def run(path,out):
     sha=verify()
     with np.load(path,allow_pickle=False) as f:d={k:f[k] for k in f.files}
     validate(d);task=str(d['task']);sfreq=float(d['sfreq']);classes=d['classes'];x=d['X_train'];y=d['y_train'];test=d['X_test'];yt=d['y_test']
     # Deliberately fixed, small CPU reference: no validation/test-driven search.
-    artifacts=['EOG','EMG','ECG','motion'];snrs=[-5.,0.,5.];mix=x.copy()
-    for i,artifact in enumerate(artifacts):
-        idx=np.arange(len(x))[i::4];mix[idx]=corrupt(x[idx],sfreq,artifact,0.,100+i)
-    replace=np.arange(len(x))%2==0;aug=x.copy();aug[replace]=mix[replace]
+    artifacts=['EOG','EMG','ECG','motion'];snrs=[-5.,0.,5.]
+    mix,replace,assignments=training_augmentation(x,sfreq);aug=x.copy();aug[replace]=mix[replace]
     base=train(x,y,sfreq,classes);robust=train(aug,y,sfreq,classes)
     rows=[];signals=[]
     for name,denoise in [('Identity',lambda a:a.copy()),('WaveletBayes',wavelet_bayes)]:
@@ -98,7 +121,7 @@ def run(path,out):
                 err=np.mean((processed-test)**2);rawerr=np.mean((noisy-test)**2)
                 signals.append({'task':task,'model':name,'artifact':artifact,'snr_db':snr,'rrmse':float(np.sqrt(err/np.mean(test**2))),'snr_improvement_db':float(10*np.log10(max(rawerr,1e-30)/max(err,1e-30)))})
     out.mkdir(parents=True,exist_ok=True);write_csv(out/'standard_results.csv',rows);write_csv(out/'signal_results.csv',signals)
-    info={'contract_sha256':sha,'input_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'synthetic':bool(d['synthetic']),'task':task,'cells':len(rows),'purpose':'CPU integration smoke; not the neural benchmark or publication evidence','selection':'no hyperparameter search; held-out validation retained unused','train_test_group_disjoint':True}
+    info={'contract_sha256':sha,'input_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'synthetic':bool(d['synthetic']),'task':task,'cells':len(rows),'purpose':'CPU integration smoke; not the neural benchmark or publication evidence','selection':'no hyperparameter search; held-out validation retained unused','train_test_group_disjoint':True,'smoke_augmentation_version':'20261109','training_augmented_samples_by_artifact':{artifact:int(np.sum(replace&(assignments==artifact))) for artifact in artifacts}}
     (out/'run.json').write_text(json.dumps(info,indent=2));print(json.dumps(info,indent=2))
 
 def main():

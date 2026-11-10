@@ -1,0 +1,6 @@
+# Full review regression suite, tested in a project-local Python 3.11 venv.
+# The minimal synthetic smoke retains its smaller requirements-smoke.txt.
+numpy==1.26.4
+PyWavelets==1.6.0
+scipy==1.14.1
+psutil==6.0.0

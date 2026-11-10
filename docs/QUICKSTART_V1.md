@@ -6,15 +6,23 @@
 
 建议 Python 3.11。在仓库根目录执行：
 
+Linux/macOS：
+
 ```bash
 python -m venv .benchmark-venv
-# Linux/macOS
 .benchmark-venv/bin/python -m pip install -r benchmark_v1/requirements-smoke.txt
-# Windows 对应命令
-.benchmark-venv\Scripts\python -m pip install -r benchmark_v1\requirements-smoke.txt
+source .benchmark-venv/bin/activate
 ```
 
-以下 `python` 指这个隔离环境的解释器。仅包含固定版本 NumPy 和 PyWavelets，不依赖服务器路径。统一入口为 `python -m benchmark_v1 --help`；每个子命令支持 `--help`，原模块入口继续兼容。
+Windows 命令提示符（cmd.exe）：
+
+```bat
+python -m venv .benchmark-venv
+.benchmark-venv\Scripts\python -m pip install -r benchmark_v1\requirements-smoke.txt
+.benchmark-venv\Scripts\activate.bat
+```
+
+以下命令应在仓库根目录和已激活的环境中执行。也可以不激活，直接把 `python` 替换为该虚拟环境解释器的完整路径。基础环境仅包含固定版本 NumPy 和 PyWavelets，不依赖服务器路径。统一入口为 `python -m benchmark_v1 --help`；每个子命令支持 `--help`，原模块入口继续兼容。
 
 ## B. 准备 → 评测 → 标准表
 
@@ -22,8 +30,16 @@ python -m venv .benchmark-venv
 python -m benchmark_v1 synthetic --task mi --output outputs/raw_mi.npz
 python -m benchmark_v1 prepare --input outputs/raw_mi.npz --output outputs/prepared_mi.npz
 python -m benchmark_v1 smoke --data outputs/prepared_mi.npz --output outputs/smoke_mi
-python -m unittest benchmark_v1.test_contract -v
+python -m unittest benchmark_v1.test_contract benchmark_v1.test_quickstart -v
 ```
+
+批量验收三个任务（每个任务 72 个结果单元、24 个信号单元）：
+
+```bash
+python tools/run_v1_smoke_suite.py --output outputs/smoke_suite
+```
+
+该命令通过同一公共入口实际执行准备、评测和输出覆盖检查。`isolated_smoke_suite.json` 记录解释器和依赖版本；文件名本身不证明环境是新建的。
 
 `--task` 可选 mi、sleep、emotion。输出：
 
@@ -40,16 +56,18 @@ python -m unittest benchmark_v1.test_contract -v
 | 键 | 要求 |
 |---|---|
 | X_train / X_validation / X_test | 有限浮点数组 `[样本, 通道, 时间]`，三部分同通道/时间维度，使用一致物理单位 |
-| y_train / y_validation / y_test | 一维离散标签，与样本逐行对应 |
+| y_train / y_validation / y_test | 一维整数或字符串离散标签，与样本逐行对应；不能是 `[N,1]` 列向量 |
 | group_train / group_validation / group_test | 一维字符串或整数，表示不得跨集合重叠的真实试次/记录/被试分组；三集合必须不相交 |
 | sfreq | 正的标量采样率 Hz |
-| classes | 固定标签全集；训练集必须覆盖全部标签 |
+| classes | 一维整数或字符串固定标签全集；训练集必须覆盖全部标签 |
 | task | 标量字符串 mi、sleep 或 emotion |
-| synthetic | 标量布尔值；真实数据为 false |
+| synthetic | 必填标量布尔值；真实数据为 false，不接受字符串 `"false"` |
 
 同一视频的多个窗口必须共用 group ID；同一记录的相关 epoch 也不能通过更名伪装成独立组。工具检查 ID 集合，不替作者判断 ID 是否真实。训练、验证和测试划分应由数据集协议事先确定。原始文件不可上传到仓库。
 
-然后执行 `prepare --input YOUR_DATA.npz ...` 与 `run ...`。该入口仍使用固定 CPU 参考解码器及示意污染，属于可运行的数据接口检查；正式真实伪迹源与论文神经网络路径需要下一步适配，不能由本入口替代。
+然后执行 `python -m benchmark_v1 prepare --input YOUR_DATA.npz --output outputs/prepared.npz` 与 `python -m benchmark_v1 smoke --data outputs/prepared.npz --output outputs/smoke_real`。该入口仍使用固定 CPU 参考解码器及示意污染，属于可运行的数据接口检查；正式真实伪迹源与论文神经网络路径需要下一步适配，不能由本入口替代。
+
+CPU 示例的增强索引以固定种子独立于标签打乱，四类伪迹均被分配，并在每类中保留一部分干净输入。P2 和 P3 使用同一污染实例及替换掩码，P3 额外处理被替换的输入。2026-11-09 修正了旧示例中“偶数索引替换”遗漏两类伪迹的问题；这只更新工程示例，不改变正式实验结果。
 
 ## D. 汇总既有真实实验
 
