@@ -25,7 +25,7 @@ def main() -> None:
     master_status_path = args.run_dir / "master_status.json"
 
     stages = [
-        ("sleep_extended", "run_sleep_extended.py", 3),
+        ("sleep_extended", "run_sleep_extended.py", 4),
         ("mi_extended", "run_mi_extended.py", 3),
         ("ssvep_full", "run_ssvep_full.py", 3),
         ("stress_tests", "run_stress_tests.py", 3),
@@ -91,10 +91,10 @@ def main() -> None:
         }
         atomic_write_json(master_status_path, status)
         print(f"[MASTER] === Finished stage {stage_name}: rc={res.returncode}, dur={dur}s ===", flush=True)
-        if res.returncode != 0:
+        if res.returncode != 0 or q_info.get("state") != "complete":
             status["state"] = "stopped_on_error"
             atomic_write_json(master_status_path, status)
-            raise SystemExit(res.returncode)
+            raise SystemExit(res.returncode if res.returncode != 0 else 2)
 
     status["state"] = "complete"
     status["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")

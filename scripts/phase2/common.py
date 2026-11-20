@@ -37,12 +37,35 @@ def is_shard_complete(path: Path) -> bool:
         return False
 
 
+def _expand_gpu_slots(gpus: Sequence[str], workers_per_gpu: int) -> List[Tuple[str, int]]:
+    """Expand GPU specs like ['0:1', '1:3'] or ['0', '1'] into unique (gpu_id, worker_idx) slots."""
+    slots: List[Tuple[str, int]] = []
+    seen_counts: Dict[str, int] = {}
+    for raw in gpus:
+        tok = str(raw).strip()
+        if not tok:
+            continue
+        if ":" in tok:
+            gpu_id, cnt_s = tok.split(":", 1)
+            gpu_id = gpu_id.strip()
+            cnt = max(0, int(cnt_s.strip()))
+        else:
+            gpu_id = tok
+            cnt = int(workers_per_gpu)
+        start_idx = seen_counts.get(gpu_id, 0)
+        for k in range(cnt):
+            slots.append((gpu_id, start_idx + k))
+        seen_counts[gpu_id] = start_idx + cnt
+    return slots
+
+
 def run_gpu_pool(
     jobs: Sequence[Tuple[str, Path, List[str]]],
     gpus: Sequence[str],
     workers_per_gpu: int,
     run_dir: Path,
     max_failures: int = 8,
+    max_retries: int = 1,
     poll_sec: float = 1.5,
     extra_env: Optional[Dict[str, str]] = None,
 ) -> Dict[str, object]:
@@ -50,6 +73,7 @@ def run_gpu_pool(
 
     Each item in ``jobs`` is ``(job_id, output_json_path, cmd_args_without_gpu)``.
     The runner appends ``--gpu <gpu_id>`` to each command.
+    ``gpus`` items accept ``<id>`` (uses ``workers_per_gpu``) or ``<id>:<count>``.
     """
     run_dir.mkdir(parents=True, exist_ok=True)
     logs_dir = run_dir / "logs"
@@ -68,9 +92,10 @@ def run_gpu_pool(
     total = len(jobs)
     completed = list(skipped)
     failed: List[Dict[str, object]] = []
-    # active: slot_key -> (gpu_id, job_id, out_json, proc, log_handle, start_time)
-    active: Dict[Tuple[str, int], Tuple[str, str, Path, subprocess.Popen, object, float]] = {}
-    slots = [(str(g), w) for g in gpus for w in range(int(workers_per_gpu))]
+    retry_counts: Dict[str, int] = {}
+    # active: slot_key -> (gpu_id, job_id, out_json, cmd, proc, log_handle, start_time)
+    active: Dict[Tuple[str, int], Tuple[str, str, Path, List[str], subprocess.Popen, object, float]] = {}
+    slots = _expand_gpu_slots(gpus, workers_per_gpu)
 
     base_env = os.environ.copy()
     base_env.setdefault("OMP_NUM_THREADS", "2")
@@ -114,7 +139,7 @@ def run_gpu_pool(
     while pending or active:
         # 1. Reap finished workers
         for slot_key in list(active.keys()):
-            gpu_id, job_id, out_json, proc, log_fh, t0 = active[slot_key]
+            gpu_id, job_id, out_json, cmd, proc, log_fh, t0 = active[slot_key]
             rc = proc.poll()
             if rc is None:
                 continue
@@ -125,6 +150,13 @@ def run_gpu_pool(
                 completed.append(job_id)
                 print(
                     f"[DONE] ({len(completed)}/{total}) {job_id} on gpu{gpu_id} in {dur:.1f}s",
+                    flush=True,
+                )
+            elif retry_counts.get(job_id, 0) < max_retries and not stop_flag.exists():
+                retry_counts[job_id] = retry_counts.get(job_id, 0) + 1
+                pending.append((job_id, out_json, cmd))
+                print(
+                    f"[RETRY {retry_counts[job_id]}/{max_retries}] {job_id} after rc={rc} on gpu{gpu_id} in {dur:.1f}s",
                     flush=True,
                 )
             else:
@@ -151,7 +183,7 @@ def run_gpu_pool(
                     stderr=subprocess.STDOUT,
                     env=base_env,
                 )
-                active[slot_key] = (gpu_id, job_id, out_json, proc, log_fh, time.time())
+                active[slot_key] = (gpu_id, job_id, out_json, cmd, proc, log_fh, time.time())
                 print(f"[LAUNCH] {job_id} -> gpu{gpu_id} (pid={proc.pid})", flush=True)
         elif stop_flag.exists() or len(failed) >= max_failures:
             pending.clear()
