@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mtb-eeg"
+version = "0.1.0"
+description = "MTB-EEG: Multi-Task Downstream Evaluation Benchmark for EEG Denoising Models"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.8"
+authors = [
+  {name = "Yilin Han"}
+]
+keywords = ["EEG", "denoising", "benchmark", "BCI", "motor-imagery", "sleep-staging", "emotion", "SSVEP"]
+dependencies = [
+  "numpy>=1.22",
+  "scipy>=1.9",
+  "scikit-learn>=1.1",
+  "PyWavelets>=1.4",
+  "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+neural = ["torch>=2.0", "huggingface_hub>=0.20"]
+classical = ["meegkit>=0.2.0", "pyriemann>=0.7", "mne>=1.5", "mne-icalabel>=0.5"]
+full = ["torch>=2.0", "huggingface_hub>=0.20", "meegkit>=0.2.0", "pyriemann>=0.7", "mne>=1.5", "mne-icalabel>=0.5", "matplotlib>=3.6", "pandas>=1.5"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+mtb-eeg = "mtb_eeg.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

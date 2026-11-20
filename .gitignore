@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.venv/
+runs/
+outputs/
+*.log
+*.pid
+*.lock
+data_cache/
+weights_cache/
+.DS_Store
+._*

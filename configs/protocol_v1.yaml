@@ -1,0 +1,95 @@
+version: "mtb-eeg-v1.0"
+name: "MTB-EEG: Multi-Task Downstream Benchmark for EEG Denoising"
+
+artifacts: ["EOG", "EMG", "ECG", "motion"]
+snr_grids:
+  core: [-5.0, 0.0, 5.0]
+  extended: [-7.0, -6.0, -5.0, -4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0]
+
+protocols:
+  frozen_clean: "P1: Downstream decoder trained strictly on clean EEG and frozen at test time."
+  noise_augmented: "P2: Downstream decoder trained on 50/50 clean + corrupted EEG and frozen at test time."
+  denoiser_aware: "P3: Downstream decoder co-trained on 50/50 clean + denoiser-processed EEG."
+
+tracks:
+  quick:
+    description: "Zero-decoder-training plug-in evaluation using frozen P1 & P2 decoders, clean preservation, same-domain signal metrics, and runtime profiling."
+    protocols: ["frozen_clean", "noise_augmented"]
+  full:
+    description: "Complete three-protocol evaluation including standardized P3 denoiser-aware decoder training."
+    protocols: ["frozen_clean", "noise_augmented", "denoiser_aware"]
+
+core_neural_baselines: ["EEGDnet", "EEGIFNet", "SimpleCNN", "ResCNN", "CT_DCENet"]
+extended_neural_baselines: ["EEGDiR", "GCTNet", "DuoCL", "ComplexCNN", "NovelCNN", "FCNN"]
+classical_baselines: ["Identity", "BandpassNotch", "WaveletBayes", "ASR", "ICA_ICLabel"]
+
+tasks:
+  mi:
+    metric: "balanced_accuracy"
+    sfreq_hz: 256.0
+    bandpass_hz: [1.0, 40.0]
+    multichannel: true
+    datasets:
+      mi_bci:
+        paradigms: ["cross_session", "zero_cal"]
+        n_units: {cross_session: 9, zero_cal: 9}
+        decoders: ["EEGNetRef", "IFNet"]
+      openbmi_mi:
+        paradigms: ["cross_session", "zero_cal"]
+        n_units: {cross_session: 54, zero_cal: 5}
+        decoders: ["EEGNetRef", "IFNet"]
+
+  sleep:
+    metric: "macro_f1_fixed5"
+    sfreq_hz: 100.0
+    denoiser_sfreq_hz: 256.0
+    bandpass_hz: [0.3, 35.0]
+    multichannel: false
+    interfaces: ["generic", "residual"]
+    residual_alpha: {AttnSleep: 0.5, DeepSleepNet: 0.2}
+    datasets:
+      sleepedf78:
+        paradigms: ["subject_wise", "cross_night"]
+        n_units: {subject_wise: 10, cross_night: 75}
+        decoders: ["AttnSleep", "DeepSleepNet"]
+      mass_ss3:
+        paradigms: ["subject_wise"]
+        n_units: {subject_wise: 31}
+        decoders: ["AttnSleep", "DeepSleepNet"]
+
+  emotion:
+    metric: "macro_f1_fixed2"
+    sfreq_hz: 128.0
+    bandpass_hz: [4.0, 45.0]
+    multichannel: true
+    endpoints: ["V", "A"]
+    datasets:
+      deap:
+        paradigms: ["subject_dependent_trial_cv"]
+        n_units: {subject_dependent_trial_cv: 20}
+        decoders: ["TSception", "DeepConvNet"]
+
+  ssvep:
+    metric: "balanced_accuracy"
+    sfreq_hz: 256.0
+    bandpass_hz: [6.0, 90.0]
+    multichannel: true
+    decode_window_s: 1.0
+    datasets:
+      ssvep_bench:
+        paradigms: ["cross_block", "loso"]
+        n_units: {cross_block: 35, loso: 35}
+        decoders: ["FBCCA", "CNNFormer", "SSVEPformer"]
+      ssvep_beta:
+        paradigms: ["cross_block", "loso"]
+        n_units: {cross_block: 70, loso: 70}
+        decoders: ["FBCCA", "CNNFormer", "SSVEPformer"]
+
+statistics:
+  bootstrap_resamples: 5000
+  bootstrap_seed: 20261102
+  ci_level: 0.95
+  paired_test: "wilcoxon"
+  multiple_comparison: "holm"
+  min_units_for_hypothesis_test: 6
+  no_global_cross_task_average: true
