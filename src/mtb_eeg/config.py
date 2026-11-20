@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -16,6 +17,31 @@ def package_root() -> Path:
         if (candidate / "configs" / "protocol_v1.yaml").is_file():
             return candidate
     return here.parents[1]
+
+
+def runtime_root() -> Path:
+    """Return bundled standalone runtime directory (`src/mtb_eeg/_runtime`)."""
+    return Path(__file__).resolve().parent / "_runtime"
+
+
+def ensure_runtime_on_path(config: Optional["MTBConfig"] = None) -> Path:
+    """Make bundled runtime (and optional legacy/weights roots) importable without duplication."""
+    rt = runtime_root()
+    candidates = []
+    if config is not None and config.legacy_root is not None:
+        candidates.append(config.legacy_root)
+        candidates.append(config.legacy_root / "experiments" / "benchmark_snr_m7_p2_20261105" / "signal_review_code_r1")
+    if config is not None and config.weights_root is not None:
+        candidates.append(config.weights_root)
+        candidates.append(config.weights_root / "models")
+    if rt.is_dir():
+        candidates.append(rt)
+        candidates.append(rt / "denoisers" / "models")
+    for p in reversed(candidates):
+        sp = str(p)
+        if p.is_dir() and sp not in sys.path:
+            sys.path.insert(0, sp)
+    return config.legacy_root if (config is not None and config.legacy_root is not None) else rt
 
 
 def load_protocol(path: Optional[Path] = None) -> Dict[str, Any]:
@@ -59,15 +85,27 @@ class MTBConfig:
 
     def resolve_noise_dir(self) -> Path:
         candidates = []
-        if self.data_root is not None:
-            candidates.append(self.data_root / "noise_source")
-        if self.weights_root is not None:
-            candidates.append(self.weights_root / "noise_source")
-        if self.legacy_root is not None:
-            candidates.append(self.legacy_root / "denoisers" / "noise_source")
+        for root in (self.data_root, self.weights_root, self.legacy_root):
+            if root is not None:
+                candidates.extend([root / "noise_source", root / "denoisers" / "noise_source"])
         for c in candidates:
             if c.is_dir():
                 return c
         raise FileNotFoundError(
-            "Artifact noise_source directory not found. Set MTB_EEG_DATA_ROOT or MTB_EEG_LEGACY_ROOT."
+            "Artifact noise_source directory not found. Set MTB_EEG_DATA_ROOT, MTB_EEG_WEIGHTS_ROOT, or MTB_EEG_LEGACY_ROOT."
         )
+
+    def resolve_subdir(self, *relative_candidates: str, required: bool = True) -> Path:
+        """Resolve a data/checkpoint directory across legacy_root, data_root, weights_root, and cache_root."""
+        bases = [b for b in (self.legacy_root, self.data_root, self.weights_root, self.cache_root) if b is not None]
+        for base in bases:
+            for rel in relative_candidates:
+                cand = base / rel
+                if cand.is_dir():
+                    return cand
+        if required:
+            raise FileNotFoundError(
+                f"Could not find any of {relative_candidates} under {[str(b) for b in bases]}. "
+                "Set MTB_EEG_DATA_ROOT / MTB_EEG_WEIGHTS_ROOT or MTB_EEG_LEGACY_ROOT."
+            )
+        return (bases[0] / relative_candidates[0]) if bases else Path(relative_candidates[0])

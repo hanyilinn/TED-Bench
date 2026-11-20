@@ -2,13 +2,12 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from mtb_eeg.config import MTBConfig
+from mtb_eeg.config import MTBConfig, ensure_runtime_on_path
 from mtb_eeg.tasks.base import SplitBundle, TaskAdapter
 
 
@@ -16,7 +15,9 @@ class MITaskAdapter(TaskAdapter):
     """Adapter for BCIC-IV-2a and OpenBMI MI using frozen P1/P2 (and optional P3) decoders.
 
     Preserves exact contamination arithmetic, held-out artifact partition, and
-    decoder inference parity with the MTB-EEG v1 benchmark contract.
+    decoder inference parity with the MTB-EEG v1 benchmark contract. Runs cleanly
+    with either ``MTB_EEG_LEGACY_ROOT`` or standalone ``MTB_EEG_DATA_ROOT`` /
+    ``MTB_EEG_WEIGHTS_ROOT`` (HF Hub bundles + bundled ``_runtime``).
     """
 
     task_name = "mi"
@@ -24,15 +25,8 @@ class MITaskAdapter(TaskAdapter):
     def __init__(self, config: Optional[MTBConfig] = None) -> None:
         self.config = config or MTBConfig.from_env()
 
-    def _legacy_root(self) -> Path:
-        if self.config.legacy_root is None:
-            raise FileNotFoundError(
-                "MITaskAdapter currently requires MTB_EEG_LEGACY_ROOT (or downloaded HF decoder bundle)."
-            )
-        return self.config.legacy_root
-
     def _results_root(self) -> Path:
-        return self._legacy_root() / "results_mi_v2_artifact_eval"
+        return self.config.resolve_subdir("results_mi_v2_artifact_eval", "mi")
 
     def list_splits(
         self,
@@ -64,10 +58,7 @@ class MITaskAdapter(TaskAdapter):
         protocols: Sequence[str] = ("frozen_clean", "noise_augmented"),
         device: str = "cuda:0",
     ) -> SplitBundle:
-        root = self._legacy_root()
-        if str(root) not in sys.path:
-            sys.path.insert(0, str(root))
-
+        ensure_runtime_on_path(self.config)
         import run_mi_v2_artifact_eval as R
 
         manifest_path = self._results_root() / dataset / paradigm / split_id / "manifest.json"
@@ -76,7 +67,8 @@ class MITaskAdapter(TaskAdapter):
 
         src = json.loads(manifest_path.read_text(encoding="utf-8"))
         meta = src["split_meta"]
-        cache = root / meta["cache_root"]
+        cache_rel = str(meta["cache_root"])
+        cache = self.config.resolve_subdir(cache_rel, Path(cache_rel).name)
         folder = cache / "folds" / src["split"] if src["paradigm"] == "zero_cal" else cache / src["split"]
         cm = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
 
@@ -98,7 +90,6 @@ class MITaskAdapter(TaskAdapter):
         allowed = set(protocols)
 
         for key, tr in src["training"].items():
-            # key format: "{protocol}/{denoiser_or_none}/{classifier}"
             parts = key.split("/")
             if len(parts) != 3:
                 continue
@@ -118,6 +109,7 @@ class MITaskAdapter(TaskAdapter):
         injector = R.NoiseInjectorV2(
             sfreq=256.0,
             seed=43,
+            noise_dir=self.config.resolve_noise_dir(),
             artifact_partition="test",
             channel_names=meta.get("channels"),
         )

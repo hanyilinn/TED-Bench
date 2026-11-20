@@ -10,7 +10,7 @@ from typing import Dict, Optional, Sequence
 import numpy as np
 from scipy.signal import resample_poly
 
-from mtb_eeg.config import MTBConfig
+from mtb_eeg.config import MTBConfig, ensure_runtime_on_path
 from mtb_eeg.denoiser.base import BaseDenoiser, overlap_add_1d
 
 NEURAL_ARCHITECTURES = (
@@ -81,19 +81,20 @@ class NeuralDenoiser(BaseDenoiser):
         self._cache: Dict[str, object] = {}
 
     def _ensure_models_on_path(self) -> None:
-        if self.config.legacy_root is not None:
-            models_dir = self.config.legacy_root / "denoisers" / "models"
-            if models_dir.is_dir() and str(models_dir) not in sys.path:
-                sys.path.insert(0, str(models_dir))
-            if str(self.config.legacy_root) not in sys.path:
-                sys.path.insert(0, str(self.config.legacy_root))
+        ensure_runtime_on_path(self.config)
 
     def _resolve_checkpoint(self, filename: str) -> Path:
         candidates = []
         if self.weights_dir is not None:
             candidates.append(self.weights_dir / filename)
         if self.config.weights_root is not None:
-            candidates.append(self.config.weights_root / "denoisers" / filename)
+            candidates.extend([
+                self.config.weights_root / "denoisers" / filename,
+                self.config.weights_root / "checkpoints" / filename,
+                self.config.weights_root / filename,
+            ])
+        if self.config.data_root is not None:
+            candidates.append(self.config.data_root / "denoisers" / filename)
         if self.config.legacy_root is not None:
             candidates.append(self.config.legacy_root / "denoisers" / "checkpoints" / filename)
         for c in candidates:

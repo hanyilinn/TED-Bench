@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable, Dict, List, Optional, Sequence
@@ -11,7 +10,7 @@ from typing import Callable, Dict, List, Optional, Sequence
 import numpy as np
 from sklearn.metrics import f1_score
 
-from mtb_eeg.config import MTBConfig
+from mtb_eeg.config import MTBConfig, ensure_runtime_on_path, runtime_root
 from mtb_eeg.tasks.base import SplitBundle, TaskAdapter
 
 
@@ -36,15 +35,8 @@ class SleepTaskAdapter(TaskAdapter):
         self.config = config or MTBConfig.from_env()
         self.decoder_filter = decoder  # Optional: "AttnSleep" or "DeepSleepNet"
 
-    def _legacy_root(self) -> Path:
-        if self.config.legacy_root is None:
-            raise FileNotFoundError(
-                "SleepTaskAdapter currently requires MTB_EEG_LEGACY_ROOT (or downloaded HF decoder bundle)."
-            )
-        return self.config.legacy_root
-
     def _results_root(self) -> Path:
-        return self._legacy_root() / "results_sleep_artifact_eval_v1"
+        return self.config.resolve_subdir("results_sleep_artifact_eval_v1", "sleep")
 
     def list_splits(
         self,
@@ -76,25 +68,26 @@ class SleepTaskAdapter(TaskAdapter):
         protocols: Sequence[str] = ("frozen_clean", "noise_augmented"),
         device: str = "cuda:0",
     ) -> SplitBundle:
-        root = self._legacy_root()
-        if str(root) not in sys.path:
-            sys.path.insert(0, str(root))
-
+        base_rt = ensure_runtime_on_path(self.config)
         import torch
         import run_sleep_artifact_eval as R
         from tasks.sleep import loader_npz as sleep_loader
         from utils.noise_injector_v2 import NoiseInjectorV2
 
-        helpers = _load_module("mtb_sleep_helpers", root / "run_sleep_attnsleep_residual_grid_v1.py")
+        helper_cand = base_rt / "run_sleep_attnsleep_residual_grid_v1.py"
+        if not helper_cand.is_file():
+            helper_cand = runtime_root() / "run_sleep_attnsleep_residual_grid_v1.py"
+        helpers = _load_module("mtb_sleep_helpers", helper_cand)
+
         split_dir = self._results_root() / dataset / paradigm / split_id
         manifest_path = split_dir / "manifest.json"
         if not manifest_path.is_file():
             raise FileNotFoundError(f"Sleep manifest not found: {manifest_path}")
-        src = json.loads(manifest_path.read_text(encoding="utf-8"))
 
+        cache_dir = self.config.resolve_subdir("prepared_cache_sleep_v1")
         ns = SimpleNamespace(
             dataset=dataset,
-            cache_dir=root / "prepared_cache_sleep_v1",
+            cache_dir=cache_dir,
             verify_cache_hashes=True,
         )
         x_raw, y_test, rec_ids = helpers.load_test_only(ns, R._resolve_split(dataset, paradigm, split_id))
@@ -135,6 +128,7 @@ class SleepTaskAdapter(TaskAdapter):
         injector = NoiseInjectorV2(
             sfreq=256.0,
             seed=43,
+            noise_dir=self.config.resolve_noise_dir(),
             artifact_partition="test",
             channel_names=[ch_name],
         )
@@ -152,7 +146,7 @@ class SleepTaskAdapter(TaskAdapter):
             x256 = clean256 + zero_db_cache[artifact] * (10.0 ** (-0.05 * float(snr_db)))
             return R._to100(x256[:, 0, :])[:, None, :]
 
-        unit_id = split_id.split("_to_")[0] if paradigm == "cross_night" and "_to_" in split_id else split_id
+        unit_id = split_id.rsplit("_", 1)[0] if paradigm == "cross_night" and ("_N1" in split_id or "_N2" in split_id) else split_id
         return SplitBundle(
             task="sleep",
             dataset=dataset,

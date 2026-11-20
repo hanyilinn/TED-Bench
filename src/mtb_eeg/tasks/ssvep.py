@@ -3,14 +3,13 @@ from __future__ import annotations
 
 import json
 import pickle
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from mtb_eeg.config import MTBConfig
+from mtb_eeg.config import MTBConfig, ensure_runtime_on_path
 from mtb_eeg.tasks.base import SplitBundle, TaskAdapter
 
 
@@ -29,16 +28,9 @@ class SSVEPTaskAdapter(TaskAdapter):
         self.config = config or MTBConfig.from_env()
         self.window_s = float(window_s)
 
-    def _legacy_root(self) -> Path:
-        if self.config.legacy_root is None:
-            raise FileNotFoundError(
-                "SSVEPTaskAdapter currently requires MTB_EEG_LEGACY_ROOT (or downloaded HF decoder bundle)."
-            )
-        return self.config.legacy_root
-
     def _win_root(self) -> Path:
         label = {0.5: "0p5", 1.0: "1p0", 1.5: "1p5"}[self.window_s]
-        return self._legacy_root() / f"results_ssvep_artifact_eval_win{label}"
+        return self.config.resolve_subdir(f"results_ssvep_artifact_eval_win{label}", f"ssvep_win{label}")
 
     def list_splits(
         self,
@@ -84,10 +76,7 @@ class SSVEPTaskAdapter(TaskAdapter):
         protocols: Sequence[str] = ("frozen_clean", "noise_augmented"),
         device: str = "cuda:0",
     ) -> SplitBundle:
-        root = self._legacy_root()
-        if str(root) not in sys.path:
-            sys.path.insert(0, str(root))
-
+        ensure_runtime_on_path(self.config)
         import run_ssvep_artifact_eval as R
         from classifiers.task_specific.ssvep_fbcca import FBCCAClassifier
 
@@ -98,10 +87,11 @@ class SSVEPTaskAdapter(TaskAdapter):
         src = json.loads(manifest_path.read_text(encoding="utf-8"))
         meta = src["split_meta"]
 
+        cache_dir = self.config.resolve_subdir("prepared_cache_ssvep_v1")
         ns = SimpleNamespace(
             task=dataset,
             subject=split_id,
-            cache_dir=root / "prepared_cache_ssvep_v1",
+            cache_dir=cache_dir,
             verify_cache_hashes=True,
         )
         data, _ = R._load_split(ns)
@@ -136,7 +126,8 @@ class SSVEPTaskAdapter(TaskAdapter):
                         )
 
         # 3. Inter-subject LOSO SSVEPformer P1 from win1p0_loso
-        loso_dir = root / "results_ssvep_artifact_eval_win1p0_loso" / dataset / paradigm / split_id
+        loso_base = self.config.resolve_subdir("results_ssvep_artifact_eval_win1p0_loso", "ssvep_loso", required=False)
+        loso_dir = loso_base / dataset / paradigm / split_id
         if "frozen_clean" in allowed and self.window_s == 1.0 and (loso_dir / "manifest.json").is_file():
             loso_src = json.loads((loso_dir / "manifest.json").read_text(encoding="utf-8"))
             for key, tr in loso_src.get("training", {}).items():
@@ -147,7 +138,8 @@ class SSVEPTaskAdapter(TaskAdapter):
                     )
 
         # 4. Route-B CNNFormer P2 (noise_augmented) and optional P3 (denoiser_aware)
-        prot_dir = root / "results_ssvep_artifact_eval_win1p0_protocols" / dataset / paradigm / split_id
+        prot_base = self.config.resolve_subdir("results_ssvep_artifact_eval_win1p0_protocols", "ssvep_protocols", required=False)
+        prot_dir = prot_base / dataset / paradigm / split_id
         if self.window_s == 1.0 and (prot_dir / "manifest.json").is_file():
             prot_src = json.loads((prot_dir / "manifest.json").read_text(encoding="utf-8"))
             for key, tr in prot_src.get("training", {}).items():
@@ -169,6 +161,7 @@ class SSVEPTaskAdapter(TaskAdapter):
         injector = R.NoiseInjectorV2(
             sfreq=256.0,
             seed=43,
+            noise_dir=self.config.resolve_noise_dir(),
             artifact_partition="test",
             channel_names=meta.get("channels"),
         )

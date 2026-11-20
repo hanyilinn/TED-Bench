@@ -2,13 +2,12 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from mtb_eeg.config import MTBConfig
+from mtb_eeg.config import MTBConfig, ensure_runtime_on_path
 from mtb_eeg.tasks.base import SplitBundle, TaskAdapter
 
 DEAP_SUBJECTS = (2, 3, 4, 6, 7, 8, 10, 11, 12, 15, 18, 19, 20, 22, 23, 24, 26, 27, 28, 31)
@@ -38,15 +37,13 @@ class EmotionDEAPTaskAdapter(TaskAdapter):
         self.endpoint = endpoint
         self.seeds = tuple(int(s) for s in seeds)
 
-    def _legacy_root(self) -> Path:
-        if self.config.legacy_root is None:
-            raise FileNotFoundError(
-                "EmotionDEAPTaskAdapter currently requires MTB_EEG_LEGACY_ROOT (or downloaded HF decoder bundle)."
-            )
-        return self.config.legacy_root
-
     def _deap_exp_root(self) -> Path:
-        return self._legacy_root() / "experiments" / "benchmark_deap_matched_20261104"
+        return self.config.resolve_subdir("experiments/benchmark_deap_matched_20261104", "deap")
+
+    def _full_root(self) -> Path:
+        exp_root = self._deap_exp_root()
+        cand = exp_root / "run_r1" / "full"
+        return cand if cand.is_dir() else exp_root
 
     def list_splits(
         self,
@@ -55,7 +52,7 @@ class EmotionDEAPTaskAdapter(TaskAdapter):
         limit: Optional[int] = None,
     ) -> List[Dict[str, str]]:
         del dataset, paradigm
-        full_root = self._deap_exp_root() / "run_r1" / "full"
+        full_root = self._full_root()
         if not full_root.is_dir():
             return []
         items = [
@@ -73,18 +70,17 @@ class EmotionDEAPTaskAdapter(TaskAdapter):
         protocols: Sequence[str] = ("frozen_clean", "noise_augmented"),
         device: str = "cuda:0",
     ) -> SplitBundle:
-        root = self._legacy_root()
-        bv1_root = root / "experiments" / "benchmark_snr_m7_p2_20261105" / "signal_review_code_r1"
-        for p in (str(bv1_root), str(root)):
-            if p not in sys.path:
-                sys.path.insert(0, p)
-
+        ensure_runtime_on_path(self.config)
         import torch
         from benchmark_v1.deap_extension import assert_splits, metric as deap_metric, runtime as deap_runtime
         from utils.noise_injector_v2 import NoiseInjectorV2
 
         exp_root = self._deap_exp_root()
-        dr = json.loads((exp_root / "asset_registry.json").read_text(encoding="utf-8"))
+        full_root = self._full_root()
+        reg_path = exp_root / "asset_registry.json"
+        if not reg_path.is_file():
+            raise FileNotFoundError(f"DEAP asset_registry.json not found under {exp_root}")
+        dr = json.loads(reg_path.read_text(encoding="utf-8"))
         gpu_idx = device.split(":")[-1] if device.startswith("cuda:") else "cpu"
         base, source, torch_dev = deap_runtime(dr, "0" if gpu_idx == "cpu" else gpu_idx)
         if device == "cpu":
@@ -114,7 +110,7 @@ class EmotionDEAPTaskAdapter(TaskAdapter):
                 if prot not in allowed:
                     continue
                 seed_dirs = [
-                    exp_root / "run_r1" / "full" / f"sub{subject:02d}" / family / f"seed{s}" / arm
+                    full_root / f"sub{subject:02d}" / family / f"seed{s}" / arm
                     for s in self.seeds
                 ]
                 seed_dirs = [d for d in seed_dirs if (d / "manifest.json").is_file()]
@@ -146,10 +142,12 @@ class EmotionDEAPTaskAdapter(TaskAdapter):
 
                 evaluators[(dec_name, prot)] = _eval
 
+        reg_noise = Path(dr["noise_root"])
+        noise_dir = reg_noise if reg_noise.is_dir() else self.config.resolve_noise_dir()
         injector = NoiseInjectorV2(
             sfreq=128.0,
             seed=base.stable_seed(20260926, "v2_test_injector", subject),
-            noise_dir=Path(dr["noise_root"]),
+            noise_dir=noise_dir,
             artifact_partition="test",
             split_seed=1,
             channel_names=list(base.CHANNELS),
@@ -159,7 +157,6 @@ class EmotionDEAPTaskAdapter(TaskAdapter):
 
         def _corrupt(artifact: str, snr_db: float) -> np.ndarray:
             snr_f = float(snr_db)
-            # Match exact historical multi-SNR draw order for -5/0/+5 dB, and single-SNR draw for extension bins.
             if snr_f in (-5.0, 0.0, 5.0):
                 if artifact not in hist_cache:
                     inj = injector.inject_dB(
@@ -195,7 +192,7 @@ class EmotionDEAPTaskAdapter(TaskAdapter):
             X_clean=clean,
             y_test=labels,
             channel_names=list(base.CHANNELS),
-            X_calibration=clean[:1],  # 60s single clean trial reference when calibration is requested
+            X_calibration=clean[:1],
             classes=[0, 1],
             endpoint=self.endpoint,
             interface="native",
