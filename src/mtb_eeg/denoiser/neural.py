@@ -174,6 +174,12 @@ class NeuralDenoiser(BaseDenoiser):
             self._ensure_models_on_path()
             from utils.denoising_windows import denoise_overlap_add
 
+            n_ch = max(1, int(work.shape[1]))
+            tbs = (
+                max(2, 128 // n_ch)
+                if self.model_name in ("GCTNet", "CT_DCENet", "DuoCL", "EEGDiR", "ComplexCNN", "NovelCNN")
+                else max(8, 512 // n_ch)
+            )
             out_work = denoise_overlap_add(
                 work,
                 model_name=self.model_name,
@@ -183,7 +189,7 @@ class NeuralDenoiser(BaseDenoiser):
                 device=self.device,
                 window_size=self.window_size,
                 hop_size=self.hop_size,
-                trial_batch_size=128,
+                trial_batch_size=tbs,
             )
             return _resample_last_axis(out_work, work_sfreq, sfreq, target_len=orig_len)
 

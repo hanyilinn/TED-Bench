@@ -259,6 +259,8 @@ class ICAICLabelDenoiser(BaseDenoiser):
         prob_threshold: float = 0.7,
         max_components: Optional[int] = None,
         random_state: int = 20261102,
+        max_iter: int = 200,
+        max_fit_seconds: float = 60.0,
         name: str = "ICA_ICLabel",
     ) -> None:
         self.name = name
@@ -266,6 +268,8 @@ class ICAICLabelDenoiser(BaseDenoiser):
         self.prob_threshold = float(prob_threshold)
         self.max_components = max_components
         self.random_state = int(random_state)
+        self.max_iter = int(max_iter)
+        self.max_fit_seconds = float(max_fit_seconds)
 
     def denoise(
         self,
@@ -295,21 +299,40 @@ class ICAICLabelDenoiser(BaseDenoiser):
         ch_names = [str(c).strip() for c in channel_names]
         info = mne.create_info(ch_names=ch_names, sfreq=float(sfreq), ch_types="eeg")
         montage = mne.channels.make_standard_montage("standard_1005")
-        continuous = arr.transpose(1, 0, 2).reshape(n_ch, n_trials * n_t)
-        raw = mne.io.RawArray(continuous * 1e-6, info, verbose="ERROR")
-        raw.set_montage(montage, match_case=False, on_missing="ignore", verbose="ERROR")
-        raw.set_eeg_reference("average", projection=False, verbose="ERROR")
-        raw_filt = raw.copy().filter(l_freq=1.0, h_freq=min(100.0, 0.48 * float(sfreq)), verbose="ERROR")
+        def _make_raw(trials: np.ndarray):
+            cont = trials.transpose(1, 0, 2).reshape(n_ch, -1)
+            r = mne.io.RawArray(cont * 1e-6, info, verbose="ERROR")
+            r.set_montage(montage, match_case=False, on_missing="ignore", verbose="ERROR")
+            r.set_eeg_reference("average", projection=False, verbose="ERROR")
+            return r
+
+        raw = _make_raw(arr)
+        h_freq = min(100.0, 0.48 * float(sfreq))
+
+        # Bound ICA cost: fit on an evenly strided trial subset (~max_fit_seconds),
+        # then apply the learned unmixing to the full recording.
+        max_trials = max(1, int(self.max_fit_seconds * float(sfreq) // n_t))
+        if n_trials > max_trials:
+            idx = np.unique(np.linspace(0, n_trials - 1, max_trials).round().astype(int))
+            raw_fit = _make_raw(arr[idx])
+        else:
+            raw_fit = raw
+        raw_filt = raw_fit.copy().filter(l_freq=1.0, h_freq=h_freq, verbose="ERROR")
 
         n_comp = min(n_ch - 1, self.max_components) if self.max_components else (n_ch - 1)
         ica = mne.preprocessing.ICA(
             n_components=n_comp,
             method="infomax",
             fit_params={"extended": True},
+            max_iter=self.max_iter,
             random_state=self.random_state,
             verbose="ERROR",
         )
-        ica.fit(raw_filt, verbose="ERROR")
+        import warnings
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # non-convergence on degenerate data must not abort
+            ica.fit(raw_filt, verbose="ERROR")
         ic_labels = label_components(raw_filt, ica, method="iclabel")
         exclude = [
             idx
