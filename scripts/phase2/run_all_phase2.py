@@ -26,10 +26,10 @@ def main() -> None:
 
     stages = [
         ("sleep_extended", "run_sleep_extended.py", 4),
-        ("mi_extended", "run_mi_extended.py", 3),
-        ("ssvep_full", "run_ssvep_full.py", 3),
-        ("stress_tests", "run_stress_tests.py", 3),
-        ("deap_5model", "run_deap_5model.py", 3),
+        ("mi_extended", "run_mi_extended.py", 4),
+        ("ssvep_full", "run_ssvep_full.py", 4),
+        ("stress_tests", "run_stress_tests.py", 4),
+        ("deap_5model", "run_deap_5model.py", 4),
     ]
 
     status = {

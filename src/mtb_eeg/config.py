@@ -25,21 +25,24 @@ def runtime_root() -> Path:
 
 
 def ensure_runtime_on_path(config: Optional["MTBConfig"] = None) -> Path:
-    """Make bundled runtime (and optional legacy/weights roots) importable without duplication."""
+    """Make legacy root (when configured) or bundled `_runtime` cleanly importable."""
     rt = runtime_root()
     candidates = []
     if config is not None and config.legacy_root is not None:
         candidates.append(config.legacy_root)
         candidates.append(config.legacy_root / "experiments" / "benchmark_snr_m7_p2_20261105" / "signal_review_code_r1")
-    if config is not None and config.weights_root is not None:
-        candidates.append(config.weights_root)
-        candidates.append(config.weights_root / "models")
-    if rt.is_dir():
-        candidates.append(rt)
-        candidates.append(rt / "denoisers" / "models")
+    else:
+        if config is not None and config.weights_root is not None:
+            candidates.append(config.weights_root)
+            candidates.append(config.weights_root / "models")
+        if rt.is_dir():
+            candidates.append(rt)
+            candidates.append(rt / "denoisers" / "models")
     for p in reversed(candidates):
-        sp = str(p)
-        if p.is_dir() and sp not in sys.path:
+        if p.is_dir():
+            sp = str(p)
+            if sp in sys.path:
+                sys.path.remove(sp)
             sys.path.insert(0, sp)
     return config.legacy_root if (config is not None and config.legacy_root is not None) else rt
 
