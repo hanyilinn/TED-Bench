@@ -247,15 +247,13 @@ def main() -> None:
             keys = [k for k in keys if k == "clean" or method_filter(k)]
         return keys
 
-    # ---- Stage C: train DA arms, evaluate FC / NA / DA arms ---------------------------------------
-    def train_arm(family: str, seed_id: int, arm: str, out_dir: Path) -> None:
+    # ---- Stage C: batched single-pass FC / NA evaluation & DA train+eval -------------------------
+    def train_arm(family: str, seed_id: int, arm: str, out_dir: Path, tx: np.ndarray, vx: np.ndarray) -> None:
         ep, short = family.split("_")
         decoder = {"TS": "TSception", "DC": "DeepConvNet"}[short]
         folds = cm["splits"][family]
         assert_splits(folds)
         lab = labels[ep]
-        tx = np.asarray(load_npy(f"train/{arm}", mmap=False))
-        vx = np.asarray(load_npy(f"validation/{arm}", mmap=False))
         out_dir.mkdir(parents=True, exist_ok=True)
         for fold, ids in enumerate(folds):
             cp = out_dir / f"fold{fold}.pt"
@@ -307,26 +305,53 @@ def main() -> None:
             torch.cuda.empty_cache()
             print(f"[DEAP sub{sub:02d}] trained {family} s{seed_id} {arm} fold{fold} best_ep={best_epoch}", flush=True)
 
-    def eval_arm(family: str, ckpt_dir: Path, keys: List[str]) -> Dict[str, dict]:
-        ep, short = family.split("_")
-        decoder = {"TS": "TSception", "DC": "DeepConvNet"}[short]
-        folds = cm["splits"][family]
-        lab = labels[ep]
-        logits = {k: np.empty((40, 15, 2), np.float32) for k in keys}
-        for fold, ids in enumerate(folds):
-            saved = torch.load(ckpt_dir / f"fold{fold}.pt", map_location="cpu", weights_only=False)
-            model = base.make_model(source, decoder).to(device)
-            model.load_state_dict(saved["state_dict"])
-            model.eval()
-            t = ids["test_idx"]
-            for k in keys:
-                data = load_npy(k)
-                logits[k][t] = base.logits_for_trials(model, segments(data[t]), device)
-            del model, saved
-            torch.cuda.empty_cache()
-        return {k: metric(v, lab) for k, v in logits.items()}
+    def eval_arms_single_pass(specs: List[tuple], keys: List[str]) -> Dict[str, Dict[str, dict]]:
+        """Evaluate all (tag, family, seed_id, arm, ckpt_dir) in a single sequential pass over cached .npy files."""
+        if not specs:
+            return {}
+        loaded: List[tuple] = []
+        logits_by_tag: Dict[str, Dict[str, np.ndarray]] = {}
+        for tag, family, seed_id, arm, ck_dir in specs:
+            ep, short = family.split("_")
+            decoder = {"TS": "TSception", "DC": "DeepConvNet"}[short]
+            folds = cm["splits"][family]
+            fold_entries = []
+            for fold, ids in enumerate(folds):
+                saved = torch.load(ck_dir / f"fold{fold}.pt", map_location="cpu", weights_only=False)
+                model = base.make_model(source, decoder).to(device)
+                model.load_state_dict(saved["state_dict"])
+                model.eval()
+                fold_entries.append((ids["test_idx"], model))
+            loaded.append((tag, ep, family, seed_id, arm, ck_dir, fold_entries))
+            logits_by_tag[tag] = {k: np.empty((40, 15, 2), np.float32) for k in keys}
 
-    new_set = set(NEW_NEURAL)
+        for k in keys:
+            data = np.asarray(load_npy(k, mmap=False))
+            seg = segments(data)
+            del data
+            for tag, _ep, _family, _seed_id, _arm, _ck_dir, fold_entries in loaded:
+                buf = logits_by_tag[tag][k]
+                for t_idx, model in fold_entries:
+                    buf[t_idx] = base.logits_for_trials(model, seg[t_idx], device)
+            del seg
+
+        out_metrics: Dict[str, Dict[str, dict]] = {}
+        for tag, ep, _family, seed_id, arm, ck_dir, fold_entries in loaded:
+            lab = labels[ep]
+            metrics = {k: metric(v, lab) for k, v in logits_by_tag[tag].items()}
+            if arm in ("FC", "NA") and seed_id == 1104:
+                old = read(ck_dir / "manifest.json")["metrics"]
+                for k in ["clean"] + [f"test/Identity/{snr_key(n, s)}" for n in ARTIFACTS for s in (-5.0, 0.0, 5.0) if s in snrs]:
+                    if k in old and abs(old[k]["macro_f1"] - metrics[k]["macro_f1"]) > 1e-6:
+                        raise ValueError(f"DEAP historical metric parity failed {tag} {k}")
+                state["parity"][f"metrics_{tag}"] = True
+            out_metrics[tag] = metrics
+            logits_by_tag.pop(tag, None)
+            for _t_idx, model in fold_entries:
+                del model
+        loaded.clear()
+        torch.cuda.empty_cache()
+        return out_metrics
 
     def da_filter(den: str):
         def f(k: str) -> bool:
@@ -337,30 +362,51 @@ def main() -> None:
             return False
         return f
 
+    # Phase C1: single-pass batched FC / NA evaluation across all pending (family, seed)
     full_keys = all_keys()
+    fc_na_specs = []
     for family in args.families:
         for seed_id in args.seeds:
-            for arm in ("FC", "NA", "DA_ResCNN", "DA_CT_DCENet"):
+            for arm in ("FC", "NA"):
                 tag = f"{family}/seed{seed_id}/{arm}"
-                if tag in state["arms"]:
-                    continue
-                if arm in ("FC", "NA"):
+                if tag not in state["arms"]:
                     ck_dir = exp / "run_r1" / "full" / f"sub{sub:02d}" / family / f"seed{seed_id}" / arm
-                    keys = full_keys
-                else:
-                    ck_dir = ckpt_root / family / f"seed{seed_id}" / arm
-                    train_arm(family, seed_id, arm, ck_dir)
-                    keys = all_keys(da_filter(arm[3:]))
-                metrics = eval_arm(family, ck_dir, keys)
-                if arm in ("FC", "NA") and seed_id == 1104:
-                    old = read(ck_dir / "manifest.json")["metrics"]
-                    for k in ["clean"] + [f"test/Identity/{snr_key(n, s)}" for n in ARTIFACTS for s in (-5.0, 0.0, 5.0) if s in snrs]:
-                        if k in old and abs(old[k]["macro_f1"] - metrics[k]["macro_f1"]) > 1e-6:
-                            raise ValueError(f"DEAP historical metric parity failed {tag} {k}")
-                    state["parity"][f"metrics_{tag}"] = True
-                state["arms"][tag] = metrics
-                atomic_write_json(args.output, state)
-                print(f"[DEAP sub{sub:02d}] evaluated {tag} ({len(keys)} keys)", flush=True)
+                    fc_na_specs.append((tag, family, seed_id, arm, ck_dir))
+    if fc_na_specs:
+        t_c1 = time.time()
+        batched_metrics = eval_arms_single_pass(fc_na_specs, full_keys)
+        state["arms"].update(batched_metrics)
+        atomic_write_json(args.output, state)
+        print(
+            f"[DEAP sub{sub:02d}] evaluated batched FC/NA ({len(fc_na_specs)} arms x {len(full_keys)} keys in {time.time() - t_c1:.1f}s)",
+            flush=True,
+        )
+
+    # Phase C2: per-denoiser batched DA training + single-pass evaluation
+    for arm in ("DA_ResCNN", "DA_CT_DCENet"):
+        pending_da = [
+            (f"{family}/seed{seed_id}/{arm}", family, seed_id, arm, ckpt_root / family / f"seed{seed_id}" / arm)
+            for family in args.families
+            for seed_id in args.seeds
+            if f"{family}/seed{seed_id}/{arm}" not in state["arms"]
+        ]
+        if not pending_da:
+            continue
+        t_c2 = time.time()
+        tx = np.asarray(load_npy(f"train/{arm}", mmap=False))
+        vx = np.asarray(load_npy(f"validation/{arm}", mmap=False))
+        for _tag, family, seed_id, _arm, ck_dir in pending_da:
+            train_arm(family, seed_id, arm, ck_dir, tx=tx, vx=vx)
+        del tx, vx
+
+        da_keys = all_keys(da_filter(arm[3:]))
+        da_metrics = eval_arms_single_pass(pending_da, da_keys)
+        state["arms"].update(da_metrics)
+        atomic_write_json(args.output, state)
+        print(
+            f"[DEAP sub{sub:02d}] evaluated batched {arm} ({len(pending_da)} arms x {len(da_keys)} keys in {time.time() - t_c2:.1f}s)",
+            flush=True,
+        )
 
     state["status"] = "complete"
     state["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")

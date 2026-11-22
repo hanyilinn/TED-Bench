@@ -881,10 +881,12 @@ def main() -> None:
     n_p2_mi = load_mi_phase2_shards(args.phase2_dir / "mi_extended", args.allow_partial, cell_store, sig_extra) if (args.phase2_dir / "mi_extended" / "shards").is_dir() else 0
     n_p2_ss = load_ssvep_phase2_shards(args.phase2_dir / "ssvep_full", args.allow_partial, cell_store, sig_extra) if (args.phase2_dir / "ssvep_full" / "shards").is_dir() else 0
     n_p2_dp = load_deap_phase2_shards(args.phase2_dir / "deap_5model", args.allow_partial, cell_store, sig_extra) if (args.phase2_dir / "deap_5model" / "shards").is_dir() else 0
+    n_wb_mi = load_mi_phase2_shards(args.phase2_dir / "wavelet_plus5" / "mi", args.allow_partial, cell_store, sig_extra) if (args.phase2_dir / "wavelet_plus5" / "mi" / "shards").is_dir() else 0
+    n_wb_sl = load_sleep_phase2_shards(args.phase2_dir / "wavelet_plus5" / "sleep", args.allow_partial, cell_store, sig_extra) if (args.phase2_dir / "wavelet_plus5" / "sleep" / "shards").is_dir() else 0
 
     print(
         f"[AGG] cells loaded: R3={n_r3}, legacy+5(MI={n_mi5}, Sleep={n_sl5}, DEAP={n_dp5}), "
-        f"Phase2(Sleep={n_p2_sl}, MI={n_p2_mi}, SSVEP={n_p2_ss}, DEAP={n_p2_dp}), total={len(cell_store)}",
+        f"Phase2(Sleep={n_p2_sl}, MI={n_p2_mi}, SSVEP={n_p2_ss}, DEAP={n_p2_dp}, WB+5={n_wb_mi + n_wb_sl}), total={len(cell_store)}",
         flush=True,
     )
 

@@ -1,31 +1,110 @@
 # MTB-EEG: Multi-Task Downstream Evaluation Benchmark for EEG Denoising Models
 
-**MTB-EEG** is a unified, leakage-safe benchmark for evaluating EEG denoising models not only on waveform reconstruction, but on **real downstream BCI and clinical decoding performance** across four distinct physiological regimes:
+**MTB-EEG** is a unified, leakage-safe benchmark for evaluating EEG denoising models not only on waveform reconstruction, but on **real downstream BCI and clinical decoding performance** across four distinct physiological regimes (**1,168,508** paired evaluation cells across 7 public datasets, 9 decoders, 4 held-out artifact families, 11 SNRs, 3 deployment protocols, and up to 16 denoising baselines).
 
 | Task | Datasets | Paradigms | Decoders | Primary Metric | Spectral Regime |
 |---|---|---|---|---|---|
-| **Motor Imagery (MI)** | BCIC-IV-2a, OpenBMI MI | Cross-session, Zero-cal | EEGNet, IFNet | Balanced Accuracy | Mu / Beta ERD/ERS (8–30 Hz) |
-| **Sleep Staging** | Sleep-EDF-78, MASS-SS3 | Subject-wise, Cross-night | AttnSleep, DeepSleepNet | Macro-F1 (5-stage) | Slow-wave Delta / N3 (0.5–4 Hz) |
-| **Emotion Recognition** | DEAP | 5-fold Trial CV (V / A) | TSception, DeepConvNet | Macro-F1 (Valence/Arousal) | Broadband Spatiotemporal (4–45 Hz) |
-| **SSVEP** | Tsinghua Benchmark-40, BETA-40 | Cross-block, LOSO (1.0 s) | FBCCA, CNN-Former, SSVEPformer | Balanced Accuracy (40-class) | Narrowband Steady-State Harmonics |
+| **Motor Imagery (MI)** | BCIC-IV-2a, OpenBMI MI | Cross-session, Zero-cal | `EEGNetRef`, `IFNet` | Balanced Accuracy | Mu / Beta ERD/ERS (8–30 Hz) |
+| **Sleep Staging** | Sleep-EDF-78, MASS-SS3 | Subject-wise, Cross-night | `AttnSleep`, `DeepSleepNet` | Macro-F1 (5-stage) | Slow-wave Delta / Spindles (0.5–4 Hz) |
+| **Emotion Recognition** | DEAP | 5-fold Trial CV (Valence / Arousal) | `TSception`, `DeepConvNet` | Macro-F1 (2-class) | Broadband Spatiotemporal (4–45 Hz) |
+| **SSVEP** | Tsinghua Benchmark-40, BETA-40 | Cross-block (1.0 s) | `FBCCA`, `CNNFormer`, `SSVEPformer` | Balanced Accuracy (40-class) | Narrowband Steady-State Harmonics |
+
+---
 
 ## Why MTB-EEG?
 
-Conventional EEG denoising papers evaluate models solely by signal reconstruction metrics (`RRMSE`, `CC`, `ΔSNR`) on synthetic mixtures. **MTB-EEG** evaluates the full four-layer picture:
+Conventional EEG denoising benchmarks evaluate models solely on signal reconstruction (`RRMSE`, `CC`, `ΔSNR`) on synthetic mixtures. **MTB-EEG** measures the full four-layer picture with unit-level pairing (no pseudoreplication), 5,000× cluster bootstrap 95% CIs, and Holm-Bonferroni corrected Wilcoxon tests:
 
-1. **Layer 1 — Same-Domain Signal Quality**: `RRMSE`, `CC`, measured `SNR_in`/`SNR_out`, `ΔSNR`, and per-band log-PSD distortion (`delta`, `theta`, `alpha`, `beta`, `low_gamma`) strictly aligned to each decoder's input sampling domain.
-2. **Layer 2 — Downstream Task Performance**: Subject/fold-level decoding scores across **three deployment protocols**:
+1. **Layer 1 — Same-Domain Signal Quality**: `RRMSE`, `CC`, measured `SNR_in`/`SNR_out`, `ΔSNR`, and per-band log-PSD distortion (`delta`, `theta`, `alpha`, `beta`, `low_gamma`) aligned to each decoder's input sampling domain.
+2. **Layer 2 — Downstream Task Performance** across **three deployment protocols**:
    - **P1 (`frozen_clean`)**: Clean-trained fixed decoder (plug-and-play test-time denoising).
    - **P2 (`noise_augmented`)**: Noise-augmented fixed decoder (testing whether denoising adds value over robust training).
    - **P3 (`denoiser_aware`)**: Decoder co-trained with the denoiser in the loop.
-3. **Layer 3 — Utility & Safety Estimands**: `corruption_loss`, `plugin_gain`, `system_gain_vs_frozen`, **`clean_preservation_gain`** (damage inflicted on clean EEG), `remaining_gap`, `recovery_fraction`, and `negative_gain_unit_fraction`, paired with 5,000× cluster bootstrap 95% CIs and Holm-Bonferroni corrected Wilcoxon tests.
-4. **Layer 4 — Deployment Efficiency**: Parameter count, latency (ms/trial), real-time factor, peak GPU memory, and causality.
+3. **Layer 3 — Utility & Safety Estimands**: `corruption_loss`, `plugin_gain`, `system_gain_vs_frozen`, **`clean_preservation_gain`** (damage inflicted on artifact-free EEG), `remaining_gap`, `recovery_fraction`, and `negative_gain_unit_fraction`.
+4. **Layer 4 — Deployment Efficiency & Realism Stress Tests**: Parameter count, inference latency (ms/trial), real-time factor, peak GPU memory, causality, plus **composite multi-artifact (`EOG+EMG`)** and **oracle-mismatch** stress tests.
+
+---
+
+## Verified v1.0 Benchmark Highlights
+
+Full unit-paired CSV tables, Markdown leaderboards, IEEE booktabs LaTeX tables, and publication-ready vector figures live under [`leaderboard/`](leaderboard/):
+- Official Markdown Leaderboard: [`leaderboard/leaderboard_v1.md`](leaderboard/leaderboard_v1.md)
+- IEEE LaTeX Tables: [`leaderboard/latex_tables_v1.tex`](leaderboard/latex_tables_v1.tex)
+- Raw Aggregated CSVs: [`standard_results_v1.csv`](leaderboard/standard_results_v1.csv), [`core3snr_results_v1.csv`](leaderboard/core3snr_results_v1.csv), [`per_snr_results_v1.csv`](leaderboard/per_snr_results_v1.csv), [`stress_test_results_v1.csv`](leaderboard/stress_test_results_v1.csv), [`signal_results_v1.csv`](leaderboard/signal_results_v1.csv), [`efficiency_benchmark.csv`](leaderboard/efficiency_benchmark.csv)
+- Publication Vector Figures (`PDF` + `PNG`): [`leaderboard/paper_assets/`](leaderboard/paper_assets/) (`fig2_signal_vs_downstream`, `fig3_snr_dose_response`, `fig4_clean_preservation_and_stress`, `fig5_efficiency_pareto`)
+- Paper Framing & Statistical Guidelines: [`docs/PAPER_FRAMING_GUIDE.md`](docs/PAPER_FRAMING_GUIDE.md)
+
+### 1. Cross-Task Plug-and-Play (P1, `-7..+2 dB` 10-SNR Mean Across Strata)
+
+| Task (Metric) | Clean | Noisy (`Identity`) | Best Neural (P1) | Best Classical/Spatial (P1) | Key Takeaway |
+|---|---:|---:|---|---|---|
+| **Emotion (DEAP, Macro-F1)** | 57.80% | 46.62% | **`ResCNN`: 53.98% (`+7.35 pp`, clean `−0.21 pp`)** | `BandpassNotch`: 51.38% (`+4.76 pp`) | Broadband neural denoisers excel; `ASR` (`−0.30 pp`) & `WaveletBayes` (`−1.44 pp`) underperform |
+| **Motor Imagery (Balanced Acc)** | 61.16% | 46.75% | **`EEGDnet`: 52.12% (`+5.36 pp`, clean `−2.86 pp`)** | `ASR`: 50.68% (`+3.93 pp`, clean `−0.18 pp`) | Neural denoisers lead P1; spatial `ASR` achieves strong utility with near-zero clean distortion |
+| **Sleep — Generic (Macro-F1)** | 67.59% | 40.70% | `EEGDnet`: 32.31% (`−8.40 pp`, clean `−31.05 pp`) | **`BandpassNotch`: 42.38% (`+1.68 pp`)** | Generic neural denoising destroys slow-wave/spindle morphology (`−8.40` to `−21.17 pp`) |
+| **Sleep — Residual Blend** | 67.59% | 40.70% | **`ResCNN`: 47.54% (`+4.27 pp`, α=0.2) / 42.87% (`+4.75 pp`, α=0.5)** | `BandpassNotch` (generic): 42.38% | Lightweight residual interface rescues every neural model & slashes clean distortion (`−32.78 pp -> −0.53 pp`) |
+| **SSVEP (40-class Balanced Acc)** | 62.19% | 57.04% | `EEGDnet`: 49.79% (`−7.26 pp`, clean `−9.84 pp`) | **`BandpassNotch`: 57.09% (`+0.05 pp`, clean `−0.04 pp`)** | Neural denoisers attenuate narrowband steady-state harmonics (`−7.26` to `−20.36 pp`) |
+
+*Protocol comparison (`-7..+2 dB`)*:
+- **MI**: `P1` best `EEGDnet` (`52.12%`) -> `P2` best **`ASR` (`53.83%`, `Identity = 52.41%`)** -> `P3` best **`EEGDnet` (`54.49%`, `+7.74 pp` vs P1 noisy)**.
+- **Sleep**: `P1` generic best `BandpassNotch` (`42.38%`) -> `P2` **`Identity` (`55.12%`, `+14.41 pp`)** -> `P3` best **`EEGDnet` (`55.52%`, `+14.82 pp`)**.
+- **Emotion (DEAP)**: `P1` best **`ResCNN` (`53.98%`, `+7.35 pp`)** outperforms `P2` (`52.47%`) and `P3` (`52.34%`).
+
+### 2. 16-Model Core-SNR (`-5, 0, +5 dB`) & Efficiency Pareto Frontier (MI, P1)
+
+| Rank | Model | Family | MI Latency (ms/trial) | MI P1 System Score | MI P1 Plugin Gain |
+|---:|---|---|---:|---:|---:|
+| 1 | **`EEGDnet`** | Neural | 1.57 | **53.37%** | **+4.80 pp** |
+| 2 | **`ResCNN`** | Neural | 2.27 | 53.07% | +4.51 pp |
+| 3 | **`SimpleCNN`** | Neural | **1.07** | 52.94% | +4.37 pp |
+| 4 | **`EEGIFNet`** | Neural | 1.19 | 52.72% | +4.15 pp |
+| 5 | `ComplexCNN` | Neural | 2.42 | 52.70% | +4.13 pp |
+| 6 | `CT_DCENet` | Neural | 6.17 | 52.00% | +3.43 pp |
+| 7 | **`ASR`** *(blind)* | Classical/Spatial | 1.91 | 51.89% | +3.32 pp |
+| 8 | `EEGDiR` | Neural | 3.07 | 50.91% | +2.34 pp |
+| 9 | `BandpassNotch` *(blind)* | Classical | 1.42 | 50.85% | +2.28 pp |
+| 10 | `GCTNet` | Neural | 7.32 | 50.76% | +2.19 pp |
+| 11 | `DuoCL` | Neural | 1.62 | 49.70% | +1.13 pp |
+| 12 | `Identity` | Reference | 0.04 | 48.57% | +0.00 pp |
+| 13 | `WaveletBayes` *(blind)* | Classical | 1.09 | 48.53% | −0.04 pp |
+| 14 | `ICA_ICLabel` *(blind)* | Classical/Spatial | 21,217.25 | 48.53% | −0.04 pp |
+| 15 | `FCNN` | Neural | 0.48 | 47.57% | −1.00 pp |
+| 16 | `NovelCNN` | Neural | 2.79 | 42.64% | −5.93 pp |
+
+### 3. Realism Stress Tests: Composite Multi-Artifact (`EOG+EMG`) & Oracle Mismatch (P1 Mean Gain Across All 4 Tasks)
+
+| Method | Composite `EOG+EMG` | Mismatch (`trueEMG` / `ckptEOG`) | Mismatch (`trueEOG` / `ckptEMG`) |
+|---|---:|---:|---:|
+| **`ASR`** *(blind spatial)* | **+2.47 pp** | +2.58 pp | **+4.16 pp** |
+| **`BandpassNotch`** *(blind spectral)* | +1.59 pp | **+2.68 pp** | +1.81 pp |
+| `Identity` | +0.00 pp | +0.00 pp | +0.00 pp |
+| `WaveletBayes` *(blind)* | −3.57 pp | −2.34 pp | −5.33 pp |
+| `EEGDnet` (`ckpt_EOG` / `ckpt_EMG`) | −4.04 / −7.82 pp | −7.79 / −9.06 pp | −3.44 / −11.09 pp |
+| `EEGDnet` (`EOG_then_EMG` chain) | −9.61 pp | — | — |
+| `ResCNN` (`ckpt_EOG` / `ckpt_EMG` / chain) | −11.09 / −9.05 / −16.75 pp | −14.96 / −9.85 pp | −8.07 / −12.51 pp |
+| `CT_DCENet` (`ckpt_EOG` / `ckpt_EMG` / chain) | −11.05 / −17.73 / −21.82 pp | −14.07 / −18.76 pp | −11.33 / −22.83 pp |
+
+> **Core Finding**: Blind classical/spatial baselines (`ASR`, `BandpassNotch`) remain **strictly positive across all realistic multi-artifact and mismatch regimes**, whereas every oracle-trained neural denoiser turns **negative** under composite or mismatched artifacts — and sequential `EOG_then_EMG` chaining compounds distortion further.
+
+---
 
 ## Quickstart (Zero Data Download, Runs on CPU in Seconds)
 
 ```bash
 pip install -e .
 mtb-eeg quickstart --output runs/quickstart
+```
+
+## Standalone Weights & HuggingFace Hub Bundles
+
+**MTB-EEG** bundles its self-contained neural runtime under `src/mtb_eeg/_runtime/` (no dependency on legacy experiment directories). Point `MTB_EEG_WEIGHTS_ROOT` to a downloaded HuggingFace Hub bundle (or export sharded <50 GiB release bundles via `scripts/hub/export_hub_bundle.py`):
+
+```bash
+# Export SHA-256 verified Hub release bundles (baselines 3.2 GiB, decoders_core 3.4 GiB)
+python scripts/hub/export_hub_bundle.py --out-dir hub_release_v1 --only baselines decoders_core
+
+# Run standalone neural + classical inference using only the Hub weights directory
+export MTB_EEG_WEIGHTS_ROOT=/path/to/hub_release_v1/baselines
+python -m unittest tests.test_standalone -v
 ```
 
 ## Evaluate Your Own EEG Denoising Model
@@ -37,7 +116,7 @@ from mtb_eeg import BaseDenoiser, IdentityDenoiser, WaveletBayesDenoiser, evalua
 
 class MyDenoiser(BaseDenoiser):
     name = "MyModel"
-    mode = "blind"            # or "oracle_artifact"
+    mode = "blind"              # or "oracle_artifact"
     spatial = "single_channel"  # or "multi_channel"
 
     def denoise(self, x, sfreq, artifact_type=None, channel_names=None, task=None):
