@@ -12,6 +12,12 @@ from mtb_eeg.denoiser.classical import (
     IdentityDenoiser,
     WaveletBayesDenoiser,
 )
+from mtb_eeg.denoiser.denoflow import (
+    DenoFlowDenoiser,
+    MultiChannelFieldNet,
+    RectifiedFlowDenoiser,
+    frequency_balanced_complex_spectral_loss,
+)
 from mtb_eeg.denoiser.neural import NEURAL_ARCHITECTURES, NeuralDenoiser
 from mtb_eeg.evaluation.runner import evaluate
 
@@ -29,5 +35,9 @@ __all__ = [
     "ICAICLabelDenoiser",
     "NeuralDenoiser",
     "NEURAL_ARCHITECTURES",
+    "MultiChannelFieldNet",
+    "RectifiedFlowDenoiser",
+    "DenoFlowDenoiser",
+    "frequency_balanced_complex_spectral_loss",
     "evaluate",
 ]

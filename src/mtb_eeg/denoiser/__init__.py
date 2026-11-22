@@ -16,6 +16,17 @@ from mtb_eeg.denoiser.classical import (
     IdentityDenoiser,
     WaveletBayesDenoiser,
 )
+from mtb_eeg.denoiser.denoflow import (
+    DenoFlowDenoiser,
+    MI_COMPLEX_BANDS_HZ,
+    MultiChannelFieldNet,
+    RectifiedFlowDenoiser,
+    SLEEP_COMPLEX_BANDS_HZ,
+    SSVEP_COMPLEX_BANDS_HZ,
+    apply_zero_phase_bandpass,
+    frequency_balanced_complex_spectral_loss,
+    overlap_add_multichannel,
+)
 from mtb_eeg.denoiser.neural import NEURAL_ARCHITECTURES, NeuralDenoiser
 
 __all__ = [
@@ -23,6 +34,7 @@ __all__ = [
     "FunctionDenoiser",
     "ResidualBlendDenoiser",
     "overlap_add_1d",
+    "overlap_add_multichannel",
     "standardize_per_channel",
     "restore_amplitude",
     "IdentityDenoiser",
@@ -32,4 +44,12 @@ __all__ = [
     "ICAICLabelDenoiser",
     "NeuralDenoiser",
     "NEURAL_ARCHITECTURES",
+    "MultiChannelFieldNet",
+    "RectifiedFlowDenoiser",
+    "DenoFlowDenoiser",
+    "frequency_balanced_complex_spectral_loss",
+    "apply_zero_phase_bandpass",
+    "SSVEP_COMPLEX_BANDS_HZ",
+    "MI_COMPLEX_BANDS_HZ",
+    "SLEEP_COMPLEX_BANDS_HZ",
 ]

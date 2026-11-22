@@ -85,6 +85,20 @@ Full unit-paired CSV tables, Markdown leaderboards, IEEE booktabs LaTeX tables, 
 
 > **Core Finding**: Blind classical/spatial baselines (`ASR`, `BandpassNotch`) remain **strictly positive across all realistic multi-artifact and mismatch regimes**, whereas every oracle-trained neural denoiser turns **negative** under composite or mismatched artifacts — and sequential `EOG_then_EMG` chaining compounds distortion further.
 
+### 4. Phase-3 Mechanistic Audit & First-Principles Blind `DenoFlow` Cure
+
+Auditing MTB-EEG v1.0 against *DenoFlow* (He, Wang & Wu, *Knowledge-Based Systems* 2027, `wzwvv/DenoFlow`) uncovered both the physical cause of zero-shot SSVEP harmonic erasure (1D single-channel `1/f` MSE attenuates `2f0/3f0/4f0` down to `41%/13%`) and broadband out-of-band SNR dilution (under true in-band `[8–80 Hz]` calibration, spatial `ASR` already achieves `+10.11 / +8.97 pp` on `ssvep_bench`). Implementing a general-purpose **multi-channel blind Rectified-Flow denoiser with GroupNorm, trial-global RMS scaling, identity-initialized velocity head, and label-free frequency-balanced complex-spectral loss** ([`src/mtb_eeg/denoiser/denoflow.py`](src/mtb_eeg/denoiser/denoflow.py)) resolves these failure modes across **SSVEP, MI, and Sleep** under strict zero-subject-leakage evaluation (full tables in [`leaderboard/phase3_summary_v1.md`](leaderboard/phase3_summary_v1.md), [`ssvep_denoflow_ablation_v1.csv`](leaderboard/ssvep_denoflow_ablation_v1.csv), [`denoflow_cross_task_v1.csv`](leaderboard/denoflow_cross_task_v1.csv), and [`fig6_ssvep_mechanism_and_denoflow.pdf`](leaderboard/paper_assets/fig6_ssvep_mechanism_and_denoflow.pdf)):
+
+| Cross-Subject / Cross-Dataset Benchmark (Strict Zero Target-Subject Leakage, P1) | v1.0 Best Generic Neural (`EEGDnet`, Oracle) | Blind `DenoFlow-ComplexSpec` (0 Labels, No α-Hack) | `DenoFlow` Clean Δ | `DenoFlow` Composite `EOG+EMG` |
+|---|---:|---:|---:|---:|
+| **SSVEP-Bench (`beta → bench`, 35 subj, In-Band `[8–80 Hz]`)** — `CNNFormer` / `SSVEPformer` | −1.96 / −3.67 pp | **`+17.84` / `+13.16 pp`** (`V4 +CLS`: **`+18.55` / `+13.67 pp`**) | **−0.50 / −0.14 pp** (`V4`: **−0.14 / 0.00 pp**) | **`+8.12` / `+3.98 pp`** |
+| **SSVEP-BETA (`bench → beta`, 70 subj, In-Band `[8–80 Hz]`)** — `CNNFormer` / `SSVEPformer` | −3.86 / −4.58 pp | **`+7.55` / `+14.25 pp`** (`V4 +CLS`: **`+8.30` / `+14.82 pp`**) | **−1.00 / −0.25 pp** | **`+1.11` / `+8.39 pp`** |
+| **MI (`BCIC-IV-2a`, 22-ch LOSO, 9 subj)** — `EEGNetRef` / `IFNet` | +10.29 / +5.96 pp *(clean −3.08 / −5.78 pp)* | **`+10.81` / `+7.34 pp`** (`P2 IFNet`: **`+8.06 pp`**) | **−0.85 / −1.58 pp** | **`+13.88` / `+12.23 pp`** |
+| **Sleep (`Sleep-EDF-78 → MASS-SS3`, 1-ch, 5 folds)** — `AttnSleep` / `DeepSleepNet` | −7.41 / −9.93 pp *(clean −25.2 / −33.9 pp)* | **`+12.21` / `+17.82 pp`** | **−3.19 / −4.50 pp** | −2.20 / **`+11.77 pp`** |
+| **Sleep (`MASS-SS3 → Sleep-EDF-78`, cross-montage, 5 folds)** — `AttnSleep` / `DeepSleepNet` | −16.10 / −21.46 pp *(clean −37.7 pp)* | **−1.01 / −2.34 pp** *(+15–19 pp over v1.0)* | −9.45 / −14.93 pp | −14.64 / −3.71 pp |
+
+*Note on v1.0 cross-task checkpoints*: v1.0 DEAP Emotion neural results used domain-finetuned checkpoints (`use_finetuned=True`, `final12`), whereas v1.0 MI, Sleep, and SSVEP neural baselines evaluated zero-shot `EEGdenoiseNet` checkpoints (`use_finetuned=False`).
+
 ---
 
 ## Quickstart (Zero Data Download, Runs on CPU in Seconds)
