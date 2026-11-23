@@ -15,7 +15,7 @@
 
 Conventional EEG denoising benchmarks evaluate models solely on signal reconstruction (`RRMSE`, `CC`, `ΔSNR`) on synthetic mixtures. **MTB-EEG** measures the full four-layer picture with unit-level pairing (no pseudoreplication), 5,000× cluster bootstrap 95% CIs, and Holm-Bonferroni corrected Wilcoxon tests:
 
-1. **Layer 1 — Same-Domain Signal Quality**: `RRMSE`, `CC`, measured `SNR_in`/`SNR_out`, `ΔSNR`, and per-band log-PSD distortion (`delta`, `theta`, `alpha`, `beta`, `low_gamma`) aligned to each decoder's input sampling domain.
+1. **Layer 1 — Same-Domain Signal Quality & Removal Faithfulness**: `RRMSE`, `CC`, measured `SNR_in`/`SNR_out`, `ΔSNR`, per-band log-PSD distortion (`delta`, `theta`, `alpha`, `beta`, `low_gamma`), plus **Removal Faithfulness & Spectral Attribution diagnostics** (`TriX DS/FS`, Artifact Gain Error `AGE`, Conditional Neural Leakage `CNL` & task-band complex-spectral `CNL_band`, Clean Norm Leakage, and corrected black-box `BAC`) aligned to each decoder's input sampling domain.
 2. **Layer 2 — Downstream Task Performance** across **three deployment protocols**:
    - **P1 (`frozen_clean`)**: Clean-trained fixed decoder (plug-and-play test-time denoising).
    - **P2 (`noise_augmented`)**: Noise-augmented fixed decoder (testing whether denoising adds value over robust training).
@@ -31,7 +31,7 @@ Full unit-paired CSV tables, Markdown leaderboards, IEEE booktabs LaTeX tables, 
 - Official Markdown Leaderboard: [`leaderboard/leaderboard_v1.md`](leaderboard/leaderboard_v1.md)
 - IEEE LaTeX Tables: [`leaderboard/latex_tables_v1.tex`](leaderboard/latex_tables_v1.tex)
 - Raw Aggregated CSVs: [`standard_results_v1.csv`](leaderboard/standard_results_v1.csv), [`core3snr_results_v1.csv`](leaderboard/core3snr_results_v1.csv), [`per_snr_results_v1.csv`](leaderboard/per_snr_results_v1.csv), [`stress_test_results_v1.csv`](leaderboard/stress_test_results_v1.csv), [`signal_results_v1.csv`](leaderboard/signal_results_v1.csv), [`efficiency_benchmark.csv`](leaderboard/efficiency_benchmark.csv)
-- Publication Vector Figures (`PDF` + `PNG`): [`leaderboard/paper_assets/`](leaderboard/paper_assets/) (`fig2_signal_vs_downstream`, `fig3_snr_dose_response`, `fig4_clean_preservation_and_stress`, `fig5_efficiency_pareto`)
+- Publication Vector Figures (`PDF` + `PNG`): [`leaderboard/paper_assets/`](leaderboard/paper_assets/) (`fig2_signal_vs_downstream`, `fig3_snr_dose_response`, `fig4_clean_preservation_and_stress`, `fig5_efficiency_pareto`, `fig6_ssvep_mechanism_and_denoflow`, `fig7_trix_proxy_failure_and_cnl`)
 - Paper Framing & Statistical Guidelines: [`docs/PAPER_FRAMING_GUIDE.md`](docs/PAPER_FRAMING_GUIDE.md)
 
 ### 1. Cross-Task Plug-and-Play (P1, `-7..+2 dB` 10-SNR Mean Across Strata)
@@ -98,6 +98,14 @@ Auditing MTB-EEG v1.0 against *DenoFlow* (He, Wang & Wu, *Knowledge-Based System
 | **Sleep (`MASS-SS3 → Sleep-EDF-78`, cross-montage, 5 folds)** — `AttnSleep` / `DeepSleepNet` | −16.10 / −21.46 pp *(clean −37.7 pp)* | **−1.01 / −2.34 pp** *(+15–19 pp over v1.0)* | −9.45 / −14.93 pp | −14.64 / −3.71 pp |
 
 *Note on v1.0 cross-task checkpoints*: v1.0 DEAP Emotion neural results used domain-finetuned checkpoints (`use_finetuned=True`, `final12`), whereas v1.0 MI, Sleep, and SSVEP neural baselines evaluated zero-shot `EEGdenoiseNet` checkpoints (`use_finetuned=False`).
+
+### 5. Phase-4 Cross-Task Removal Faithfulness (`AGE`/`CNL_band`), Corrected Black-Box `BAC` & Proxy-Failure Audit
+
+To situate MTB-EEG directly against concurrent *TriX-EEG* (*arXiv:2611.21781*), we integrated Signal Validity (`DS`), Removal Faithfulness (`FS`, `AGE`, `CNL` + MTB-EEG complex-spectral **`CNL_band`**), Clean Norm Leakage, and model-agnostic black-box `BAC` into [`src/mtb_eeg/metrics/signal.py`](src/mtb_eeg/metrics/signal.py) and audited all **74 evaluation units** across MI (`9/9`), SSVEP (`35/35`), Sleep (`MASS-SS3 5/5 + Sleep-EDF-78 5/5`), and Emotion DEAP (`20/20`) (full tables in [`leaderboard/phase4_trix_audit_v1.md`](leaderboard/phase4_trix_audit_v1.md), [`proxy_vs_downstream_spearman_v1.csv`](leaderboard/proxy_vs_downstream_spearman_v1.csv), [`trix_rf_bac_profiles_v1.csv`](leaderboard/trix_rf_bac_profiles_v1.csv), [`sanity_checks_v1.csv`](leaderboard/sanity_checks_v1.csv), and [`fig7_trix_proxy_failure_and_cnl.pdf`](leaderboard/paper_assets/fig7_trix_proxy_failure_and_cnl.pdf)):
+
+- **Where `TriX FS` Breaks vs. MTB-EEG `Task-Band CNL`**: While `TriX FS` replicates strong correlation in single-artifact MI (`ρ = +0.768` EOG, `+0.861` EMG), it **collapses across Sleep (`ρ = +0.167` MASS-SS3, `+0.024` Sleep-EDF-78), SSVEP (`+0.274` FBCCA, `+0.449` Deep), and Emotion Composite (`+0.418`)** because low `AGE` hides severe neural theft (`CNL = 0.608–0.645` in Sleep; `4f0` harmonic `CNL = 0.90` for `EEGDnet` in SSVEP). MTB-EEG's **`Task-Band CNL`** restores cross-task rank alignment to **`ρ = +0.929` (MASS-SS3), `+0.976` (Sleep-EDF-78), `+0.938` (SSVEP FBCCA), `+0.926` (SSVEP Deep), and `+0.632` (Emotion Composite)**—while still failing on `MI_Composite_P1` (`ρ = -0.288`), proving no signal proxy replaces true downstream decoding.
+- **Mathematical & Empirical Fix to `TriX-EEG Eq. (31) BAC` Sign-Flip**: Evaluating frequency-band deletion sensitivity on the *reconstructed output* $f_\theta(\mathbf{y})$ instead of the *removed component* $\hat{\mathbf{a}} = \mathbf{y} - f_\theta(\mathbf{y})$ inverts ideal artifact removers (`Highpass4Hz` scores `0.124`, `3.6×` worse than `Identity = 0.449`, and untrained `DenoFlow` outscores trained `DenoFlow`). Computing `BAC` on $\hat{\mathbf{a}}$ fixes monotonicity (`Identity = 0.000`, `Highpass4Hz = 0.866`) and flips DEAP downstream rank correlation from **`ρ = -0.500 / -0.476 / -0.371` (`P1/P2/P3`)** to **`ρ = +0.976 / +0.952 / +1.000`** (MI EOG: `+0.109 → +0.654`).
+- **Blind `DenoFlow` Removal Faithfulness**: Across MI, SSVEP, and Sleep, blind `DenoFlow-ComplexSpec` cuts `CNL` by **2.2×–3.3×** and Clean Norm Leakage by **2.2×–4.9×** relative to v1.0 oracle `EEGDnet` (MI `CNL 0.299 → 0.090`; SSVEP in-band `CNL 0.346 → 0.104`, `4f0` leakage `0.90 → 0.15`; Sleep `MASS-SS3` `CNL 0.608 → 0.278` with zero manual `α`).
 
 ---
 

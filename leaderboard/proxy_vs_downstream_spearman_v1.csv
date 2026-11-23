@@ -1,0 +1,155 @@
+scenario,dataset,regime,proxy,spearman_rho,p_value,n_models,models
+MI_EOG_P1 (TriX Rep.),mi_bci,EOG,CC,0.7,0.00367,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EOG_P1 (TriX Rep.),mi_bci,EOG,dSNR,0.6429,0.00974,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EOG_P1 (TriX Rep.),mi_bci,EOG,BPS,0.825,0.00015,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EOG_P1 (TriX Rep.),mi_bci,EOG,TriX_DS,0.7143,0.00277,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EOG_P1 (TriX Rep.),mi_bci,EOG,TriX_FS,0.7679,0.00083,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EOG_P1 (TriX Rep.),mi_bci,EOG,U_AGE,-0.2429,0.38313,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EOG_P1 (TriX Rep.),mi_bci,EOG,U_CNL,0.6036,0.0172,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EOG_P1 (TriX Rep.),mi_bci,EOG,TaskBand_U_CNL,0.4464,0.09529,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EOG_P1 (TriX Rep.),mi_bci,EOG,Clean_Identity,0.5143,0.04984,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EOG_P1 (TriX Rep.),mi_bci,EOG,BAC_Corrected,0.6545,0.02886,11,ASR;BandpassNotch;CT_DCENet;DenoFlow_MC_ComplexSpec;EEGDnet;EEGIFNet;FCNN;GCTNet;ResCNN;SimpleCNN;WaveletBayes
+MI_EOG_P1 (TriX Rep.),mi_bci,EOG,BAC_TriX_Eq31,0.1091,0.74951,11,ASR;BandpassNotch;CT_DCENet;DenoFlow_MC_ComplexSpec;EEGDnet;EEGIFNet;FCNN;GCTNet;ResCNN;SimpleCNN;WaveletBayes
+MI_EMG_P1,mi_bci,EMG,CC,0.8071,0.00028,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EMG_P1,mi_bci,EMG,dSNR,0.7571,0.00108,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EMG_P1,mi_bci,EMG,BPS,0.7321,0.00191,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EMG_P1,mi_bci,EMG,TriX_DS,0.7679,0.00083,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EMG_P1,mi_bci,EMG,TriX_FS,0.8607,4e-05,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EMG_P1,mi_bci,EMG,U_AGE,-0.5714,0.02606,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EMG_P1,mi_bci,EMG,U_CNL,0.7036,0.00342,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EMG_P1,mi_bci,EMG,TaskBand_U_CNL,0.7214,0.0024,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EMG_P1,mi_bci,EMG,Clean_Identity,0.7107,0.00298,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_EMG_P1,mi_bci,EMG,BAC_Corrected,0.5818,0.06042,11,ASR;BandpassNotch;CT_DCENet;DenoFlow_MC_ComplexSpec;EEGDnet;EEGIFNet;FCNN;GCTNet;ResCNN;SimpleCNN;WaveletBayes
+MI_EMG_P1,mi_bci,EMG,BAC_TriX_Eq31,0.3545,0.28469,11,ASR;BandpassNotch;CT_DCENet;DenoFlow_MC_ComplexSpec;EEGDnet;EEGIFNet;FCNN;GCTNet;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P1,mi_bci,all4,CC,0.8143,0.00022,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P1,mi_bci,all4,dSNR,0.7821,0.00057,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P1,mi_bci,all4,BPS,0.7929,0.00042,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P1,mi_bci,all4,TriX_DS,0.8071,0.00028,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P1,mi_bci,all4,TriX_FS,0.7393,0.00164,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P1,mi_bci,all4,U_AGE,-0.3571,0.19127,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P1,mi_bci,all4,U_CNL,0.5179,0.048,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P1,mi_bci,all4,TaskBand_U_CNL,0.5607,0.02968,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P1,mi_bci,all4,Clean_Identity,0.5536,0.03229,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P1,mi_bci,all4,BAC_Corrected,0.5273,0.09557,11,ASR;BandpassNotch;CT_DCENet;DenoFlow_MC_ComplexSpec;EEGDnet;EEGIFNet;FCNN;GCTNet;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P1,mi_bci,all4,BAC_TriX_Eq31,0.2273,0.50154,11,ASR;BandpassNotch;CT_DCENet;DenoFlow_MC_ComplexSpec;EEGDnet;EEGIFNet;FCNN;GCTNet;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P2 (NoiseAug),mi_bci,all4,CC,0.975,0.0,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P2 (NoiseAug),mi_bci,all4,dSNR,0.9893,0.0,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P2 (NoiseAug),mi_bci,all4,BPS,0.9714,0.0,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P2 (NoiseAug),mi_bci,all4,TriX_DS,0.9821,0.0,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P2 (NoiseAug),mi_bci,all4,TriX_FS,0.7857,0.00052,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P2 (NoiseAug),mi_bci,all4,U_AGE,-0.6321,0.01146,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P2 (NoiseAug),mi_bci,all4,U_CNL,0.8571,4e-05,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P2 (NoiseAug),mi_bci,all4,TaskBand_U_CNL,0.8857,1e-05,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P2 (NoiseAug),mi_bci,all4,Clean_Identity,0.8786,2e-05,15,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DenoFlow_MC_ComplexSpec;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P2 (NoiseAug),mi_bci,all4,BAC_Corrected,0.5455,0.08265,11,ASR;BandpassNotch;CT_DCENet;DenoFlow_MC_ComplexSpec;EEGDnet;EEGIFNet;FCNN;GCTNet;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P2 (NoiseAug),mi_bci,all4,BAC_TriX_Eq31,0.6091,0.0467,11,ASR;BandpassNotch;CT_DCENet;DenoFlow_MC_ComplexSpec;EEGDnet;EEGIFNet;FCNN;GCTNet;ResCNN;SimpleCNN;WaveletBayes
+MI_All4_P3 (DenAware),mi_bci,all4,CC,0.8,0.10409,5,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN
+MI_All4_P3 (DenAware),mi_bci,all4,dSNR,0.8,0.10409,5,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN
+MI_All4_P3 (DenAware),mi_bci,all4,BPS,0.9,0.03739,5,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN
+MI_All4_P3 (DenAware),mi_bci,all4,TriX_DS,0.9,0.03739,5,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN
+MI_All4_P3 (DenAware),mi_bci,all4,TriX_FS,0.8,0.10409,5,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN
+MI_All4_P3 (DenAware),mi_bci,all4,U_AGE,-0.9,0.03739,5,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN
+MI_All4_P3 (DenAware),mi_bci,all4,U_CNL,0.9,0.03739,5,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN
+MI_All4_P3 (DenAware),mi_bci,all4,TaskBand_U_CNL,0.9,0.03739,5,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN
+MI_All4_P3 (DenAware),mi_bci,all4,Clean_Identity,0.5,0.391,5,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN
+MI_All4_P3 (DenAware),mi_bci,all4,BAC_Corrected,0.6,0.28476,5,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN
+MI_All4_P3 (DenAware),mi_bci,all4,BAC_TriX_Eq31,0.8,0.10409,5,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN
+MI_Composite_P1,mi_bci,composite,CC,0.7319,0.00292,14,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;DenoFlow_MC_ComplexSpec;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+MI_Composite_P1,mi_bci,composite,dSNR,0.7143,0.0041,14,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;DenoFlow_MC_ComplexSpec;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+MI_Composite_P1,mi_bci,composite,BPS,0.4374,0.11784,14,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;DenoFlow_MC_ComplexSpec;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+MI_Composite_P1,mi_bci,composite,TriX_DS,0.6659,0.00932,14,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;DenoFlow_MC_ComplexSpec;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+MI_Composite_P1,mi_bci,composite,TriX_FS,0.7275,0.00319,14,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;DenoFlow_MC_ComplexSpec;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+MI_Composite_P1,mi_bci,composite,U_AGE,0.5297,0.05142,14,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;DenoFlow_MC_ComplexSpec;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+MI_Composite_P1,mi_bci,composite,U_CNL,0.2264,0.43643,14,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;DenoFlow_MC_ComplexSpec;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+MI_Composite_P1,mi_bci,composite,TaskBand_U_CNL,-0.2879,0.31819,14,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;DenoFlow_MC_ComplexSpec;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+MI_Composite_P1,mi_bci,composite,Clean_Identity,nan,nan,4,ASR;BandpassNotch;DenoFlow_MC_ComplexSpec;WaveletBayes
+MI_Composite_P1,mi_bci,composite,BAC_Corrected,nan,nan,0,
+MI_Composite_P1,mi_bci,composite,BAC_TriX_Eq31,nan,nan,0,
+Emotion_DEAP_P1,emotion_deap,all4,CC,0.9286,0.00086,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P1,emotion_deap,all4,dSNR,0.9286,0.00086,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P1,emotion_deap,all4,BPS,0.9286,0.00086,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P1,emotion_deap,all4,TriX_DS,1.0,0.0,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P1,emotion_deap,all4,TriX_FS,0.9762,3e-05,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P1,emotion_deap,all4,U_AGE,0.9048,0.00201,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P1,emotion_deap,all4,U_CNL,0.4762,0.23294,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P1,emotion_deap,all4,TaskBand_U_CNL,0.5952,0.11953,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P1,emotion_deap,all4,Clean_Identity,0.7857,0.02082,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P1,emotion_deap,all4,BAC_Corrected,0.9762,3e-05,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P1,emotion_deap,all4,BAC_TriX_Eq31,-0.5,0.20703,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P2 (NoiseAug),emotion_deap,all4,CC,0.9524,0.00026,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P2 (NoiseAug),emotion_deap,all4,dSNR,0.9048,0.00201,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P2 (NoiseAug),emotion_deap,all4,BPS,0.9048,0.00201,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P2 (NoiseAug),emotion_deap,all4,TriX_DS,0.9762,3e-05,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P2 (NoiseAug),emotion_deap,all4,TriX_FS,0.9524,0.00026,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P2 (NoiseAug),emotion_deap,all4,U_AGE,0.881,0.00385,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P2 (NoiseAug),emotion_deap,all4,U_CNL,0.5476,0.16003,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P2 (NoiseAug),emotion_deap,all4,TaskBand_U_CNL,0.619,0.10173,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P2 (NoiseAug),emotion_deap,all4,Clean_Identity,0.8333,0.01018,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P2 (NoiseAug),emotion_deap,all4,BAC_Corrected,0.9524,0.00026,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P2 (NoiseAug),emotion_deap,all4,BAC_TriX_Eq31,-0.4762,0.23294,8,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P3 (DenAware),emotion_deap,all4,CC,0.7143,0.11079,6,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P3 (DenAware),emotion_deap,all4,dSNR,0.9429,0.0048,6,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P3 (DenAware),emotion_deap,all4,BPS,0.9429,0.0048,6,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P3 (DenAware),emotion_deap,all4,TriX_DS,0.9429,0.0048,6,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P3 (DenAware),emotion_deap,all4,TriX_FS,1.0,0.0,6,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P3 (DenAware),emotion_deap,all4,U_AGE,0.7714,0.0724,6,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P3 (DenAware),emotion_deap,all4,U_CNL,0.7143,0.11079,6,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P3 (DenAware),emotion_deap,all4,TaskBand_U_CNL,0.8857,0.01885,6,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P3 (DenAware),emotion_deap,all4,Clean_Identity,0.8857,0.01885,6,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P3 (DenAware),emotion_deap,all4,BAC_Corrected,1.0,0.0,6,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_DEAP_P3 (DenAware),emotion_deap,all4,BAC_TriX_Eq31,-0.3714,0.46848,6,CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Emotion_Composite_P1,emotion_deap,composite,CC,0.4011,0.17436,13,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+Emotion_Composite_P1,emotion_deap,composite,dSNR,0.467,0.10761,13,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+Emotion_Composite_P1,emotion_deap,composite,BPS,0.5165,0.07075,13,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+Emotion_Composite_P1,emotion_deap,composite,TriX_DS,0.4945,0.08582,13,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+Emotion_Composite_P1,emotion_deap,composite,TriX_FS,0.4176,0.15567,13,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+Emotion_Composite_P1,emotion_deap,composite,U_AGE,0.0495,0.87254,13,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+Emotion_Composite_P1,emotion_deap,composite,U_CNL,0.5659,0.04379,13,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+Emotion_Composite_P1,emotion_deap,composite,TaskBand_U_CNL,0.6319,0.02052,13,ASR;BandpassNotch;CT_DCENet_ckptEMG;CT_DCENet_ckptEOG;EEGDnet_ckptEMG;EEGDnet_ckptEOG;EEGIFNet_ckptEMG;EEGIFNet_ckptEOG;ResCNN_ckptEMG;ResCNN_ckptEOG;SimpleCNN_ckptEMG;SimpleCNN_ckptEOG;WaveletBayes
+Emotion_Composite_P1,emotion_deap,composite,Clean_Identity,nan,nan,3,ASR;BandpassNotch;WaveletBayes
+Emotion_Composite_P1,emotion_deap,composite,BAC_Corrected,nan,nan,0,
+Emotion_Composite_P1,emotion_deap,composite,BAC_TriX_Eq31,nan,nan,0,
+Sleep_MASS_P1 (Gen.),sleep_mass_ss3,all4,CC,0.9524,0.00026,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_MASS_P1 (Gen.),sleep_mass_ss3,all4,dSNR,0.9524,0.00026,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_MASS_P1 (Gen.),sleep_mass_ss3,all4,BPS,0.0714,0.86653,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_MASS_P1 (Gen.),sleep_mass_ss3,all4,TriX_DS,0.9762,3e-05,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_MASS_P1 (Gen.),sleep_mass_ss3,all4,TriX_FS,0.1667,0.69324,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_MASS_P1 (Gen.),sleep_mass_ss3,all4,U_AGE,-0.881,0.00385,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_MASS_P1 (Gen.),sleep_mass_ss3,all4,U_CNL,0.9048,0.00201,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_MASS_P1 (Gen.),sleep_mass_ss3,all4,TaskBand_U_CNL,0.9286,0.00086,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_MASS_P1 (Gen.),sleep_mass_ss3,all4,Clean_Identity,0.881,0.00385,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_MASS_P1 (Gen.),sleep_mass_ss3,all4,BAC_Corrected,-0.5238,0.18272,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_MASS_P1 (Gen.),sleep_mass_ss3,all4,BAC_TriX_Eq31,0.881,0.00385,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_EDF_P1 (Gen.),sleep_sleepedf78,all4,CC,0.9524,0.00026,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_EDF_P1 (Gen.),sleep_sleepedf78,all4,dSNR,0.9524,0.00026,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_EDF_P1 (Gen.),sleep_sleepedf78,all4,BPS,-0.0238,0.95537,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_EDF_P1 (Gen.),sleep_sleepedf78,all4,TriX_DS,0.9762,3e-05,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_EDF_P1 (Gen.),sleep_sleepedf78,all4,TriX_FS,0.0238,0.95537,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_EDF_P1 (Gen.),sleep_sleepedf78,all4,U_AGE,-0.9048,0.00201,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_EDF_P1 (Gen.),sleep_sleepedf78,all4,U_CNL,0.9762,3e-05,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_EDF_P1 (Gen.),sleep_sleepedf78,all4,TaskBand_U_CNL,0.9762,3e-05,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_EDF_P1 (Gen.),sleep_sleepedf78,all4,Clean_Identity,0.8571,0.00653,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_EDF_P1 (Gen.),sleep_sleepedf78,all4,BAC_Corrected,-0.619,0.10173,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+Sleep_EDF_P1 (Gen.),sleep_sleepedf78,all4,BAC_TriX_Eq31,0.9048,0.00201,8,BandpassNotch;CT_DCENet;DenoFlow_1D_ComplexSpec;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;WaveletBayes
+SSVEP_FBCCA_P1,ssvep_bench,all4,CC,0.6202,0.00603,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_FBCCA_P1,ssvep_bench,all4,dSNR,0.6161,0.00648,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_FBCCA_P1,ssvep_bench,all4,BPS,0.7255,0.00066,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_FBCCA_P1,ssvep_bench,all4,TriX_DS,0.5885,0.01019,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_FBCCA_P1,ssvep_bench,all4,TriX_FS,0.2735,0.27217,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_FBCCA_P1,ssvep_bench,all4,U_AGE,-0.3395,0.16807,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_FBCCA_P1,ssvep_bench,all4,U_CNL,0.7936,8e-05,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_FBCCA_P1,ssvep_bench,all4,TaskBand_U_CNL,0.9381,0.0,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_FBCCA_P1,ssvep_bench,all4,Clean_Identity,0.8163,4e-05,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_FBCCA_P1,ssvep_bench,all4,BAC_Corrected,-0.1399,0.66463,12,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_FBCCA_P1,ssvep_bench,all4,BAC_TriX_Eq31,-0.2867,0.36625,12,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_Deep_P1,ssvep_bench,all4,CC,0.6883,0.00159,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_Deep_P1,ssvep_bench,all4,dSNR,0.6739,0.00217,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_Deep_P1,ssvep_bench,all4,BPS,0.7915,9e-05,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_Deep_P1,ssvep_bench,all4,TriX_DS,0.6629,0.00272,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_Deep_P1,ssvep_bench,all4,TriX_FS,0.4489,0.06166,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_Deep_P1,ssvep_bench,all4,U_AGE,-0.1765,0.48363,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_Deep_P1,ssvep_bench,all4,U_CNL,0.7544,0.0003,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_Deep_P1,ssvep_bench,all4,TaskBand_U_CNL,0.9257,0.0,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_Deep_P1,ssvep_bench,all4,Clean_Identity,0.773,0.00017,18,ASR;BandpassNotch;CT_DCENet;ComplexCNN;DuoCL;EEGDiR;EEGDnet;EEGIFNet;FCNN;GCTNet;NovelCNN;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_Deep_P1,ssvep_bench,all4,BAC_Corrected,0.2797,0.37857,12,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
+SSVEP_Deep_P1,ssvep_bench,all4,BAC_TriX_Eq31,-0.4825,0.11211,12,ASR;BandpassNotch;CT_DCENet;EEGDnet;EEGIFNet;ResCNN;SimpleCNN;V1_SingleCh_PB_MSE;V2_DenoFlow_MC_Flow;V3_DenoFlow_MC_ComplexSpec;V4_DenoFlow_MC_CLS;WaveletBayes
