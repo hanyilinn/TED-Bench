@@ -9,6 +9,15 @@ from mtb_eeg.denoiser.base import (
     restore_amplitude,
     standardize_per_channel,
 )
+from mtb_eeg.denoiser.bandroutenet import (
+    BRAALossV2,
+    BRAANetV2,
+    BRAANetV2Config,
+    BandRouteLoss,
+    BandRouteNet,
+    BandRouteNetConfig,
+    BandRouteNetDenoiser,
+)
 from mtb_eeg.denoiser.classical import (
     ASRDenoiser,
     BandpassNotchDenoiser,
@@ -44,6 +53,13 @@ __all__ = [
     "ICAICLabelDenoiser",
     "NeuralDenoiser",
     "NEURAL_ARCHITECTURES",
+    "BandRouteNet",
+    "BandRouteNetConfig",
+    "BandRouteNetDenoiser",
+    "BandRouteLoss",
+    "BRAANetV2",
+    "BRAANetV2Config",
+    "BRAALossV2",
     "MultiChannelFieldNet",
     "RectifiedFlowDenoiser",
     "DenoFlowDenoiser",

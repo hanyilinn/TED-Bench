@@ -107,6 +107,19 @@ To situate MTB-EEG directly against concurrent *TriX-EEG* (*arXiv:2611.21781*), 
 - **Mathematical & Empirical Fix to `TriX-EEG Eq. (31) BAC` Sign-Flip**: Evaluating frequency-band deletion sensitivity on the *reconstructed output* $f_\theta(\mathbf{y})$ instead of the *removed component* $\hat{\mathbf{a}} = \mathbf{y} - f_\theta(\mathbf{y})$ inverts ideal artifact removers (`Highpass4Hz` scores `0.124`, `3.6×` worse than `Identity = 0.449`, and untrained `DenoFlow` outscores trained `DenoFlow`). Computing `BAC` on $\hat{\mathbf{a}}$ fixes monotonicity (`Identity = 0.000`, `Highpass4Hz = 0.866`) and flips DEAP downstream rank correlation from **`ρ = -0.500 / -0.476 / -0.371` (`P1/P2/P3`)** to **`ρ = +0.976 / +0.952 / +1.000`** (MI EOG: `+0.109 → +0.654`).
 - **Blind `DenoFlow` Removal Faithfulness**: Across MI, SSVEP, and Sleep, blind `DenoFlow-ComplexSpec` cuts `CNL` by **2.2×–3.3×** and Clean Norm Leakage by **2.2×–4.9×** relative to v1.0 oracle `EEGDnet` (MI `CNL 0.299 → 0.090`; SSVEP in-band `CNL 0.346 → 0.104`, `4f0` leakage `0.90 → 0.15`; Sleep `MASS-SS3` `CNL 0.608 → 0.278` with zero manual `α`).
 
+### 6. Phase-5 Cross-Paradigm Showdown (`BandRouteNet` vs. `DenoFlow-MC`) & $2\times 2$ Factorial Regime Map
+
+Porting *TriX-EEG*'s top-ranked architecture ([`src/mtb_eeg/denoiser/bandroutenet.py`](src/mtb_eeg/denoiser/bandroutenet.py), `BRAANetV2`, 0.21M params) and evaluating **332 zero-target-subject-leakage shards** (`213` head-to-head + `119` $2\times 2$ factorial `BandRouteNet+ComplexSpec` shards) at strict Core-3-SNR (`{-5, 0, +5} dB`) uncovers a **symmetric 2-vs-2 physiological regime split** ([`leaderboard/phase5_bandroutenet_vs_denoflow_v1.md`](leaderboard/phase5_bandroutenet_vs_denoflow_v1.md), [`phase5_paired_stats_v1.csv`](leaderboard/phase5_paired_stats_v1.csv), [`fig8_bandroutenet_vs_denoflow_regime_map.pdf`](leaderboard/paper_assets/fig8_bandroutenet_vs_denoflow_regime_map.pdf), and full IEEE Transactions manuscript in [`paper/`](paper/)):
+
+| Zero-Target-Leakage Benchmark (Core-3-SNR `{-5, 0, +5} dB`, P1) | `BandRouteNet-TaskBlind` (1D, Time MSE) | `BandRouteNet+ComplexSpec` (1D Factorial) | `DenoFlow+ComplexSpec` (MC / 1D Flow) | Paired Diff & Latency (`BRN` vs. `DF`) |
+|---|---:|---:|---:|---|
+| **SSVEP `beta → bench` (9-ch, $N=35$, In-Band)** — `CNNFormer` / `SSVEPformer` | +0.36 / +1.05 pp | −4.93 / −0.54 pp | **`+14.27*` / `+9.85* pp`** | `DF` wins ($p = 2.9\times 10^{-10}$); **2.5 vs. 46.0 ms** (**18.4×** faster) |
+| **SSVEP `bench → beta` (9-ch, $N=70$, In-Band)** — `CNNFormer` / `SSVEPformer` | +1.57 / +3.65 pp | −0.91 / +3.00 pp | **`+5.55*` / `+11.12* pp`** | `DF` wins ($p \le 9.6\times 10^{-9}$); **2.5 vs. 30.3 ms** (**12.1×** faster) |
+| **MI `BCIC-IV-2a` LOSO (22-ch, $N=9$)** — `EEGNetRef` / `IFNet` | +8.25 / +3.63 pp *(Comp +8.72/+7.51)* | +8.11 / +2.89 pp *(Comp +8.49/+6.43)* | **`+10.81*` / `+7.34* pp`** *(Comp **`+13.88*`/`+12.23*`**)* | `DF` wins 9/9 subj ($p = 3.9\times 10^{-3}$); **12.8 vs. 80.7 ms** (**6.3×** faster) |
+| **Sleep `EDF → MASS` (1-ch, $N=5$ folds, 0 α)** — `AttnSleep` / `DeepSleepNet` | **`+13.97` / `+20.13 pp`** | +9.85 / +18.07 pp | +12.21 / +17.82 pp | `BRN` wins (+1.76 / +2.31 pp); 22.2 vs. **8.5 ms** |
+| **Sleep `MASS → EDF78` (1-ch cross-montage, $N=5$)** — `AttnSleep` / `DeepSleepNet` | **`+2.83` / `+8.37 pp`** *(Comp `DSNet` **+5.02**)* | — | −1.01 / −2.34 pp | `BRN` flips positive (+3.83 / +10.71 pp); 22.9 vs. **8.5 ms** |
+| **Emotion `DEAP` 5-Fold (28-ch, $N=20$)** — All 4 Families (`TS` / `DC`) | **`+8.50* pp`** *(Comp **`+10.24*`**, Clean **+0.26**)* | — | +5.32 pp *(Comp +5.69)* | `BRN` wins ($p = 3.2\times 10^{-4}$); 699.6 vs. **56.7 ms** (`DF` **12.3×** faster) |
+
 ---
 
 ## Quickstart (Zero Data Download, Runs on CPU in Seconds)
