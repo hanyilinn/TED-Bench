@@ -31,7 +31,7 @@ Full unit-paired CSV tables, Markdown leaderboards, IEEE booktabs LaTeX tables, 
 - Official Markdown Leaderboard: [`leaderboard/leaderboard_v1.md`](leaderboard/leaderboard_v1.md)
 - IEEE LaTeX Tables: [`leaderboard/latex_tables_v1.tex`](leaderboard/latex_tables_v1.tex)
 - Raw Aggregated CSVs: [`standard_results_v1.csv`](leaderboard/standard_results_v1.csv), [`core3snr_results_v1.csv`](leaderboard/core3snr_results_v1.csv), [`per_snr_results_v1.csv`](leaderboard/per_snr_results_v1.csv), [`stress_test_results_v1.csv`](leaderboard/stress_test_results_v1.csv), [`signal_results_v1.csv`](leaderboard/signal_results_v1.csv), [`efficiency_benchmark.csv`](leaderboard/efficiency_benchmark.csv)
-- Publication Vector Figures (`PDF` + `PNG`): [`leaderboard/paper_assets/`](leaderboard/paper_assets/) (`fig2_signal_vs_downstream`, `fig3_snr_dose_response`, `fig4_clean_preservation_and_stress`, `fig5_efficiency_pareto`, `fig6_ssvep_mechanism_and_denoflow`, `fig7_trix_proxy_failure_and_cnl`)
+- Publication Vector Figures (`PDF` + `PNG`): [`leaderboard/paper_assets/`](leaderboard/paper_assets/) (`fig2_signal_vs_downstream`, `fig3_snr_dose_response`, `fig4_clean_preservation_and_stress`, `fig5_efficiency_pareto`, `fig6_ssvep_mechanism_and_denoflow`, `fig7_trix_proxy_failure_and_cnl`, `fig8_bandroutenet_vs_denoflow_regime_map`, `fig9_safegate_and_spatial_bandflow`)
 - Paper Framing & Statistical Guidelines: [`docs/PAPER_FRAMING_GUIDE.md`](docs/PAPER_FRAMING_GUIDE.md)
 
 ### 1. Cross-Task Plug-and-Play (P1, `-7..+2 dB` 10-SNR Mean Across Strata)
@@ -120,6 +120,18 @@ Porting *TriX-EEG*'s top-ranked architecture ([`src/mtb_eeg/denoiser/bandroutene
 | **Sleep `MASS → EDF78` (1-ch cross-montage, $N=5$)** — `AttnSleep` / `DeepSleepNet` | **`+2.83` / `+8.37 pp`** *(Comp `DSNet` **+5.02**)* | — | −1.01 / −2.34 pp | `BRN` flips positive (+3.83 / +10.71 pp); 22.9 vs. **8.5 ms** |
 | **Emotion `DEAP` 5-Fold (28-ch, $N=20$)** — All 4 Families (`TS` / `DC`) | **`+8.50* pp`** *(Comp **`+10.24*`**, Clean **+0.26**)* | — | +5.32 pp *(Comp +5.69)* | `BRN` wins ($p = 3.2\times 10^{-4}$); 699.6 vs. **56.7 ms** (`DF` **12.3×** faster) |
 
+### 7. Phase-6 Deployment Robustness (`SafeGateDenoiser`), Realism Stress Suite v2 & Unified Montage-Agnostic `SpatialBandFlow` (v1.2)
+
+To make MTB-EEG directly deployable under non-stationary real-world BCI/PSG streams and changing electrode montages, Phase 6 introduces three permanent library upgrades evaluated across **198 zero-target-subject-leakage shards** ([`leaderboard/phase6_robust_usable_v1.md`](leaderboard/phase6_robust_usable_v1.md), [`phase6_paired_stats_v1.csv`](leaderboard/phase6_paired_stats_v1.csv), and [`fig9_safegate_and_spatial_bandflow.pdf`](leaderboard/paper_assets/fig9_safegate_and_spatial_bandflow.pdf)):
+
+1. **Realism Stress Suite v2 ([`src/mtb_eeg/stress_v2.py`](src/mtb_eeg/stress_v2.py))**: Evaluates non-stationary localized artifact bursts (`Burst-25%` duty cycle at `-5 dB`), per-trial single-electrode hardware impedance pops (`BadCh-Pop`, `8×` RMS), ultra-short `0.5 s` high-ITR SSVEP decoding, and continuous-stream expected utility (`Stream-Mix`: `50% Clean + 25% Mild +5 dB + 25% Severe -5 dB Composite`; `70/15/15` for overnight PSG).
+2. **Plug-and-Play `SafeGateDenoiser` Wrapper ([`src/mtb_eeg/denoiser/safegate.py`](src/mtb_eeg/denoiser/safegate.py))**: Wraps *any* `BaseDenoiser` with per-trial MAD bad-channel isolation, smooth sub-window adaptive trust gating, and a zero-calibration **Neural-Theft Veto**:
+   - **Zero-Calibration Sleep Slow-Wave Rescue**: Without a single calibration epoch (`X_cal = None`), `SafeGate` rescues `BandRouteNet_EEGDN_Oracle` clean collapse by **`+29.75 pp`** on `MASS-SS3` (`-48.44 → -18.68 pp`) and **`+17.27 pp`** on `Sleep-EDF-78`, while flipping cross-montage `DenoFlow_1D` (`MASS → EDF78`) Core-3 gain from **`-3.08 pp` to `+5.07 pp`** (`5/5` folds).
+   - **Hardware Sensor-Fault Shielding**: Under a single popping electrode (`BadCh-Pop`), multi-channel `DenoFlow_MC` broadcasts the fault across channels (`+2.90 pp` on SSVEP Bench, `+1.13 pp` on SSVEP BETA, `+8.01 pp` on MI); `+SafeGate` elevates recovery to **`+43.64 pp`** (`35/35` win, $p < 10^{-6}$), **`+29.80 pp`** (`69/70` win, $p < 10^{-6}$), and **`+25.68 pp`** (`9/9` win, $p = 3.9\times 10^{-3}$).
+3. **Unified Montage-Agnostic `SpatialBandFlowDenoiser` ([`src/mtb_eeg/denoiser/spatial_bandflow.py`](src/mtb_eeg/denoiser/spatial_bandflow.py), `0.56M` params)**: Combines 6-band FFT spectral routing, parallel dilated depthwise-separable TCNs, and permutation-equivariant `Any-C` Axial Self-Attention inside Rectified Flow:
+   - **Bridges the 2-vs-2 Regime Split**: Achieves **#1 Core-3 & Composite gains simultaneously** on 22-ch `MI BCIC-IV-2a` (**`+9.91 / +14.02 pp`**, beating both `DenoFlow_MC` `+9.07/+13.05` and `BandRouteNet` `+5.94/+8.11`, $p = 0.027$; `+SafeGate` reaches **`+26.35 pp`** `BadCh-Pop`) **and** on 28-ch `Emotion DEAP` (**`+8.96 / +10.64 pp`** on `P1` and **`+5.18 / +5.19 pp`** on `P2`, beating `DenoFlow_MC` $p = 3.6\times 10^{-5}$ and `BandRouteNet` `+8.50/+10.24` at **2.7× lower latency**, `208.7 vs. 566.6 ms`).
+   - **True Zero-Shot Cross-Hardware Transfer (`22-ch BCIC-IV-2a → 20-ch OpenBMI`, $N=54$ Subjects)**: While fixed-montage `DenoFlow_MC` cannot execute across differing channel counts, zero-shot `SpatialBandFlow_ZeroShot_BCIC2a` (`15.5 ms`, **3.4× faster** than `BandRouteNet`) outperforms `BandRouteNet_ZeroShot` (`43/54` subjects, $p = 2.1\times 10^{-5}$), `ASR` (`48/54`, $p = 1.0\times 10^{-6}$), and `EEGDnet_Oracle` (`41/54`, $p = 8.0\times 10^{-6}$), retaining **84%** of full 5-fold within-hardware `OpenBMI` training (`+2.66 vs. +3.17 pp`, `+SafeGate` `BadCh-Pop +9.68 pp`).
+
 ---
 
 ## Quickstart (Zero Data Download, Runs on CPU in Seconds)
@@ -145,6 +157,24 @@ python -m unittest tests.test_standalone -v
 ## Evaluate Your Own EEG Denoising Model
 
 Subclass `BaseDenoiser` and call `evaluate()` — zero decoder retraining required in **Quick Track (P1 + P2)**:
+
+```python
+from mtb_eeg import (
+    BaseDenoiser,
+    SafeGateDenoiser,
+    SpatialBandFlowDenoiser,
+    SpatialBandFlowModel,
+    evaluate,
+)
+
+# 1) Wrap ANY existing denoiser with hardware bad-channel isolation & adaptive trust gating
+safe_denoiser = SafeGateDenoiser(my_denoiser)  # optional: .fit_calibration(X_cal, sfreq=256.0)
+
+# 2) Or instantiate the unified montage-agnostic Any-C SpatialBandFlowDenoiser (runs on C=1..128)
+sbf = SpatialBandFlowDenoiser(SpatialBandFlowModel(sfreq=256.0, steps=4), device="cuda")
+```
+
+Or subclass `BaseDenoiser` directly — zero decoder retraining required in **Quick Track (P1 + P2)**:
 
 ```python
 from mtb_eeg import BaseDenoiser, IdentityDenoiser, WaveletBayesDenoiser, evaluate

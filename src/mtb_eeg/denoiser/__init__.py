@@ -37,6 +37,13 @@ from mtb_eeg.denoiser.denoflow import (
     overlap_add_multichannel,
 )
 from mtb_eeg.denoiser.neural import NEURAL_ARCHITECTURES, NeuralDenoiser
+from mtb_eeg.denoiser.safegate import SafeGateDenoiser, repair_bad_channels_per_trial
+from mtb_eeg.denoiser.spatial_bandflow import (
+    CANONICAL_6BANDS_HZ,
+    SpatialBandFlowDenoiser,
+    SpatialBandFlowModel,
+    SpatialBandFlowNet,
+)
 
 __all__ = [
     "BaseDenoiser",
@@ -68,4 +75,10 @@ __all__ = [
     "SSVEP_COMPLEX_BANDS_HZ",
     "MI_COMPLEX_BANDS_HZ",
     "SLEEP_COMPLEX_BANDS_HZ",
+    "SafeGateDenoiser",
+    "repair_bad_channels_per_trial",
+    "CANONICAL_6BANDS_HZ",
+    "SpatialBandFlowNet",
+    "SpatialBandFlowModel",
+    "SpatialBandFlowDenoiser",
 ]

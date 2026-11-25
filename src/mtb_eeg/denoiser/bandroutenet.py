@@ -399,8 +399,12 @@ class _BandMixer(nn.Module):
         b, k, c, t = x.shape
         xt = x.permute(0, 3, 1, 2).contiguous().view(b * t, k, c)
         h = self.norm1(xt)
-        h, _ = self.attn(h, h, h, need_weights=False)
-        xt = xt + h
+        if h.size(0) <= 56000:
+            attn_out, _ = self.attn(h, h, h, need_weights=False)
+        else:
+            chunks = [self.attn(h[s : s + 56000], h[s : s + 56000], h[s : s + 56000], need_weights=False)[0] for s in range(0, h.size(0), 56000)]
+            attn_out = torch.cat(chunks, dim=0)
+        xt = xt + attn_out
         xt = xt + self.ff(self.norm2(xt))
         return xt.view(b, t, k, c).permute(0, 2, 3, 1).contiguous()
 
@@ -626,7 +630,7 @@ class BandRouteNetDenoiser(BaseDenoiser):
         norm_mode: str = "per_channel",
         passband_hz: Optional[Tuple[float, float]] = None,
         passband_order: int = 4,
-        chunk_1d: int = 256,
+        chunk_1d: int = 192,
     ) -> None:
         self.name = str(name)
         self.device = torch.device(device)
@@ -644,12 +648,11 @@ class BandRouteNetDenoiser(BaseDenoiser):
     @torch.no_grad()
     def _denoise_windows(self, windows_np: np.ndarray) -> np.ndarray:
         # windows_np: [B, C, W] -> flatten channels and run chunked 1D inference.
-        # Cap batch_1d * W <= 56000 so CrossBandFusion BandMixer's (B*T, K, C)
-        # MultiheadAttention never hits CUDA SDPA's 65,535 grid-z limit.
+        # _BandMixer slices its own (B*T) attention dimension internally at 56,000.
         b, c, w = windows_np.shape
         flat = windows_np.reshape(b * c, 1, w)
         out = np.empty_like(flat, dtype=np.float32)
-        safe_chunk = min(self.chunk_1d, max(1, 56000 // max(1, w)))
+        safe_chunk = max(1, min(self.chunk_1d, 655360 // max(1, w)))
         self.model.eval()
         for start in range(0, len(flat), safe_chunk):
             end = min(len(flat), start + safe_chunk)
@@ -717,7 +720,7 @@ class BandRouteNetDenoiser(BaseDenoiser):
         *,
         device: str = "cpu",
         name: Optional[str] = None,
-        chunk_1d: int = 256,
+        chunk_1d: int = 192,
     ) -> "BandRouteNetDenoiser":
         ckpt = torch.load(Path(path), map_location="cpu", weights_only=False)
         mc = dict(ckpt["model_config"])

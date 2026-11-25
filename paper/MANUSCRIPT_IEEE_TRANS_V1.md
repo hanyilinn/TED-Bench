@@ -198,11 +198,34 @@ We port official `BandRouteNet` (`BRAANetV2`, $205{,}123$ parameters) [12], [13]
 | Multi-Channel (`DenoFlow`) | Flow MSE Only (`V2`) | `+12.05` | `+8.40` | — |
 | Multi-Channel (`DenoFlow`) | $+$ComplexSpec (`V3`) | **`+12.06`** | **`+8.34`** | **`+9.08`** |
 
+### G. Deployment Robustness (`SafeGate`), Realism Suite v2, and Unified Any-Montage `SpatialBandFlow`
+
+Across **198 zero-target-subject-leakage shards** (`leaderboard/phase6_robust_usable_v1.md`, **Fig. 9**), Phase 6 evaluates localized bursts (`Burst-25%`), single-electrode impedance pops (`BadCh-Pop`, `8×` RMS), ultra-short `0.5 s` SSVEP windows, continuous-stream expected utility $\mathbb{E}[\Delta_{\text{stream}}]$, and cross-hardware montage transfer:
+1. **Model-Agnostic `SafeGateDenoiser`**: Strictly single-trial MAD bad-channel isolation + sub-window trust gating + zero-calibration *Neural-Theft Veto* rescues `BandRouteNet_EEGDN_Oracle` clean collapse by **`+29.75 pp`** on MASS-SS3 and **`+17.27 pp`** on Sleep-EDF-78 (`X_cal = None`), flips cross-montage `DenoFlow-1D` Core-3 gain on Sleep-EDF-78 from **`-3.08 pp` to `+5.07 pp`**, and boosts `DenoFlow-MC` `BadCh-Pop` recovery from `+2.90 → +43.64 pp` (`SSVEP Bench`), `+1.13 → +29.80 pp` (`SSVEP BETA`), and `+8.01 → +25.68 pp` (`MI`, all $p \le 3.9\times 10^{-3}$).
+2. **Unified Any-Montage `SpatialBandFlow` (`0.56M` params)**: Combines 6-band FFT spectral routing, parallel dilated depthwise-separable TCNs, and permutation-equivariant `Any-C` Axial Self-Attention inside $K=4$ Rectified Flow—**simultaneously achieving #1 Core-3 and Composite gains on 22-ch MI (`+9.91 / +14.02 pp`; `+SafeGate` `BadCh-Pop +26.35 pp`) and 28-ch DEAP (`+8.96 / +10.64 pp` on P1, `+5.18 / +5.19 pp` on P2, at `2.7×` lower latency than `BandRouteNet`)**, while transferring **zero-shot from 22-ch BCIC-IV-2a to 20-ch OpenBMI across all $N=54$ subjects** ($p \le 2.1\times 10^{-5}$ over `BandRouteNet_ZeroShot`, `ASR`, and `EEGDnet_Oracle`, retaining `84%` of within-hardware 5-fold CV) where fixed-channel `DenoFlow-MC` cannot execute.
+
+#### Table VII: Phase-6 Realism Stress Suite v2, Universal `SafeGate` Rescue & Cross-Hardware `SpatialBandFlow` Summary (P1 Gains in pp)
+
+| Suite & Cohort ($N$) | Method | $\Delta_{\text{clean}}$ | Core-3 Gain | Comp. `EOG+EMG` | Burst-25% | BadCh-Pop | Stream-Mix | Montage | Lat. (ms) |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|
+| **SSVEP BETA-40** 1.0 s (`bench->beta`, $N=70$) | `DenoFlow_MC` / **`+SafeGate`** | -0.80 / **`+0.35`** | +4.96 / **`+5.05`** | +2.53 / **`+3.02`** | +1.18 / **`+1.81`** | +1.13 / **`+29.80*`** | +1.42 / **`+2.15*`** | Fixed 9-ch | **3.7** / 5.4 |
+| | `SpatialBandFlow` / **`+SafeGate`** | -0.38 / **`+0.36`** | +2.26 / +2.75 | +2.29 / +2.60 | +1.20 / +1.57 | +26.75 / **`+30.32*`** | +1.04 / `+1.67*` | Any-$C$ | 7.8 / 9.6 |
+| **MI BCIC-IV-2a** LOSO (22-ch, $N=9$) | `DenoFlow_MC` / `+SafeGate` | -1.22 / **-0.17** | +9.07 / +6.78 | +13.05 / +8.43 | +11.94 / +10.73 | +8.01 / `+25.68*` | **`+4.72`** / +3.61 | Fixed 22-ch | **11.2** / 15.5 |
+| | **`SpatialBandFlow`** / **`+SafeGate`** | -2.33 / -0.31 | **`+9.91`** / +7.37 | **`+14.02`** / +9.61 | **`+12.31`** / +11.73 | +21.57 / **`+26.35*`** | +4.60 / +4.11 | Any-$C$ | 14.9 / 19.4 |
+| **MI OpenBMI** Cross-HW ($22\to 20$-ch, $N=54$) | `ASR` / `DenoFlow_MC` | +0.03 / N/A | +0.84 / N/A | +0.54 / N/A | +0.23 / N/A | +2.36 / N/A | +0.49 / N/A | 20-ch / Fails | **1.8** / — |
+| | `BandRouteNet_ZeroShot_BCIC2a` | +0.04 | +1.81 | +2.93 | +2.75 | +3.89 | +1.33 | 1-ch | 53.3 |
+| | **`SpatialBandFlow_ZeroShot`** / **`+SG`** | -0.44 / +0.24 | **`+2.66*`** / +2.27 | **`+3.82*`** / +3.46 | +3.33 / +3.11 | +7.85 / **`+9.68*`** | +1.52 / +1.69 | Any-$C$ ($22\to 20$) | 15.5 / 19.1 |
+| | **`SpatialBandFlow_OpenBMI_CV`** / **`+SG`** | +0.23 / **+0.30** | **`+3.17`** / +2.48 | **`+4.14`** / +3.40 | **`+3.47`** / +3.40 | +7.41 / **`+9.86*`** | **`+2.06`** / +1.77 | Any-$C$ (5-Fold) | 13.7 / 17.2 |
+| **Emotion DEAP** 5-Fold (28-ch, $N=20$) | `DenoFlow_MC` / `BandRouteNet` | -2.02 / **+0.25** | +5.32 / +8.50 | +5.69 / +10.24 | +2.85 / **+5.77** | +1.80 / +9.43 | +1.74 / +4.84 | 28-ch / 1-ch | **84.1** / 566.6 |
+| | **`SpatialBandFlow`** | +0.05 | **`+8.96*`** | **`+10.64*`** | +5.75 | **`+10.35`** | **`+4.90*`** | Any-$C$ | 208.7 |
+| **Sleep EDF-78** (`MASS->EDF`, $N=5^\dagger$, 0-Cal) | `DenoFlow_1D` / **`+SafeGate`** | -13.35 / -5.51 | -3.08 / `+5.07` | -10.26 / -2.62 | -11.02 / -2.32 | N/A | -10.33 / -2.69 | 1-ch | 11.9 / 13.4 |
+| | `SpatialBandFlow_1D` / **`+SafeGate`** | -12.17 / **-4.82** | +0.11 / **`+6.89`** | -8.18 / **-1.47** | -8.82 / **-1.43** | N/A | -8.82 / **-1.91** | Any-$C$ (1-ch) | **7.4** / 8.6 |
+
 ---
 
 ## VII. Discussion: Practitioner Guidelines and Limitations
 
-### Table VII: Practitioner Regime-Aware Selection Matrix for Downstream EEG Artifact Removal
+### Table VIII: Practitioner Regime-Aware Selection Matrix for Downstream EEG Artifact Removal
 
 | Target EEG Paradigm | Primary Physical Vulnerability | If Retraining Allowed | Best Plug-and-Play (P1) Denoiser | Recommended Safety / Diagnostic Check | Typical GPU/CPU Latency |
 |---|---|---|---|---|---|

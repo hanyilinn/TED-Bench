@@ -19,7 +19,18 @@ from mtb_eeg.denoiser.denoflow import (
     frequency_balanced_complex_spectral_loss,
 )
 from mtb_eeg.denoiser.neural import NEURAL_ARCHITECTURES, NeuralDenoiser
+from mtb_eeg.denoiser.safegate import SafeGateDenoiser, repair_bad_channels_per_trial
+from mtb_eeg.denoiser.spatial_bandflow import (
+    SpatialBandFlowDenoiser,
+    SpatialBandFlowModel,
+    SpatialBandFlowNet,
+)
 from mtb_eeg.evaluation.runner import evaluate
+from mtb_eeg.stress_v2 import (
+    compute_stream_mix_utility,
+    make_bad_channel_mixture,
+    make_burst_mixture,
+)
 
 __all__ = [
     "__version__",
@@ -39,5 +50,13 @@ __all__ = [
     "RectifiedFlowDenoiser",
     "DenoFlowDenoiser",
     "frequency_balanced_complex_spectral_loss",
+    "SafeGateDenoiser",
+    "repair_bad_channels_per_trial",
+    "SpatialBandFlowNet",
+    "SpatialBandFlowModel",
+    "SpatialBandFlowDenoiser",
+    "make_burst_mixture",
+    "make_bad_channel_mixture",
+    "compute_stream_mix_utility",
     "evaluate",
 ]
