@@ -36,7 +36,28 @@ from mtb_eeg.denoiser.denoflow import (
     frequency_balanced_complex_spectral_loss,
     overlap_add_multichannel,
 )
+from mtb_eeg.denoiser.diff_adn import (
+    DiffADN,
+    DiffADNDenoiser,
+    SeverityEstimator,
+)
+from mtb_eeg.denoiser.eegdfus import (
+    EEGDfusBackbone,
+    EEGDfusDDPM,
+    EEGDfusDenoiser,
+)
+from mtb_eeg.denoiser.mtgnet import (
+    GuidanceNetwork,
+    MTGNet,
+    MTGNetDenoiser,
+)
 from mtb_eeg.denoiser.neural import NEURAL_ARCHITECTURES, NeuralDenoiser
+from mtb_eeg.denoiser.standnet import (
+    PureLIFNode,
+    STANDNet,
+    STANDNetDenoiser,
+    load_standnet_state_dict,
+)
 from mtb_eeg.denoiser.safegate import SafeGateDenoiser, repair_bad_channels_per_trial
 from mtb_eeg.denoiser.spatial_bandflow import (
     CANONICAL_6BANDS_HZ,
@@ -60,6 +81,19 @@ __all__ = [
     "ICAICLabelDenoiser",
     "NeuralDenoiser",
     "NEURAL_ARCHITECTURES",
+    "DiffADN",
+    "DiffADNDenoiser",
+    "SeverityEstimator",
+    "EEGDfusBackbone",
+    "EEGDfusDDPM",
+    "EEGDfusDenoiser",
+    "GuidanceNetwork",
+    "MTGNet",
+    "MTGNetDenoiser",
+    "PureLIFNode",
+    "STANDNet",
+    "STANDNetDenoiser",
+    "load_standnet_state_dict",
     "BandRouteNet",
     "BandRouteNetConfig",
     "BandRouteNetDenoiser",

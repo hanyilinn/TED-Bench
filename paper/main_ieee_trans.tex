@@ -23,474 +23,360 @@
 
 \begin{document}
 
-\title{When Waveform Reconstruction Lies to Downstream Decoding: Multi-Task Benchmarking, Proxy Failure Modes, and Regime-Specialized EEG Artifact Removal}
+\title{Beyond Waveform Reconstruction: A Unified Multi-Task Downstream Benchmark of Deep EEG Denoising Models}
 
 \author{MTB-EEG Benchmark Consortium%
-\thanks{Manuscript prepared in IEEE Transactions format (Post-Peer-Review Revision v1). Reproducible evaluation code, unit-paired CSV/JSON leaderboards, statistical test logs, and SHA-256-verified model/decoder bundles are publicly released in the \texttt{MTB-EEG} repository under Apache License 2.0.}}
+\thanks{Manuscript prepared in IEEE Transactions journal format (v2.0 Unified Dual-Track 18-Method Release). All reproducible evaluation scripts, faithful implementations, unit-paired CSV/Markdown leaderboards, statistical test logs, and SHA-256-verified evaluation bundles are publicly released in the \texttt{MTB-EEG} repository under Apache License 2.0.}}
 
 \markboth{IEEE TRANSACTIONS ON NEURAL SYSTEMS AND REHABILITATION ENGINEERING}%
-{MTB-EEG: MULTI-TASK BENCHMARKING AND REGIME-SPECIALIZED EEG ARTIFACT REMOVAL}
+{MTB-EEG: A UNIFIED MULTI-TASK DOWNSTREAM BENCHMARK OF DEEP EEG DENOISING MODELS}
 
 \maketitle
 
 \begin{abstract}
-Deep electroencephalography (EEG) artifact-removal models are predominantly developed and ranked on single-channel synthetic waveform reconstruction metrics---such as relative root-mean-square error (RRMSE), correlation coefficient (CC), and signal-to-noise ratio improvement ($\Delta$SNR)---without testing whether denoising actually helps downstream clinical or brain--computer interface (BCI) decoders. We present \textbf{MTB-EEG}, a leakage-safe, four-layer multi-task benchmark spanning \textbf{1,168,508} unit-paired baseline evaluation cells (plus 985 cross-subject/cross-dataset mechanistic, proxy-audit, and factorial shards) across four distinct physiological regimes---motor imagery (MI), sleep staging, emotion recognition, and steady-state visual evoked potentials (SSVEP)---covering 7 public datasets, 9 frozen/co-trained decoders, 4 held-out artifact families, 11 SNRs, 3 deployment protocols, and 18 classical, spatial, and neural denoisers. MTB-EEG uncovers four foundational findings. First, waveform fidelity frequently decouples from---and in generic sleep staging ($-8.40$ to $-24.48\pp$) and SSVEP ($-3.06$ to $-29.46\pp$) actively harms---plug-and-play decoding due to $1/f$ spectral bias, clean-signal neural theft, and spatial covariance distortion, whereas blind spatial Artifact Subspace Reconstruction (\texttt{ASR}, $+2.47\pp$) and passband filtering remain positive under composite multi-artifact (\texttt{EOG+EMG}) stress where every oracle single-artifact neural baseline turns negative. Second, auditing concurrent removal-faithfulness frameworks (\emph{TriX-EEG}) across all four tasks shows that composite faithfulness (\texttt{FS}) collapses outside MI ($\rho=+0.024$ to $+0.449$ in Sleep and SSVEP), while we prove and correct a sign-flip pathology in black-box Band Artifact Consistency (\texttt{BAC}) that inverts correlation on DEAP from $\rho=-0.500$ to $+0.976$, and introduce complex-spectral \textbf{Task-Band Conditional Neural Leakage ($\text{CNL}_b$)} ($\rho=+0.926$ to $+0.976$). Third, a head-to-head zero-subject-leakage comparison and $2\times 2$ factorial ablation between multi-channel rectified flow (\texttt{DenoFlow-MC+ComplexSpec}) and single-channel 6-band routing (\texttt{BandRouteNet}) reveals a sharp \textbf{physiological regime split}: multi-channel spatial flow dominates spatially coupled, phase-locked SSVEP ($+14.27/+9.85\pp$ vs.\ $+0.36/+1.05\pp$ at Core-3-SNR, $p=2.9\times 10^{-10}$; $+17.84/+13.16\pp$ across 4 SNRs) and 22-channel MI ($+10.81/+7.34\pp$, composite $+13.88/+12.23\pp$, $p\le 7.8\times 10^{-3}$) at $6.3\text{--}18.5\times$ lower multi-channel latency ($56.7$ vs.\ $699.6$\,ms on 28-ch DEAP), whereas 6-band temporal routing excels on single-channel sleep staging ($+13.97/+20.13\pp$ on MASS-SS3; $+2.83/+8.37\pp$ cross-montage on Sleep-EDF-78) and 4\,s broadband DEAP emotion decoding ($+8.50\pp$, composite $+10.24\pp$, $p\le 5.9\times 10^{-4}$). Fourth, across 198 Realism v2 shards (non-stationary bursts, electrode-pop sensor faults, continuous clean/noisy streams, and cross-hardware montage shifts), a model-agnostic \textbf{\texttt{SafeGate}} wrapper rescues zero-calibration sleep slow-wave collapse by $+17.27\text{--}+29.75\pp$ and boosts bad-channel pop recovery by $+17.67\text{--}+40.74\pp$ ($p\le 3.9\times 10^{-3}$), while a unified any-montage \textbf{\texttt{SpatialBandFlow}} architecture ($0.56$M params) bridges the 2-vs-2 split---simultaneously leading 22-ch MI ($+9.91/+14.02\pp$) and 28-ch DEAP ($+8.96/+10.64\pp$ at $2.7\times$ lower latency than \texttt{BandRouteNet}) and transferring zero-shot from 22-channel BCIC-IV-2a to 20-channel OpenBMI ($N=54$, $p\le 2.1\times 10^{-5}$) where fixed-channel \texttt{DenoFlow-MC} cannot execute.
+Deep electroencephalography (EEG) artifact-removal networks are predominantly developed and ranked using synthetic single-channel waveform reconstruction metrics---relative root-mean-square error (RRMSE), correlation coefficient (CC), and signal-to-noise ratio improvement ($\Delta$SNR)---or evaluated ad hoc on a single self-selected downstream task without standardized preprocessing, leakage controls, or fair cross-architecture comparisons. To resolve this evaluation gap, we introduce \textbf{MTB-EEG v2.0}, a unified, leakage-safe multi-task downstream benchmark spanning \textbf{four physiologically orthogonal EEG paradigms}---motor imagery (\textbf{MI}, BCIC-IV-2a, $22$-ch), emotion recognition (\textbf{DEAP}, $28$-ch), sleep staging (\textbf{MASS-SS3}, $1$-ch), and steady-state visual evoked potentials (\textbf{SSVEP}, Benchmark-40, $9$-ch)---paired with \textbf{9 canonical decoders}, \textbf{4 held-out physiological artifact families} (\texttt{EOG}, \texttt{EMG}, \texttt{ECG}, \texttt{motion}) plus composite \texttt{EOG+EMG} stress, and \textbf{18 published denoising methods} (3 classical/spatial baselines, 14 single-channel 1D neural architectures spanning 2021--2026 including \texttt{SimpleCNN}, \texttt{ResCNN}, \texttt{EEGDnet}, \texttt{EEGIFNet}, \texttt{GCTNet}, \texttt{CT-DCENet}, \texttt{DuoCL}, \texttt{EEGDiR}, \texttt{EEGDfus}, \texttt{STAND-Net}, \texttt{BandRouteNet}, \texttt{DenoFlow-1D}, \texttt{Diff-ADN}, and \texttt{MTGNet}, plus multi-channel spatial reference \texttt{DenoFlow-MC}). To ensure strict fairness, every neural denoiser is evaluated under identical physiological passband alignment across two leakage-free tracks: \textbf{Track 1 (Zero-Shot Pretrained)} using EEGDenoiseNet-trained weights and \textbf{Track 2 (Unified Cross-Subject Fine-Tuned)} using blind multi-artifact and clean-preservation task-domain adaptation. Controlled preprocessing and interface ablations reveal why naive zero-shot deployment fails and why transplanting multi-channel \texttt{trial\_rms+ComplexSpec} recipes destabilizes 1D models, whereas per-channel native-loss cross-subject fine-tuning unlocks massive cross-task gains (e.g., flipping 13/14 single-channel models strongly positive on Sleep by up to $+47.86\pp$ and turning 7/14 positive on deep SSVEP decoders). Crucially, MTB-EEG exposes sharp \textbf{waveform-vs.-decoding decoupling and architectural regime specialization}: \texttt{MTGNet} achieves the highest synthetic EEGDenoiseNet reconstruction ($\text{CC}=0.9626$ EOG, $0.9274$ EMG) and ranks \#1 on Sleep ($+16.94\pp$) and \#2 on Emotion ($+10.31\pp$, trailing \texttt{DenoFlow-1D} at $+10.36\pp$), yet degrades SSVEP ($-5.13\pp$) at $7.1$\,s/trial latency; compact gated residual refinement (\texttt{Diff-ADN}, $255$K params) achieves the best 4-task single-channel mean ($+8.38\pp$, ranking \#1 1D on MI at $+7.14\pp$ and \#1 1D on SSVEP at $+4.13\pp$); and a controlled identical-backbone comparison between \texttt{DenoFlow-1D} and \texttt{DenoFlow-MC} proves that multi-channel spatial geometry yields a $+15.63\pp$ SSVEP leap ($+12.06$ vs.\ $-3.57\pp$) and $13.5\times$ faster 28-channel inference while 1D temporal modeling leads broadband DEAP by $+5.04\pp$. Finally, auditing deployment protocols (\textbf{P1} frozen-clean vs.\ \textbf{P2} noise-augmented) and signal-level faithfulness proxies (\emph{TriX-EEG} \texttt{FS}/\texttt{BAC}) yields concrete, regime-aware selection guidelines for EEG practitioners.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Electroencephalography (EEG), artifact removal, benchmark, brain--computer interface (BCI), motor imagery, sleep staging, SSVEP, emotion recognition, rectified flow, explainable evaluation.
+Electroencephalography (EEG), artifact removal, multi-task benchmark, brain--computer interface (BCI), motor imagery, sleep staging, emotion recognition, SSVEP, deep denoising, cross-subject generalization.
 \end{IEEEkeywords}
 
 \section{Introduction}
-\IEEEPARstart{S}{calp} electroencephalography (EEG) provides noninvasive millisecond-resolution access to cortical dynamics across clinical neurodiagnostics and brain--computer interfaces (BCIs), yet recordings outside shielded laboratories are pervasively contaminated by ocular (EOG), myogenic (EMG), cardiac (ECG), and motion artifacts whose amplitudes often exceed underlying neural oscillations by an order of magnitude~\cite{uriguen2015eeg,islam2016methods,sweeney2012artifact}. Following the release of paired semi-synthetic benchmarks such as EEGDenoiseNet~\cite{zhang2021eegdenoisenet}, dozens of deep 1D convolutional, recurrent, transformer, hybrid time--frequency, diffusion, and flow-matching architectures have reported rapid gains in waveform reconstruction~\cite{pu2022eegdnet,wang2024eegifnet,cui2024ctdcenet,yin2023gctnet,xiong2024duocl,chen2024eegdir,he2027denoflow,lam2026bandroutenet}.
+\IEEEPARstart{S}{calp} electroencephalography (EEG) provides noninvasive millisecond-resolution access to cortical dynamics across clinical sleep scoring, affective computing, and brain--computer interfaces (BCIs), yet real-world recordings are severely contaminated by ocular (EOG), myogenic (EMG), cardiac (ECG), and motion artifacts whose amplitudes often dwarf neural oscillations~\cite{uriguen2015eeg,islam2016methods,sweeney2012artifact}. Following the release of paired semi-synthetic benchmarks such as EEGDenoiseNet~\cite{zhang2021eegdenoisenet}, deep EEG denoising has expanded rapidly across convolutional, transformer, interactive time--frequency, state-space, spiking, diffusion, flow-matching, and Mamba-hybrid architectures~\cite{pu2022eegdnet,wang2024eegifnet,yin2023gctnet,cui2024ctdcenet,xiong2024duocl,chen2024eegdir,huang2025eegdfus,zhang2026standnet,lam2026bandroutenet,he2027denoflow,jamil2026diffadn,hu2026mtgnet}.
 
-Despite impressive waveform correlation coefficients ($\text{CC} > 0.90$) and signal-to-noise ratio improvements ($\Delta\text{SNR} > 10\dB$) on held-out synthetic segments, a troubling disconnect persists when neural denoisers are inserted ahead of real downstream decoders~\cite{barachant2012multiclass,lawhern2018eegnet,supratak2017deepsleepnet,eldele2021attnsleep,ding2022tsception,chen2015fbcca}. Practitioners repeatedly encounter three unanswered questions:
+Despite impressive synthetic reconstruction numbers ($\text{CC} > 0.94$, $\Delta\text{SNR} > 12\dB$) on isolated 2\,s EEGDenoiseNet crops, the ultimate purpose of EEG denoising is to \emph{improve downstream neural decoding}. Yet the field currently lacks a unified, fair downstream benchmark. Existing papers exhibit three structural limitations:
 \begin{enumerate}
-    \item \emph{Does better waveform reconstruction guarantee better task decoding?} Different EEG paradigms encode information in fundamentally distinct physical substrates: spatial $\mu/\beta$ event-related desynchronization/synchronization (ERD/ERS) covariance in motor imagery (MI)~\cite{blankertz2008optimizing}, slow-wave $\delta$ ($0.5\text{--}4$\,Hz) and spindle ($12\text{--}16$\,Hz) morphology in sleep staging~\cite{iber2007aasm}, multi-second broadband spectral envelopes in affective computing~\cite{koelstra2012deap}, and narrowband phase-locked harmonics ($f_0, 2f_0, 3f_0, 4f_0$) in steady-state visual evoked potentials (SSVEP)~\cite{wang2017benchmark,liu2020beta}. A single-channel MSE-trained network that smooths high-frequency transients or suppresses slow-wave baselines can simultaneously improve broadband RRMSE while erasing task-defining neural features.
-    \item \emph{How do deployment protocols and realism stressors alter rankings?} Most studies test only single-artifact, oracle-checkpoint plug-and-play inference on clean-trained classifiers (\textbf{P1}), ignoring whether test-time denoising adds value over a noise-augmented classifier (\textbf{P2}), whether co-training the decoder with the denoiser (\textbf{P3}) compensates for spectral drift, what damage the denoiser inflicts on artifact-free segments (\emph{clean preservation}), and how oracle single-artifact checkpoints behave under realistic composite \texttt{EOG+EMG} contamination or artifact-type mismatch.
-    \item \emph{Can explainable signal-level proxies replace multi-task downstream evaluation?} Concurrent work \emph{TriX-EEG}~\cite{lam2026trix} recently proposed complementing signal validity (\texttt{DS}) with removal faithfulness (\texttt{FS}, decomposing artifact gain error \texttt{AGE} and conditional neural leakage \texttt{CNL}) and gradient/intervention-based explanation reliability (\texttt{RS}, including Band Artifact Consistency \texttt{BAC}), aggregating them into a single Trustworthy Denoising Score (\texttt{TDS}). However, whether reference- or perturbation-based proxies remain rank-consistent with downstream decoding outside single-channel MI---and whether black-box spectral deletion metrics are mathematically sound---has never been tested across heterogeneous physiological regimes.
+    \item \textbf{Over-Reliance on Synthetic Waveform Metrics}: Ranking models solely by broadband time-domain RRMSE, CC, and $\Delta$SNR implicitly assumes that lower $L_2$ reconstruction error monotonically translates into higher downstream accuracy. However, distinct EEG paradigms rely on orthogonal physical substrates: sensorimotor $\mu/\beta$ ($8\text{--}30$\,Hz) spatial covariance in motor imagery (MI)~\cite{blankertz2008optimizing}, slow-wave $\delta$ ($0.5\text{--}4$\,Hz) and spindle ($12\text{--}16$\,Hz) morphology in sleep staging~\cite{iber2007aasm}, multi-second broadband fronto-temporal envelopes ($4\text{--}45$\,Hz) in emotion recognition~\cite{koelstra2012deap}, and narrowband phase-locked harmonics ($f_0\dots 4f_0$, $8\text{--}80$\,Hz) in steady-state visual evoked potentials (SSVEP)~\cite{wang2017benchmark}. A denoiser that smooths high-frequency harmonics or strips slow waves can simultaneously achieve top synthetic CC while crippling downstream classification.
+    \item \textbf{Fragmented Single-Task Evaluation \& Non-Unified Preprocessing}: When denoising papers do report downstream decoding, each typically tests one self-selected dataset and classifier (e.g., within-subject SSVEP~\cite{he2027denoflow} or single-channel MI~\cite{lam2026trix}) with inconsistent bandpass filtering, channel normalization, SNR calibration, and train/test leakage controls, making cross-paper comparison impossible.
+    \item \textbf{Unclear Boundary Between Pipeline Mismatch and Architectural Limits}: Plug-and-play insertion of off-the-shelf EEGDenoiseNet weights into downstream pipelines frequently yields negative gains---especially in Sleep and SSVEP---leaving practitioners unable to distinguish whether failures arise from fixable preprocessing/fine-tuning mismatches (passband alignment, standardization mode, task-domain adaptation) or fundamental architectural ceilings (e.g., channel-independent 1D filtering vs.\ multi-channel spatial modeling).
 \end{enumerate}
 
-To resolve these questions from first principles, we build and release \textbf{MTB-EEG} (\emph{Multi-Task Downstream Evaluation Benchmark for EEG Denoising Models}). MTB-EEG standardizes a leakage-safe, four-layer evaluation engine across \textbf{four tasks, seven public cohorts, nine canonical decoders, three deployment protocols (P1/P2/P3), clean-preservation safety controls, composite/mismatch stress tests, and hardware efficiency profiling}, encompassing \textbf{1,168,508} paired baseline cells and 985 cross-subject/cross-dataset mechanistic, proxy-audit, and factorial shards.
-
-Crucially, MTB-EEG goes beyond passive diagnosis. Triggered by two counterintuitive anomalies in our v1.0 benchmark---universal negative plug-and-play gains on SSVEP ($-3.06$ to $-29.46\pp$) and catastrophic slow-wave collapse on generic sleep staging ($-8.40$ to $-24.48\pp$)---we perform a first-principles physical audit drawing upon multi-channel rectified flow (\emph{DenoFlow}~\cite{he2027denoflow}) and single-channel 6-band adaptive routing (\emph{BandRouteNet}~\cite{lam2026bandroutenet,lam2026trix}). Our main contributions are fivefold:
+To close this gap, we build and release \textbf{MTB-EEG v2.0} (\emph{Multi-Task Downstream Evaluation Benchmark for EEG Denoising Models}), standardizing a strictly leakage-safe evaluation engine across \textbf{four canonical EEG tasks, nine representative decoders, four held-out artifact families plus composite \texttt{EOG+EMG} stress, multiple deployment protocols (\textbf{P1} frozen-clean vs.\ \textbf{P2} noise-augmented), clean-signal safety controls, and hardware latency profiling}, benchmarking \textbf{18 published classical, spatial, and deep EEG denoising methods} under identical preprocessing and dual-track fair rules. Our core contributions are fourfold:
 \begin{enumerate}
-    \item \textbf{Leakage-Safe Four-Layer Multi-Task Benchmark}: We establish MTB-EEG across MI (BCIC-IV-2a, OpenBMI), Sleep Staging (Sleep-EDF-78, MASS-SS3), Emotion Recognition (DEAP), and SSVEP (Tsinghua Benchmark-40, BETA-40), enforcing disjoint train/test artifact pools, SHA-256 input parity, same-domain signal auditing, and independent-unit paired inference (5,000$\times$ cluster bootstrap 95\% confidence intervals and Holm--Bonferroni Wilcoxon $q$-values without pseudoreplication).
-    \item \textbf{Protocol Disentanglement \& Realism Stress Discovery}: Across 16 v1.0 baselines, we demonstrate sharp cross-task rank inversions between Emotion/MI and Sleep/SSVEP, quantify when \textbf{P2} noise augmentation renders \textbf{P1} denoising redundant, show that lightweight residual blending ($\alpha \in \{0.2, 0.5\}$) rescues generic sleep collapse ($-31.05\pp \to -0.53\pp$ clean distortion), and reveal that blind classical/spatial methods (\texttt{ASR}, \texttt{BandpassNotch}) outperform all oracle single-artifact neural models under composite \texttt{EOG+EMG} and prior-mismatch stress.
-    \item \textbf{Cross-Task Audit of Removal Faithfulness \& \texttt{BAC} Sign-Flip Theorem}: Evaluating \emph{TriX-EEG} metrics across all 74 multi-task audit units, we replicate \texttt{FS}'s validity in single-artifact MI ($\rho=+0.768/+0.861$) but expose its collapse in Sleep ($\rho=+0.167/+0.024$) and SSVEP ($\rho=+0.274/+0.449$) due to \texttt{AGE}--\texttt{CNL} cancellation. We prove mathematically (Proposition~\ref{prop:bac}) that \emph{TriX-EEG}'s Eq.~(31) black-box \texttt{BAC} suffers a sign-flip pathology by perturbing reconstructed output $f_\theta(\mathbf{y})$ instead of removed artifact $\hat{\mathbf{a}}(\mathbf{y})=\mathbf{y}-f_\theta(\mathbf{y})$---scoring an ideal 4\,Hz high-pass EOG remover $3.6\times$ below \texttt{Identity} ($0.124$ vs.\ $0.449$) and inverting DEAP rank correlation ($\rho=-0.500 \to +0.976$ once corrected)---and propose complex-spectral \textbf{Task-Band $\text{CNL}_b$}, which restores Sleep/SSVEP correlation to $\rho=+0.926\text{--}+0.976$.
-    \item \textbf{First-Principles SSVEP Cure}: We identify four physical causes of SSVEP denoising failure (out-of-band SNR dilution where nominal $0\dB$ EOG yields $+22.94\dB$ in-band $[8\text{--}80\,\text{Hz}]$ SNR; 1D $1/f$ MSE erasing $2f_0\text{--}4f_0$ harmonics to $37\%$; analytic per-trial $\mathbf{S}_{xx}^{-1}$ whitening in \texttt{FBCCA} vs.\ frozen spatial weights in deep decoders; and channel-independent covariance breakage). Designing a label-free multi-channel blind rectified-flow denoiser with trial-global RMS normalization and frequency-balanced complex-spectral loss (\texttt{DenoFlow-MC+ComplexSpec}) recovers $+17.84/+13.16\pp$ on unseen Benchmark-40 and $+7.55/+14.25\pp$ on unseen BETA-40 across 4 SNRs ($+14.27/+9.85\pp$ and $+5.55/+11.12\pp$ at Core-3-SNR) with $\ge 97\%$ harmonic retention.
-    \item \textbf{Cross-Paradigm Showdown, $2\times 2$ Factorial Disentanglement, \& Regime-Specialization Law}: Comparing \texttt{BandRouteNet} and \texttt{DenoFlow-MC} under identical zero-target-subject-leakage blind training across all four tasks---augmented by a controlled $2\times 2$ factorial ablation (\texttt{BandRouteNet+ComplexSpec})---proves that multi-channel spatial geometry (not spectral loss alone) drives SSVEP and MI gains while achieving $6.3\text{--}18.5\times$ lower multi-channel latency via $\mathcal{O}(1)$ Stage-1 spatial collapse, whereas 1D 6-band routing excels on single-channel Sleep ($+2.83/+8.37\pp$ cross-montage without manual $\alpha$) and 4\,s broadband DEAP emotion decoding ($+8.50\pp$, composite $+10.24\pp$).
+    \item \textbf{Unified Dual-Track Multi-Task Benchmark of 18 Published Methods}: We implement, verify, and evaluate 3 classical/spatial baselines (\texttt{BandpassNotch}, \texttt{WaveletBayes}, \texttt{ASR}), 14 published single-channel neural architectures spanning 2021--2026 (\texttt{SimpleCNN}, \texttt{ResCNN}, \texttt{EEGDnet}, \texttt{EEGIFNet}, \texttt{GCTNet}, \texttt{CT-DCENet}, \texttt{DuoCL}, \texttt{EEGDiR}, \texttt{EEGDfus}, \texttt{STAND-Net}, \texttt{BandRouteNet}, \texttt{DenoFlow-1D}, \texttt{Diff-ADN}, \texttt{MTGNet}), and 1 published multi-channel spatial reference (\texttt{DenoFlow-MC}) across MI, Emotion, Sleep, and SSVEP under both \textbf{Track 1 (Zero-Shot Task-Aligned)} and \textbf{Track 2 (Unified Cross-Subject Blind Fine-Tuned)} protocols, with zero target-subject or test-artifact leakage and cluster-bootstrap/Holm--Bonferroni statistical rigor.
+    \item \textbf{Controlled Preprocessing \& Interface Ablation Ladder}: Across 5 classic 1D architectures, we systematically isolate passband alignment, per-channel standardization with native loss, and cross-subject task-domain fine-tuning---demonstrating why task-aligned \texttt{per\_channel} native-loss adaptation rescues Sleep ($-20.97\pp \to +10.64\pp$) and deep SSVEP ($-13.95\pp \to -0.17\pp$, flipping 3/5 positive), whereas naively transplanting multi-channel \texttt{trial\_rms+ComplexSpec} onto 1D models destabilizes training and degrades SSVEP to $-3.44\pp$.
+    \item \textbf{Discovery of Waveform-vs.-Decoding Decoupling and Architectural Regime Specialization}: Our unified 18-method matrix uncovers sharp task-dependent rank inversions: 2D STFT Mamba-Transformer \texttt{MTGNet} leads EEGDenoiseNet waveform fidelity ($\text{CC}=0.9626$ EOG, $0.9274$ EMG) and tops Sleep ($+16.94\pp$) while placing \#2 on DEAP Emotion ($+10.31\pp$, $0.05\pp$ behind \texttt{DenoFlow-1D}'s $+10.36\pp$) yet harms SSVEP ($-5.13\pp$) at high latency; lightweight gated residual refinement (\texttt{Diff-ADN}, $255$K params) attains the highest 4-task single-channel mean ($+8.38\pp$), ranking \#1 1D on MI ($+7.14\pp$) and \#1 1D on SSVEP ($+4.13\pp$, and the only 1D model positive overall including \texttt{FBCCA} at $+0.71\pp$); and an identical-architecture comparison between \texttt{DenoFlow-1D} and \texttt{DenoFlow-MC} isolates a $+15.63\pp$ pure spatial advantage on SSVEP ($+12.06$ vs.\ $-3.57\pp$) alongside a $+5.04\pp$ 1D advantage on broadband DEAP ($+10.36$ vs.\ $+5.32\pp$).
+    \item \textbf{Protocol Disentanglement, Diagnostic Proxy Audit, and Practitioner Guidelines}: Comparing \textbf{P1} vs.\ \textbf{P2} reveals that noise-augmented decoders make test-time denoising redundant in Sleep yet leave $+3.7\text{--}+11.2\pp$ non-redundant utility in SSVEP, DEAP, and MI. Auditing signal/faithfulness proxies (\emph{TriX-EEG} \texttt{FS}/\texttt{BAC}~\cite{lam2026trix}) confirms a mathematical sign-flip in output-perturbed \texttt{BAC} (corrected via removed-artifact perturbation) and shows that complex-spectral task-band $\text{CNL}_b$ explains harmonic/slow-wave theft without replacing direct multi-task downstream testing.
 \end{enumerate}
 
 \section{Related Work}
-\subsection{Classical, Spatial, and Deep EEG Artifact Removal}
-Classical EEG preprocessing relies on zero-phase bandpass/notch filtering, wavelet thresholding~\cite{donoho1995adapting}, blind source separation via Independent Component Analysis with automated component classification (\texttt{ICA-ICLabel})~\cite{piontonachini2019iclabel}, and Riemannian/PCA subspace rejection via Artifact Subspace Reconstruction (\texttt{ASR})~\cite{mullen2015real,blum2019riemannian}. While calibration-light and blind to artifact identity, linear spatial filters require multi-channel montages and struggle when myogenic spectra overlap broadband cortical activity.
+\subsection{Evolution of EEG Artifact Removal Architectures (2015--2026)}
+Classical EEG denoising employs zero-phase bandpass/notch filtering, wavelet thresholding (\texttt{WaveletBayes})~\cite{donoho1995adapting}, blind source separation via Independent Component Analysis (\texttt{ICA-ICLabel})~\cite{piontonachini2019iclabel}, and PCA/Riemannian subspace rejection via Artifact Subspace Reconstruction (\texttt{ASR})~\cite{mullen2015real,blum2019riemannian}. While blind to artifact identity and lightweight, linear spatial filters require multi-channel montages and struggle when broadband myogenic noise overlaps cortical rhythms.
 
-Following EEGDenoiseNet~\cite{zhang2021eegdenoisenet}, supervised neural denoisers framed artifact removal as single-channel 1D waveform regression $\hat{\mathbf{x}} = f_\theta(\mathbf{y})$, spanning CNN/ResNet backbones (\texttt{SimpleCNN}, \texttt{FCNN}, \texttt{ResCNN})~\cite{zhang2021eegdenoisenet}, self-attention and transformer hybrids (\texttt{EEGDnet}~\cite{pu2022eegdnet}, \texttt{CT-DCENet}~\cite{cui2024ctdcenet}, \texttt{GCTNet}~\cite{yin2023gctnet}), interactive frequency--time networks (\texttt{EEGIFNet}~\cite{wang2024eegifnet}), dual-branch/complex convolutions (\texttt{DuoCL}~\cite{xiong2024duocl}, \texttt{ComplexCNN}), state-space/recurrent hybrids (\texttt{EEGDiR}~\cite{chen2024eegdir}), and adaptive 6-band FFT routing (\texttt{BandRouteNet} / \texttt{BRAANetV2}~\cite{lam2026bandroutenet}). Nearly all of these architectures process each electrode independently ($\texttt{[B,C,T]} \to \texttt{[B*C,1,T]}$) under per-channel standardization and time-domain $L_1$/$L_2$ objectives, requiring separate oracle checkpoints for EOG versus EMG. Recently, He \emph{et al.}~\cite{he2027denoflow} introduced \emph{DenoFlow} for within-subject SSVEP denoising, coupling multi-channel spatial--temporal rectified flow~\cite{liu2023flow} with an auxiliary supervised task-classifier loss. MTB-EEG generalizes rectified-flow denoising into a strictly \emph{label-free, zero-subject-leakage} cross-dataset/cross-task paradigm via frequency-balanced complex-spectral supervision and benchmarks it directly against \texttt{BandRouteNet} and 16 classical/neural baselines.
+Driven by EEGDenoiseNet~\cite{zhang2021eegdenoisenet}, supervised neural EEG denoising evolved rapidly across six architectural generations:
+\begin{itemize}
+    \item \textbf{1D Convolutional Backbones}: \texttt{SimpleCNN} and \texttt{ResCNN}~\cite{zhang2021eegdenoisenet} established end-to-end 1D temporal waveform regression over 2\,s (512-sample) windows at $256$\,Hz.
+    \item \textbf{Transformer and Time--Frequency Hybrids}: \texttt{EEGDnet}~\cite{pu2022eegdnet} introduced compact non-local self-attention ($0.18$M params); \texttt{EEGIFNet}~\cite{wang2024eegifnet} decoupled interactive clean/artifact branches; \texttt{GCTNet}~\cite{yin2023gctnet}, \texttt{CT-DCENet}~\cite{cui2024ctdcenet}, and \texttt{DuoCL}~\cite{xiong2024duocl} combined multi-scale convolutions with global attention or dual-branch collaborative objectives.
+    \item \textbf{State-Space, Spiking, and Multi-Band Routing Models}: \texttt{EEGDiR}~\cite{chen2024eegdir} leveraged retentive/state-space recurrence; \texttt{STAND-Net}~\cite{zhang2026standnet} introduced a spiking temporal-attention autoencoder with leaky integrate-and-fire neurons; and \texttt{BandRouteNet} (\texttt{BRAANetV2})~\cite{lam2026bandroutenet} routed 6 FFT physiological sub-bands through adaptive FiLM-conditioned BiGRU gates.
+    \item \textbf{Generative Diffusion and Flow-Matching Models}: \texttt{EEGDfus}~\cite{huang2025eegdfus} applied 50-step conditional DDPM denoising in the waveform domain; \texttt{Diff-ADN}~\cite{jamil2026diffadn} replaced expensive iterative reverse sampling with a compact ($255$K-param) hybrid generator followed by diffusion-guided deterministic residual refinement and a learned severity estimator; and \texttt{DenoFlow}~\cite{he2027denoflow} introduced 4-step rectified flow matching~\cite{liu2023flow} operating jointly across multi-channel SSVEP electrodes.
+    \item \textbf{2D Time--Frequency Mamba-Transformer Hybrids}: \texttt{MTGNet}~\cite{hu2026mtgnet} transformed EEG into compressed complex STFT spectrograms ($256/32$ Hann, $c=0.3$), combining a spectrally aware noise-severity guidance network with 6 parallel 4-directional Mamba (SS2D) and Frequency--Time Transformer blocks.
+\end{itemize}
+Crucially, these 14 neural architectures have never been evaluated side by side on the same four downstream EEG paradigms under unified preprocessing, strict cross-subject/cross-dataset splits, and identical hardware profiling.
 
-\subsection{EEG Denoising Benchmarks and Explainable Evaluation}
-Existing evaluations suffer from three structural blind spots. First, signal-only benchmarks~\cite{zhang2021eegdenoisenet} report waveform RRMSE, CC, and $\Delta$SNR on 2\,s single-channel crops without downstream decoders, implicitly assuming monotonic alignment between $L_2$ reconstruction and neural discriminability. Second, task-coupled studies typically test a single paradigm (within-dataset SSVEP~\cite{he2027denoflow} or single-channel C3/C4 MI~\cite{lam2026trix}) under clean-trained classifiers (\textbf{P1}), omitting noise-augmented (\textbf{P2}) and co-trained (\textbf{P3}) baselines, clean-input distortion controls, and multi-artifact mismatch stressors. Third, \emph{TriX-EEG}~\cite{lam2026trix} recently decomposed artifact removal into Signal Validity (\texttt{DS}), Removal Faithfulness (\texttt{FS}), and Explanation Reliability (\texttt{RS}), condensed into a geometric-mean scalar (\texttt{TDS}). Auditing \emph{TriX-EEG} across four physiologically distinct tasks and three deployment protocols delineates exactly where faithfulness and attribution proxies succeed, where they fail, and why stratified multi-task downstream evaluation cannot be collapsed into any single scalar score.
+\subsection{EEG Denoising Benchmarks and Faithfulness Proxies}
+Existing evaluations exhibit three blind spots. First, signal-only benchmarks~\cite{zhang2021eegdenoisenet} measure RRMSE, CC, and $\Delta$SNR on isolated 2\,s resting-state crops, leaving downstream decoding utility untested. Second, task-oriented studies typically benchmark 2--5 methods on a single dataset with disparate preprocessing pipelines and clean-trained classifiers only (\textbf{P1}), omitting noise-augmented decoders (\textbf{P2}), clean-signal preservation ($\Delta_{\text{clean}}$), and composite multi-artifact stress. Third, concurrent work \emph{TriX-EEG}~\cite{lam2026trix} proposed proxy metrics for signal validity (\texttt{DS}), removal faithfulness (\texttt{FS}, combining Artifact Gain Error \texttt{AGE} and Conditional Neural Leakage \texttt{CNL}), and perturbation-based Band Artifact Consistency (\texttt{BAC}). Our benchmark evaluates both direct multi-task downstream decoding and these signal/faithfulness diagnostics across all four regimes, delineating where proxies succeed and why they cannot replace downstream evaluation.
 
-\section{The MTB-EEG Benchmark and Four-Layer Protocol}
+\section{The MTB-EEG v2.0 Benchmark and Unified Dual-Track Protocol}
 
 \begin{table*}[t]
 \centering
-\caption{Unified Scope of the MTB-EEG Multi-Task Downstream Benchmark (v1.0 Baseline Matrix + Phase 3--5 Cross-Subject Audits)}
+\caption{Unified Scope of the MTB-EEG v2.0 Four-Task Multi-Decoder Downstream Benchmark}
 \label{tab:scope}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lllllllc}
 \toprule
-\textbf{Task Regime} & \textbf{Datasets} & \textbf{Evaluation Paradigms} & \textbf{Ch / Rate / Win} & \textbf{Downstream Decoders} & \textbf{Primary Metric} & \textbf{Key Spectral Substrate} & \textbf{Indep.\ Units $N$} \\
+\textbf{Task Regime} & \textbf{Dataset (Split)} & \textbf{Task Passband} & \textbf{Ch / Rate / Win} & \textbf{Downstream Decoders} & \textbf{Primary Metric} & \textbf{Key Spectral Substrate} & \textbf{Indep.\ Units $N$} \\
 \midrule
-\textbf{Motor Imagery (MI)} & BCIC-IV-2a~\cite{tangermann2012review} & Cross-session ($\text{S1}\to\text{S2}$), Zero-cal LOSO & $22\text{ ch} / 256\text{ Hz} / 4.0\text{ s}$ & \texttt{EEGNetRef}~\cite{lawhern2018eegnet}, \texttt{IFNet}~\cite{wang2023ifnet} & Balanced Acc.\ (4-class) & Spatial $\mu$ ($8\text{--}12$\,Hz) \& $\beta$ ($13\text{--}30$\,Hz) ERD/ERS & $9 + 9$ \\
- & OpenBMI MI~\cite{lee2019openbmi} & Cross-session ($N=54$), Zero-cal 5-fold ($N=5$) & $20\text{ ch} / 256\text{ Hz} / 4.0\text{ s}$ & \texttt{EEGNetRef}, \texttt{IFNet} & Balanced Acc.\ (2-class) & Sensorimotor $\mu/\beta$ spatial covariance & $54 + 5^\dagger$ \\
-\midrule
-\textbf{Sleep Staging} & Sleep-EDF-78~\cite{kemp2000analysis} & Subject-wise 10-fold, Cross-night ($\text{N1}\leftrightarrow\text{N2}$) & $1\text{ ch} / 100\text{ Hz} / 30.0\text{ s}$ & \texttt{AttnSleep}~\cite{eldele2021attnsleep}, \texttt{DeepSleepNet}~\cite{supratak2017deepsleepnet} & Macro-F1 (5-stage) & Slow-wave $\delta$ ($0.5\text{--}4$\,Hz), $\theta$, spindles ($12\text{--}16$\,Hz) & $10 + 75$ \\
- & MASS-SS3~\cite{oreilly2014mass} & Subject-wise ($N=31$ folds / 5-fold cross-DS) & $1\text{ ch} / 100\text{ Hz} / 30.0\text{ s}$ & \texttt{AttnSleep}, \texttt{DeepSleepNet} & Macro-F1 (5-stage) & Slow-wave $\delta$ K-complexes \& sleep spindles & $31$ ($5^\dagger$) \\
-\midrule
-\textbf{Emotion Recognition} & DEAP~\cite{koelstra2012deap} & 5-fold Trial CV ($\times 3$ seeds) \& 5-fold Cross-Subj & $28\text{ ch} / 128\text{ Hz} / 60\text{ s}$ ($15\times 4$\,s) & \texttt{TSception}~\cite{ding2022tsception}, \texttt{DeepConvNet}~\cite{schirrmeister2017deep} & Macro-F1 (Valence, Arousal) & Broadband fronto-temporal asymmetry ($4\text{--}45$\,Hz) & $20$ \\
-\midrule
-\textbf{SSVEP} & Benchmark-40~\cite{wang2017benchmark} & Cross-block + Cross-dataset ($\text{BETA}\to\text{Bench}$) & $9\text{ ch} / 256\text{ Hz} / 1.0\text{ s}$ & \texttt{FBCCA}~\cite{chen2015fbcca}, \texttt{CNNFormer}, \texttt{SSVEPformer}~\cite{chen2023ssvepformer} & Balanced Acc.\ (40-class) & Phase-locked narrowband harmonics ($f_0\dots 4f_0$, $8\text{--}80$\,Hz) & $35$ \\
- & BETA-40~\cite{liu2020beta} & Cross-block + Cross-dataset ($\text{Bench}\to\text{BETA}$) & $9\text{ ch} / 256\text{ Hz} / 1.0\text{ s}$ & \texttt{FBCCA}, \texttt{CNNFormer}, \texttt{SSVEPformer} & Balanced Acc.\ (40-class) & Low-SNR real-world occipital harmonics ($8\text{--}80$\,Hz) & $70$ \\
+\textbf{Motor Imagery (MI)} & BCIC-IV-2a~\cite{tangermann2012review} ($\text{S1}\to\text{S2}$ LOSO) & $[0.5, 45.0]$\,Hz & $22\text{ ch} / 256\text{ Hz} / 4.0\text{ s}$ & \texttt{EEGNetRef}~\cite{lawhern2018eegnet}, \texttt{IFNet}~\cite{wang2023ifnet} & Balanced Acc.\ (4-class) & Spatial $\mu$ ($8\text{--}12$\,Hz) \& $\beta$ ($13\text{--}30$\,Hz) ERD/ERS & $9$ subjects \\
+\textbf{Emotion Recognition} & DEAP~\cite{koelstra2012deap} (5-fold Cross-Subj) & $[1.0, 45.0]$\,Hz & $28\text{ ch} / 128\text{ Hz} / 60\text{ s}$ ($15\times 4$\,s) & \texttt{TSception}~\cite{ding2022tsception}, \texttt{DeepConvNet}~\cite{schirrmeister2017deep} & Macro-F1 (Val., Arou.) & Broadband fronto-temporal asymmetry ($4\text{--}45$\,Hz) & $20$ subjects \\
+\textbf{Sleep Staging} & MASS-SS3~\cite{oreilly2014mass} ($\text{EDF}\to\text{MASS}$) & $[0.3, 40.0]$\,Hz & $1\text{ ch} / 100\text{ Hz} / 30.0\text{ s}$ & \texttt{AttnSleep}~\cite{eldele2021attnsleep}, \texttt{DeepSleepNet}~\cite{supratak2017deepsleepnet} & Macro-F1 (5-stage) & Slow-wave $\delta$ ($0.5\text{--}4$\,Hz) \& spindles ($12\text{--}16$\,Hz) & $5$ folds$^\dagger$ \\
+\textbf{SSVEP} & Benchmark-40~\cite{wang2017benchmark} ($\text{BETA}\to\text{Bench}$) & $[6.0, 90.0]$\,Hz & $9\text{ ch} / 256\text{ Hz} / 1.0\text{ s}$ & \texttt{FBCCA}~\cite{chen2015fbcca}, \texttt{CNNFormer}, \texttt{SSVEPformer}~\cite{chen2023ssvepformer} & Balanced Acc.\ (40-class) & Phase-locked harmonics ($f_0\dots 4f_0$, $8\text{--}80$\,Hz) & $35$ subjects \\
 \bottomrule
-\multicolumn{8}{l}{\footnotesize $^\dagger$Strata with $N=5$ folds have a discrete two-sided paired Wilcoxon floor of $p_{\min}=2/2^5 = 0.0625$ and are reported with 5,000$\times$ cluster bootstrap 95\% CIs without claiming $q<0.05$.}
+\multicolumn{8}{l}{\footnotesize $^\dagger$5-fold strata have discrete two-sided Wilcoxon floor $p_{\min}=2/2^5=0.0625$ and are reported with 5,000$\times$ cluster bootstrap 95\% CIs without claiming $q<0.05$.}
 \end{tabular}}
 \end{table*}
 
-\subsection{Physiological Task Regimes and Leakage-Safe Partitioning}
-Table~\ref{tab:scope} summarizes the four task regimes in MTB-EEG, spanning orthogonal combinations of channel density ($C \in \{1, 9, 20, 22, 28\}$), sampling rate ($100\text{--}256$\,Hz), epoch duration ($1\text{--}60$\,s), and neural coding mechanisms:
+\subsection{Physiological Task Regimes, Contamination Model, and Zero Leakage}
+Table~\ref{tab:scope} details the four physiological regimes in MTB-EEG v2.0, deliberately spanning single-channel ($1$-ch) to dense multi-channel ($28$-ch) montages, $100\text{--}256$\,Hz native rates, and $1\text{--}60$\,s trial lengths:
 \begin{itemize}
-    \item \textbf{Contamination Model and Strict Train/Test Artifact Separation}: Physiological artifact sources from EEGDenoiseNet~\cite{zhang2021eegdenoisenet} and PhysioNet motion recordings~\cite{sweeney2012artifact} (\texttt{EOG}, \texttt{EMG}, \texttt{ECG}, \texttt{motion}) are partitioned deterministically via fixed hash seeds into strictly disjoint \texttt{train} (80\%) and \texttt{test} (20\%) pools prior to any experiment. Multi-channel scalp projection uses physiologically structured spatial lead-field mixing matrices $\mathbf{M}_a \in \mathbb{R}^{C \times K_a}$ (frontal dipole gradients for EOG, fronto-temporal patches for EMG, diffuse low-rank components for ECG/motion). Mixtures $\mathbf{y} = \mathbf{x} + \gamma_{\text{SNR}} \mathbf{a}$ are calibrated across an 11-point nominal SNR grid $\text{SNR}_{\text{nom}} \in \{-7, -6, \dots, +2, +5\}\dB$ (with $\{-5, 0, +5\}\dB$ forming the Core-3-SNR head-to-head grid), verified via SHA-256 digests so every competing denoiser faces byte-identical inputs.
-    \item \textbf{Zero Pseudoreplication}: Trial-level or multi-seed predictions are never treated as independent samples. All statistical inference aggregates strictly to \emph{independent physical units} $u \in \{1,\dots,N\}$ (e.g., averaging reciprocal nights $\text{N1}\leftrightarrow\text{N2}$ per subject in Sleep-EDF-78 to $N=75$ physical persons, and averaging 3 random seeds $\times$ 5 trial folds per subject in DEAP to $N=20$ physical persons) before computing 5,000$\times$ paired cluster bootstrap 95\% confidence intervals (CIs) and two-sided Wilcoxon signed-rank $p$-values with Holm--Bonferroni familywise correction ($q_{\text{Holm}}$).
+    \item \textbf{Disjoint Artifact Partitioning \& Spatial Lead-Field Mixing}: Physiological artifact templates from EEGDenoiseNet~\cite{zhang2021eegdenoisenet} (\texttt{EOG}, \texttt{EMG}, \texttt{ECG}) and PhysioNet motion recordings~\cite{sweeney2012artifact} (\texttt{motion}) are deterministically split into strictly disjoint \texttt{train} (80\%) and \texttt{test} (20\%) pools prior to all experiments. Multi-channel mixtures $\mathbf{y} = \mathbf{x} + \gamma_{\text{SNR}} \mathbf{a}$ use physiologically structured spatial lead fields (frontal dipole gradients for EOG, fronto-temporal patches for EMG, low-rank diffuse projections for ECG/motion) at Core-3-SNR $\{-5, 0, +5\}\dB$, plus blind \textbf{composite \texttt{EOG+EMG}} stress (equal-energy simultaneous ocular and myogenic contamination). For SSVEP, we additionally enforce true \textbf{in-band $[8\text{--}80\,\text{Hz}]$ SNR calibration} alongside broadband calibration, eliminating out-of-band EOG SNR dilution (where nominal $0\dB$ broadband EOG yields $+22.94\dB$ true in-band SNR).
+    \item \textbf{Zero Target-Subject / Cross-Dataset Leakage}: Every Track 2 denoiser checkpoint is trained exclusively on held-out subjects or a separate source dataset: LOSO ($8 \to 1$ subjects) on BCIC-IV-2a MI, 5-fold subject-disjoint CV ($16 \to 4$) on DEAP Emotion, cross-dataset $\text{Sleep-EDF-78} \to \text{MASS-SS3}$ on Sleep, and cross-dataset $\text{BETA-40} \to \text{Benchmark-40}$ on SSVEP, drawing solely from the \texttt{train} artifact pool. All test evaluations use byte-identical noisy mixtures verified across all 18 methods.
+    \item \textbf{Unit-Paired Statistical Inference (No Pseudoreplication)}: Predictions are strictly aggregated to independent physical units $u \in \{1,\dots,N\}$ (subjects or cross-dataset folds; averaging 3 seeds $\times$ 5 trial folds per DEAP subject to $N=20$) prior to computing 5,000$\times$ paired cluster bootstrap 95\% CIs and two-sided Wilcoxon signed-rank tests with Holm--Bonferroni correction ($q_{\text{Holm}}$).
 \end{itemize}
 
-\subsection{Four-Layer Measurement Architecture}
-Let $\mathbf{x} \in \mathbb{R}^{C \times T}$ denote clean reference EEG, $\mathbf{a}$ the injected artifact, $\mathbf{y} = \mathbf{x} + \mathbf{a}$ the contaminated input, $\hat{\mathbf{x}} = f_\theta(\mathbf{y})$ the denoised waveform, and $\hat{\mathbf{a}} = \mathbf{y} - \hat{\mathbf{x}}$ the estimated artifact removed by $f_\theta$.
+\subsection{Published Model Zoo (18 Methods) and Faithful Pretraining Verification}
+Table~\ref{tab:model_zoo} summarizes all 18 published methods in MTB-EEG v2.0. Legacy 2021--2024 architectures (\texttt{SimpleCNN}, \texttt{ResCNN}, \texttt{EEGDnet}, \texttt{EEGIFNet}, \texttt{GCTNet}, \texttt{CT-DCENet}, \texttt{DuoCL}, \texttt{EEGDiR}) use their unified 4-artifact EEGDenoiseNet checkpoints. For the six recent 2025--2026 architectures (\texttt{EEGDfus}, \texttt{STAND-Net}, \texttt{BandRouteNet}, \texttt{DenoFlow-1D}, \texttt{Diff-ADN}, \texttt{MTGNet}), we verify faithful PyTorch implementations against official repositories/papers (matching exact layer dimensions, parameter counts within $0.0\text{--}1.8\%$, and loss formulations; for \texttt{MTGNet}, a custom Triton fused selective-scan kernel matches pure-PyTorch recurrence to $<2.3\times 10^{-5}$ forward and $<5.2\times 10^{-7}$ relative gradient error) and pretrain all 4-artifact Track 1 checkpoints on the exact same EEGDenoiseNet splits. As verified in Table~\ref{tab:model_zoo}, our newly pretrained models reproduce or exceed published waveform scores---with \texttt{Diff-ADN} matching its published EOG test accuracy ($\text{CC}=0.9429$, $\text{RRMSE}=0.3327$ vs.\ $0.9355/0.3352$ in~\cite{jamil2026diffadn}) and \texttt{MTGNet} achieving the highest synthetic reconstruction across all 4 artifacts ($\text{CC}=0.9626$ EOG, $0.9274$ EMG, $0.9589$ ECG, $0.9436$ motion).
 
-\subsubsection{Layer 1 --- Same-Domain Signal Quality \& Removal Faithfulness}
-Because sleep decoders operate at $100$\,Hz and DEAP decoders at $128$\,Hz whereas legacy EEGDenoiseNet models operate at $256$\,Hz, MTB-EEG evaluates all Layer-1 metrics strictly in each decoder's native input domain. Beyond $\text{RRMSE}_t$, $\text{CC}$, $\Delta\text{SNR}$, and per-band log-PSD error, we integrate \emph{TriX-EEG}'s Level-1 Signal Validity (\texttt{DS}) and Level-2 Removal Faithfulness (\texttt{FS}, averaging \texttt{RAS}, $U_{\text{RAER}}$, $U_{\text{ARE}}$, $U_{\text{AGE}}$, and $U_{\text{CNL}}$)~\cite{lam2026trix}. Projecting $\hat{\mathbf{a}}$ onto $\text{span}\{\mathbf{a}, \mathbf{x}\}$ via least squares $\hat{\mathbf{a}} = \alpha \mathbf{a} + \beta \mathbf{x} + \mathbf{r}$ yields:
-\begin{equation}
-\begin{aligned}
-    \text{AGE} &= |\alpha - 1|, \qquad
-    \text{CNL} = |\beta| \frac{\|\mathbf{x}\|_2}{\|\mathbf{a}\|_2 + \varepsilon}, \\
-    L_{\text{clean}} &= \frac{\|\mathbf{x} - f_\theta(\mathbf{x})\|_2}{\|\mathbf{x}\|_2 + \varepsilon},
-\end{aligned}
-\label{eq:age_cnl}
-\end{equation}
-where $L_{\text{clean}}$ (\emph{Clean Norm Leakage}) measures unprovoked neural removal on uncorrupted EEG ($\mathbf{a}=\mathbf{0}$). Because broadband time-domain projection weights errors by $1/f$ low-frequency power---blinding broadband \texttt{CNL} to narrowband harmonic or band-specific neural theft---we introduce \textbf{Task-Band Complex-Spectral Conditional Neural Leakage ($\text{CNL}_b$)}. For each physiological or harmonic passband $b = [f_{\text{lo}}, f_{\text{hi}}]$, we project complex discrete Fourier coefficients $\mathcal{F}_b(\hat{\mathbf{a}})$ onto $\{\mathcal{F}_b(\mathbf{a}), \mathcal{F}_b(\mathbf{x})\}$ in $\mathbb{C}^{M_b}$ via Hermitian inner products, defining:
-\begin{equation}
-    \text{CNL}_b = |\beta_b| \frac{\|\mathcal{F}_b(\mathbf{x})\|_2}{\|\mathcal{F}_b(\mathbf{a})\|_2 + \varepsilon}.
-    \label{eq:cnl_band}
-\end{equation}
+\begin{table*}[t]
+\centering
+\caption{Complete 18-Method Published Model Zoo in MTB-EEG v2.0 and Pretraining Fidelity on Held-Out EEGDenoiseNet Splits (256\,Hz, 2\,s)}
+\label{tab:model_zoo}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllrcccc}
+\toprule
+\textbf{Method} & \textbf{Reference} & \textbf{Family / Mechanism} & \textbf{Input Domain} & \textbf{Params} & \textbf{EOG CC / SNR} & \textbf{EMG CC / SNR} & \textbf{ECG CC / SNR} & \textbf{Motion CC / SNR} \\
+\midrule
+\texttt{BandpassNotch} & Classical DSP & Zero-phase Butterworth + 50\,Hz Notch & Multi/1D Time & --- & \multicolumn{4}{c}{\emph{Training-free blind task-aligned filter}} \\
+\texttt{WaveletBayes} & Donoho~\cite{donoho1995adapting} & db4 BayesShrink soft thresholding & 1D Wavelet & --- & \multicolumn{4}{c}{\emph{Training-free blind wavelet shrinkage}} \\
+\texttt{ASR} & Mullen~\cite{mullen2015real} & PCA/Riemannian subspace rejection ($\kappa=5$) & Multi-Ch Spatial & --- & \multicolumn{4}{c}{\emph{Blind spatial calibration on clean session}} \\
+\midrule
+\texttt{SimpleCNN} & Zhang~\cite{zhang2021eegdenoisenet} (JNE 2021) & 1D CNN waveform regressor & 1D Time (512) & $16.82$M & \multicolumn{4}{c}{\emph{Unified 4-artifact EEGDenoiseNet checkpoints}} \\
+\texttt{ResCNN} & Zhang~\cite{zhang2021eegdenoisenet} (JNE 2021) & Multi-scale 1D Residual CNN & 1D Time (512) & $8.46$M & \multicolumn{4}{c}{\emph{Unified 4-artifact EEGDenoiseNet checkpoints}} \\
+\texttt{EEGDnet} & Pu~\cite{pu2022eegdnet} (CBM 2022) & 1D Self-Attention Transformer & 1D Time (512) & $0.18$M & \multicolumn{4}{c}{\emph{Unified 4-artifact EEGDenoiseNet checkpoints}} \\
+\texttt{EEGIFNet} & Wang~\cite{wang2024eegifnet} (TIM 2024) & Interactive dual clean/noise CNN & 1D Time/Freq & $15.42$M & \multicolumn{4}{c}{\emph{Unified 4-artifact EEGDenoiseNet checkpoints}} \\
+\texttt{GCTNet} & Yin~\cite{yin2023gctnet} (JBHI 2023) & Global--local Conv-Transformer & 1D Time (512) & $29.39$M & \multicolumn{4}{c}{\emph{Unified 4-artifact EEGDenoiseNet checkpoints}} \\
+\texttt{CT-DCENet} & Cui~\cite{cui2024ctdcenet} (BSPC 2024) & Multi-head Conv-Transformer DCE & 1D Time (512) & $10.43$M & \multicolumn{4}{c}{\emph{Unified 4-artifact EEGDenoiseNet checkpoints}} \\
+\texttt{DuoCL} & Xiong~\cite{xiong2024duocl} (NN 2024) & Dual-branch collaborative Conv-LSTM & 1D Time (512) & $36.82$M & \multicolumn{4}{c}{\emph{Unified 4-artifact EEGDenoiseNet checkpoints}} \\
+\texttt{EEGDiR} & Chen~\cite{chen2024eegdir} (SPL 2024) & Retentive / state-space RNN hybrid & 1D Time (512) & $5.55$M & \multicolumn{4}{c}{\emph{Unified 4-artifact EEGDenoiseNet checkpoints}} \\
+\texttt{EEGDfus} & Huang~\cite{huang2025eegdfus} (JBHI 2025) & Conditional DDPM (50-step / 20-DDIM) & 1D Time (512) & $3.99$M & $0.9604$ / $14.01\dB$ & $0.9127$ / $8.78\dB$ & $0.9313$ / $10.23\dB$ & $0.9348$ / $11.00\dB$ \\
+\texttt{STAND-Net} & Zhang~\cite{zhang2026standnet} (JBHI 2026) & Spiking Temporal-Attention AE (LIF) & 1D Time (512) & $48.48$M & \multicolumn{4}{c}{\emph{Unified 4-artifact EEGDenoiseNet checkpoints}} \\
+\texttt{BandRouteNet} & Lam~\cite{lam2026bandroutenet} (arXiv 2026) & 6-Band FFT + FiLM BiGRU Routing & 1D 6-Band FFT & $0.21$M & \multicolumn{4}{c}{\emph{Unified 4-artifact EEGDenoiseNet checkpoints}} \\
+\texttt{DenoFlow-1D} & He~\cite{he2027denoflow} (KBS 2027) & 4-Step 1D Rectified Flow Transformer & 1D Time (512) & $2.70$M & $0.9550$ / $11.73\dB$ & $0.8815$ / $7.14\dB$ & $0.9535$ / $12.06\dB$ & $0.9353$ / $11.19\dB$ \\
+\texttt{Diff-ADN} & Jamil~\cite{jamil2026diffadn} (JNE 2026) & Hybrid Gen + Gated Residual Refine & 1D Time (512) & $0.25$M & $0.9429$ / $10.19\dB$ & $0.8832$ / $7.12\dB$ & $0.9567$ / $12.54\dB$ & $0.9331$ / $10.77\dB$ \\
+\texttt{MTGNet} & Hu~\cite{hu2026mtgnet} (JNE 2026) & STFT 2D SS2D-Mamba + FT-Transf. & 2D STFT ($c=0.3$) & $8.93$M & $\mathbf{0.9626}$ / $\mathbf{13.93\dB}$ & $\mathbf{0.9274}$ / $\mathbf{10.57\dB}$ & $\mathbf{0.9589}$ / $\mathbf{13.04\dB}$ & $\mathbf{0.9436}$ / $\mathbf{11.77\dB}$ \\
+\midrule
+\texttt{DenoFlow-MC} & He~\cite{he2027denoflow} (KBS 2027) & Multi-Ch Rectified Flow + ComplexSpec & Multi-Ch ($C\times W$) & $2.81$M & \multicolumn{4}{c}{\emph{Multi-channel spatial reference (Track 2 cross-subject blind)}} \\
+\bottomrule
+\end{tabular}}
+\end{table*}
 
-\subsubsection{Layer 2 --- Three Deployment Protocols (\textbf{P1}, \textbf{P2}, \textbf{P3})}
-Let $g_\phi$ denote a downstream decoder scoring metric $M(\cdot) \in [0, 1]$:
-\begin{itemize}
-    \item \textbf{P1 (\texttt{frozen\_clean}, Plug-and-Play)}: $g_{\phi_{\text{clean}}}$ is trained solely on clean training data and frozen; test-time mixtures pass through $g_{\phi_{\text{clean}}}(f_\theta(\mathbf{y}))$ with zero decoder retraining.
-    \item \textbf{P2 (\texttt{noise\_augmented}, Robust Training + Denoising)}: $g_{\phi_{\text{NA}}}$ is trained on multi-artifact noise-augmented training data and frozen, testing whether $f_\theta$ provides non-redundant gains over data augmentation alone.
-    \item \textbf{P3 (\texttt{denoiser\_aware}, Co-Trained Pipeline)}: $g_{\phi_{\text{DA}}}$ is trained directly on denoised training mixtures $f_\theta(\mathbf{y}_{\text{train}})$, allowing the classifier to adapt to systematic spectral/amplitude shifts introduced by $f_\theta$.
-\end{itemize}
-
-\subsubsection{Layer 3 --- Downstream Utility and Clinical/BCI Safety Estimands}
-For each independent evaluation unit $u$, MTB-EEG pairs clean score $s_u^{\text{clean}} = M(g(\mathbf{x}_u))$, noisy baseline $s_u^{\text{noisy}} = M(g(\mathbf{y}_u))$, denoised system score $s_u^{\text{sys}} = M(g(f_\theta(\mathbf{y}_u)))$, and clean-input control score $s_u^{\text{pres}} = M(g(f_\theta(\mathbf{x}_u)))$ to define:
-\begin{align}
-    \Delta_{\text{loss},u} &= s_u^{\text{clean}} - s_u^{\text{noisy}}, \qquad
-    \Delta_{\text{plugin},u} = s_u^{\text{sys}} - s_u^{\text{noisy}}, \label{eq:estimands1}\\
-    \Delta_{\text{clean},u} &= s_u^{\text{pres}} - s_u^{\text{clean}}, \qquad
-    H = \frac{1}{N}\sum_{u=1}^N \mathbb{I}\!\left(\Delta_{\text{plugin},u} < 0\right), \label{eq:estimands2}
-\end{align}
-where $\Delta_{\text{plugin}}$ is net plug-and-play gain, $\Delta_{\text{clean}}$ quantifies intrinsic distortion on artifact-free EEG, and $H$ is the unit-level \emph{Harm Rate}. Normalized loss closure $\eta = \bar{\Delta}_{\text{plugin}} / \bar{\Delta}_{\text{loss}}$ is reported strictly when $\bar{\Delta}_{\text{loss}} \ge 5\pp$.
-
-\subsubsection{Layer 4 --- Realism Stress Tests \& Deployment Efficiency}
-MTB-EEG subjects denoisers to three blind realism stressors at Core-3-SNR ($\{-5, 0, +5\}\dB$): (i) \textbf{Composite \texttt{EOG+EMG}}, injecting equal-energy ocular and myogenic artifacts simultaneously; (ii) \textbf{Oracle Prior Mismatch} (\texttt{trueEMG/ckptEOG} and \texttt{trueEOG/ckptEMG}); and (iii) \textbf{Sequential Cascade} (\texttt{ckptEOG\_then\_EMG}). Layer~4 simultaneously profiles parameter count, per-trial inference latency (ms), real-time factor ($\text{RTF} = t_{\text{infer}} / T_{\text{duration}}$), and peak GPU memory.
-
-\section{First-Principles Mechanistic Diagnosis and Regime-Specialized Baselines}
-
-\subsection{Physical Anatomy of Cross-Task Denoising Failure}
-Auditing why all 11 EEGDenoiseNet-trained neural baselines degraded SSVEP ($-3.06$ to $-29.46\pp$) and generic Sleep ($-8.40$ to $-24.48\pp$) in MTB-EEG v1.0 revealed four distinct physical mechanisms rather than implementation bugs:
+\subsection{Unified Preprocessing Interface and Dual-Track Fair Protocol}
+To ensure completely apples-to-apples comparisons without penalizing any architecture for sampling-rate or out-of-band mismatch, MTB-EEG v2.0 wraps every 1D neural denoiser in one identical inference/training interface:
 \begin{enumerate}
-    \item \textbf{Broadband vs.\ Passband SNR Dilution in SSVEP}: Standard injectors calibrate SNR over broadband $[1\text{--}45\,\text{Hz}]$ RMS. Because EOG ($>92\%$ power in $\delta$) and motion concentrate below $8$\,Hz, a nominal $0\dB$ broadband mixture actually has $+22.94\dB$ (EOG) and $+9.20\dB$ (motion) true in-band $[8\text{--}80\,\text{Hz}]$ SNR, whereas EMG ($+1.12\dB$) and ECG ($+1.35\dB$) genuinely invade the SSVEP passband. Under broadband calibration, half of SSVEP test cells are virtually clean in-band, turning any imperfect denoiser into net distortion. Recalibrating SNR strictly within $[8\text{--}80\,\text{Hz}]$ across all 105 SSVEP subjects flips spatial \texttt{ASR} strongly positive ($+10.11\pp$ on \texttt{CNNFormer}, $+8.97\pp$ on \texttt{SSVEPformer} in Benchmark-40).
-    \item \textbf{$1/f$ Spectral Bias and Harmonic / Slow-Wave Erasure}: Resting EEG exhibits steep $1/f^\gamma$ power decay. Single-channel denoisers trained with unweighted time-domain MSE on resting EEGDenoiseNet epochs treat narrowband SSVEP harmonics ($2f_0\text{--}4f_0$) as high-frequency noise---attenuating clean Benchmark-40 harmonic amplitude retention in \texttt{EEGDnet} monotonically from $0.91$ ($f_0$) to $0.72$ ($2f_0$), $0.50$ ($3f_0$), and $0.37$ ($4f_0$)---while EOG-trained checkpoints strip $0.5\text{--}4$\,Hz $\delta$ waves indistinguishable from single-channel N3 sleep slow waves.
-    \item \textbf{Analytic Per-Trial Spatial Whitening vs.\ Frozen Spatial Filters}: \texttt{FBCCA} computes per-trial canonical correlations using the inverse sample covariance $\mathbf{S}_{xx}^{-1} = (\mathbf{Y}\mathbf{Y}^\top)^{-1}$ across $C=9$ occipital channels. By the Woodbury identity, any additive artifact generated by $K_a < C$ spatial sources ($K_a \in \{1,2,3\}$) is analytically nulled along its spatial subspace, explaining why noisy \texttt{FBCCA} loses only $3.3\text{--}4.5\pp$ in-band whereas fixed-weight deep decoders (\texttt{CNNFormer}, \texttt{SSVEPformer}---whose clean accuracy exceeds \texttt{FBCCA} by $+12\text{--}19\pp$) suffer $15.3\text{--}23.9\pp$ collapse. Conversely, channel-independent 1D neural denoising introduces non-uniform per-channel phase/gain jitter that breaks $\mathbf{S}_{xx}^{-1}$ conditioning in \texttt{FBCCA} and spatial ERD/ERS covariance in 22-channel MI.
-    \item \textbf{Cross-Task Domain Adaptation Asymmetry}: In MTB-EEG v1.0, DEAP emotion baselines utilized 12-subject domain-adapted checkpoints (\texttt{final12}), whereas MI, Sleep, and SSVEP evaluated zero-shot EEGDenoiseNet weights. Closing this gap requires strictly zero-target-subject-leakage cross-subject/cross-dataset blind training across all four tasks.
+    \item \textbf{Task-Aligned Passband \& Polyphase Resampling}: Input EEG at native rate $f_s \in \{100, 128, 256\}$\,Hz is zero-phase Butterworth bandpass-filtered to each task's physiological band (Table~\ref{tab:scope}), resampled via exact rational polyphase filtering to $256$\,Hz, segmented into 512-sample ($2.0$\,s) windows with 50\% Hann overlap-add (standardized per window unless ablated to \texttt{trial\_rms}), denoised, resampled back to $f_s$, and post-filtered to the task passband.
+    \item \textbf{Track 1 (\texttt{track1\_zs\_aligned}, Zero-Shot Pretrained)}: Evaluates each model's EEGDenoiseNet-pretrained weights with per-artifact oracle selection (\texttt{EOG}/\texttt{EMG}/\texttt{ECG}/\texttt{motion}; \texttt{EOG} checkpoint on composite \texttt{EOG+EMG}).
+    \item \textbf{Track 2 (\texttt{track2\_ft\_aligned}, Unified Cross-Subject Blind Fine-Tuned)}: Initializes every 1D model from its EEGDenoiseNet \texttt{EOG} checkpoint and fine-tunes a \emph{single blind multi-artifact model} on the task's held-out training subjects/dataset mixed with random \texttt{train}-pool artifacts across $[-7, +5]\dB$ plus $15\%$ uncorrupted clean-identity pairs ($\mathbf{y}=\mathbf{x}$) for an equal budget ($1{,}000\text{--}1{,}600$ AdamW cosine steps, \texttt{per\_channel} standardization, each architecture's native loss). Multi-channel \texttt{DenoFlow-MC} takes all $C \in \{1, 9, 22, 28\}$ electrodes jointly and is therefore evaluated in Track 2 under identical cross-subject splits, while its single-channel counterpart \texttt{DenoFlow-1D} bridges Track 1 and Track 2 directly.
 \end{enumerate}
 
-\subsection{\texorpdfstring{Multi-Channel Blind Rectified Flow (\texttt{DenoFlow-MC+ComplexSpec})}{Multi-Channel Blind Rectified Flow (DenoFlow-MC+ComplexSpec)}}
-To cure spatial covariance breakage and $1/f$ harmonic erasure without task class labels or artifact-type oracles, we formulate multi-channel blind rectified-flow denoising over $\mathbf{X} \in \mathbb{R}^{C \times W}$. Unlike per-channel standardization (which destroys inter-electrode topography), each multi-channel window is scaled by a single \textbf{trial-global RMS} scalar $s = \sqrt{\frac{1}{CW}\sum_{c,t} Y_{c,t}^2 + \varepsilon}$. Let $\mathbf{X}_0 = \mathbf{Y}/s$ (noisy source) and $\mathbf{X}_1 = \mathbf{X}/s$ (clean target) define the straight-line path $\mathbf{X}_\tau = (1-\tau)\mathbf{X}_0 + \tau \mathbf{X}_1$ for $\tau \in [0,1]$. A factorized spatial--temporal velocity network $v_\theta(\mathbf{X}_\tau, \tau)$ (\texttt{MultiChannelFieldNet}: per-channel temporal stem, Stage-1 spatial-collapse convolution across all $C$ electrodes, GroupNorm, sinusoidal $\tau$-conditioning, 4-layer Transformer bottleneck, full-resolution per-channel skip, and zero-initialized output velocity head so $K$-step Euler rollout $\hat{\mathbf{X}}_1 = \mathbf{X}_0 + \frac{1}{K}\sum_{k=0}^{K-1} v_\theta(\hat{\mathbf{X}}_{k/K}, k/K)$ starts at exact Identity) is trained with:
+\subsection{Four-Layer Measurement Estimands}
+For each independent evaluation unit $u$ with clean score $s_u^{\text{clean}}$, noisy baseline $s_u^{\text{noisy}}$, denoised score $s_u^{\text{sys}} = M(g(f_\theta(\mathbf{y}_u)))$, and clean-input control $s_u^{\text{pres}} = M(g(f_\theta(\mathbf{x}_u)))$, MTB-EEG reports:
 \begin{equation}
-\begin{aligned}
-    \mathcal{L}_{\text{DF}} &= \left\|v_\theta(\mathbf{X}_\tau, \tau) - (\mathbf{X}_1 - \mathbf{X}_0)\right\|_2^2 + \left\|\hat{\mathbf{X}}_1 - \mathbf{X}_1\right\|_2^2 \\
-    &\quad + \lambda_{\text{spec}}\, \mathcal{L}_{\text{ComplexSpec}}\!\left(\hat{\mathbf{X}}_1, \mathbf{X}_1\right),
-\end{aligned}
-\label{eq:denoflow_loss}
+    \Delta_{\text{plugin},u} = s_u^{\text{sys}} - s_u^{\text{noisy}}, \qquad
+    \Delta_{\text{clean},u} = s_u^{\text{pres}} - s_u^{\text{clean}},
+    \label{eq:estimands}
 \end{equation}
-where our label-free \textbf{Frequency-Balanced Complex-Spectral Loss} normalizes complex FFT squared error separately within each physiological/harmonic sub-band $b \in \mathcal{B}$ by that sub-band's target energy:
-\begin{equation}
-\begin{aligned}
-    \mathcal{L}_{\text{ComplexSpec}} &= \frac{1}{|\mathcal{B}|}\sum_{b \in \mathcal{B}} \frac{\mathbb{E}_{f \in b}\!\left[\left|\mathcal{F}_f(\hat{\mathbf{X}}_1) - \mathcal{F}_f(\mathbf{X}_1)\right|^2\right]}{\max\!\left(\mathbb{E}_{f \in b}[|\mathcal{F}_f(\mathbf{X}_1)|^2],\, \eta_0 \bar{E}_{\text{tot}}\right) + \varepsilon} \\
-    &\quad + \lambda_{\text{oob}} \frac{\mathbb{E}_{f \notin \mathcal{B}}\!\left[\left|\mathcal{F}_f(\hat{\mathbf{X}}_1) - \mathcal{F}_f(\mathbf{X}_1)\right|^2\right]}{\bar{E}_{\text{tot}} + \varepsilon}.
-\end{aligned}
-\label{eq:complex_spec}
-\end{equation}
-Penalizing $(\text{Re}\,\Delta\mathcal{F})^2 + (\text{Im}\,\Delta\mathcal{F})^2$ directly (avoiding $|\cdot|$ phase singularities) and normalizing per sub-band counteracts $1/f$ decay so $3f_0/4f_0$ harmonics and $\beta$/spindle rhythms receive equal gradient leverage alongside $\delta/\alpha$ waves, while $15\text{--}20\%$ clean-identity pairs ($\mathbf{X}_0 = \mathbf{X}_1$) enforce near-zero clean distortion.
+under both \textbf{P1 (\texttt{frozen\_clean})} clean-trained decoders and \textbf{P2 (\texttt{noise\_augmented})} decoders trained on multi-artifact mixtures, alongside same-domain waveform CC, composite \texttt{EOG+EMG} gain ($\Delta_{\text{comp}}$), and per-trial GPU/CPU inference latency (ms).
 
-\subsection{\texorpdfstring{Single-Channel Adaptive 6-Band Routing (\texttt{BandRouteNet}) and $2\times 2$ Factorial Design}{Single-Channel Adaptive 6-Band Routing (BandRouteNet) and 2x2 Factorial Design}}
-To test whether multi-channel spatial modeling is causally necessary---or whether a state-of-the-art single-channel spectral-routing architecture suffices once trained on identical task-domain data and complex-spectral supervision---we port the official \texttt{BandRouteNet} (\texttt{BRAANetV2}, $205{,}123$ parameters)~\cite{lam2026bandroutenet,lam2026trix}. \texttt{BandRouteNet} reshapes multi-channel inputs to \texttt{[B*C, 1, W]}, decomposes each channel via FFT masks into $K=6$ physiological bands ($\delta, \theta, \alpha, \beta, \gamma_{\text{low}}, \gamma_{\text{high}}$), applies 1D Inception encoders, FiLM conditioning from a full-band BiGRU branch, local+global routing gates $\mathbf{z}_k = \mathbf{e}_k + \mathbf{g}_k \odot (\mathbf{f}_k - \mathbf{e}_k)$, and dual-path within-band BiGRU + cross-band attention fusion. Evaluating (i) \texttt{BandRouteNet\_EEGDN\_Oracle} (zero-shot 256\,Hz EEGDenoiseNet recipe), (ii) \texttt{BandRouteNet\_TaskBlind} (task-blind time/band MSE), and (iii) \texttt{BandRouteNet\_TaskBlind\_ComplexSpec} (augmented with Eq.~(\ref{eq:complex_spec}), guarding single-channel training batches via $\text{std}(\mathbf{x})/\text{std}(\mathbf{y}) \ge 10^{-3}$ against disconnected electrodes) completes an orthogonal $2\times 2$ factorial design ($\{\text{1D Channel-Independent}, \text{Multi-Channel Spatial}\} \times \{\text{Time/Flow MSE}, \text{+ComplexSpec}\}$).
-
-\section{Theoretical and Empirical Audit of Removal-Faithfulness and Attribution Proxies}
-
-\begin{proposition}[Sign-Flip Pathology in Output-Perturbed Black-Box \texttt{BAC}]
-\label{prop:bac}
-Let $\mathbf{y} = \mathbf{x} + \mathbf{a}$ be a contaminated EEG signal whose artifact $\mathbf{a}$ is spectrally concentrated in band $b^*$ ($q_{b^*} = E_{b^*}(\mathbf{a}) / \sum_b E_b(\mathbf{a}) \to 1$), while clean EEG $\mathbf{x}$ has spectral distribution $\tilde{p}_b = \|P_b \mathbf{x}\|_2 / \sum_{b'} \|P_{b'} \mathbf{x}\|_2$ with $\tilde{p}_{b^*} \ll 1$, where $P_b$ is an ideal linear band-pass projector ($\sum_b P_b = \mathbf{I}$) and $\mathbf{y}_{-b} = \mathbf{y} - P_b \mathbf{y}$. Consider \emph{TriX-EEG}'s Eq.~(31) Band Artifact Consistency~\cite{lam2026trix}, which defines band sensitivity on the \emph{reconstructed output}:
-\begin{equation}
-\begin{aligned}
-    I_b^{\text{out}}(f_\theta) &= \frac{\|f_\theta(\mathbf{y}) - f_\theta(\mathbf{y}_{-b})\|_2}{\|f_\theta(\mathbf{y})\|_2 + \varepsilon}, \quad
-    p_b^{\text{out}} = \frac{I_b^{\text{out}}}{\sum_{b'} I_{b'}^{\text{out}} + \varepsilon}, \\
-    \text{BAC}_{\text{Eq.31}}(f_\theta) &= 1 - \frac{1}{2}\sum_b \left|p_b^{\text{out}} - q_b\right|.
-\end{aligned}
-\label{eq:bac_eq31}
-\end{equation}
-Then: (i) the trivial \texttt{Identity} mapping $f_{\text{id}}(\mathbf{y}) = \mathbf{y}$ achieves $I_{b^*}^{\text{out}} = \|P_{b^*}(\mathbf{x}+\mathbf{a})\|_2 / \|\mathbf{y}\|_2$, yielding high $\text{BAC}_{\text{Eq.31}}$ whenever $\|\mathbf{a}\|_2$ is non-negligible; whereas (ii) an ideal spectral artifact remover $f^*(\mathbf{y}) = (\mathbf{I} - P_{b^*})\mathbf{y}$ satisfies $f^*(\mathbf{y}) - f^*(\mathbf{y}_{-b^*}) = \mathbf{0}$, forcing $I_{b^*}^{\text{out}}(f^*) = 0$, $p_{b^*}^{\text{out}}(f^*) = 0$, and $\text{BAC}_{\text{Eq.31}}(f^*) \to 0 < \text{BAC}_{\text{Eq.31}}(f_{\text{id}})$. Conversely, defining sensitivity on the \emph{removed artifact estimate} $\hat{\mathbf{a}}_\theta(\mathbf{y}) = \mathbf{y} - f_\theta(\mathbf{y})$,
-\begin{equation}
-    I_b^{\text{rem}}(f_\theta) = \frac{\|\hat{\mathbf{a}}_\theta(\mathbf{y}) - \hat{\mathbf{a}}_\theta(\mathbf{y}_{-b})\|_2}{\|\hat{\mathbf{a}}_\theta(\mathbf{y})\|_2 + \varepsilon},
-    \label{eq:bac_corr}
-\end{equation}
-with the explicit zero-removal convention $\sum_{b'} I_{b'}^{\text{rem}} = 0 \implies \text{BAC}_{\text{corr}} := 0$, strictly restores $\text{BAC}_{\text{corr}}(f_{\text{id}}) = 0$ and $p_{b^*}^{\text{rem}}(f^*) = 1 \implies \text{BAC}_{\text{corr}}(f^*) = q_{b^*} \to 1$.
-\end{proposition}
-\begin{proof}
-For $f_{\text{id}}(\mathbf{y})=\mathbf{y}$, $f_{\text{id}}(\mathbf{y})-f_{\text{id}}(\mathbf{y}_{-b})=P_b\mathbf{y}\neq\mathbf{0}$ whereas $\hat{\mathbf{a}}_{\text{id}}(\mathbf{y})\equiv\mathbf{0}$, giving $I_b^{\text{rem}}(f_{\text{id}})=0$ and $\text{BAC}_{\text{corr}}(f_{\text{id}})=0$. For $f^*(\mathbf{y})=(\mathbf{I}-P_{b^*})\mathbf{y}$, $(\mathbf{I}-P_{b^*})\mathbf{y}_{-b^*} = (\mathbf{I}-P_{b^*})^2\mathbf{y} = (\mathbf{I}-P_{b^*})\mathbf{y} = f^*(\mathbf{y})$ by idempotence of $\mathbf{I}-P_{b^*}$, so $I_{b^*}^{\text{out}}(f^*)=0$ and $\frac{1}{2}\sum_b |p_b^{\text{out}}-q_b| \ge q_{b^*}$ whenever $q_{b^*}\to 1$, driving $\text{BAC}_{\text{Eq.31}}(f^*) = 1 - q_{b^*} \to 0$. Under Eq.~(\ref{eq:bac_corr}), $\hat{\mathbf{a}}_{f^*}(\mathbf{y}) = P_{b^*}\mathbf{y}$, so $\hat{\mathbf{a}}_{f^*}(\mathbf{y}) - \hat{\mathbf{a}}_{f^*}(\mathbf{y}_{-b}) = P_{b^*}P_b\mathbf{y} = \delta_{b,b^*} P_{b^*}\mathbf{y}$ by band orthogonality, giving $p_b^{\text{rem}}(f^*) = \delta_{b,b^*}$ and $\text{BAC}_{\text{corr}}(f^*) = 1 - \frac{1}{2}((1-q_{b^*}) + \sum_{b\neq b^*} q_b) = q_{b^*}$.
-\end{proof}
-
-\emph{Verification in Official Code and Real EEG}: Inspecting \texttt{trix\_eeg/level3\_explanation\_reliability.py} in the official \emph{TriX-EEG} repository confirms Eq.~(\ref{eq:bac_eq31}) verbatim (\texttt{prediction - suppressed\_prediction}). On real BCIC-IV-2a EOG mixtures (\texttt{A01}, $q_\delta = 0.927$), $\text{BAC}_{\text{Eq.31}}$ assigns \texttt{Identity} $0.449$ and an ideal 4\,Hz high-pass EOG remover $0.124$ ($3.6\times$ worse than doing nothing!), and ranks untrained random \texttt{DenoFlow} higher than trained \texttt{DenoFlow} across EOG ($0.394 > 0.377$), EMG ($0.492 > 0.384$), and motion ($0.435 > 0.414$). Equation~(\ref{eq:bac_corr}) immediately restores $\text{BAC}_{\text{corr}}(\text{Identity})=0.000$, $\text{BAC}_{\text{corr}}(\text{HP4Hz})=0.866$, and strict trained $>$ untrained monotonicity ($0.564/0.616/0.662 > 0.433/0.460/0.483$), directly explaining \emph{TriX-EEG}'s previously puzzling negative correlation between Level-3 \texttt{RS} and downstream Macro-F1~\cite{lam2026trix}.
+\section{Controlled Preprocessing and Interface Ablation Ladder}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{../leaderboard/paper_assets/fig7_trix_proxy_failure_and_cnl.pdf}
-\caption{Phase-4 Cross-Task Audit of Signal, Removal-Faithfulness, and Black-Box Spectral Attribution Proxies across 74 MTB-EEG evaluation units. \textbf{(a)} Spearman rank correlation ($\rho$, $*p<0.05$) between 9 proxy metrics and actual downstream decoding gain across 10 task/protocol/stress regimes: composite \texttt{TriX FS} replicates well in single-artifact MI ($\rho=+0.77^*$) but collapses in Sleep ($\rho=+0.17, +0.02$) and SSVEP ($\rho=+0.27, +0.45$), whereas MTB-EEG's \texttt{Task-Band CNL} rescues Sleep/SSVEP ($\rho=+0.93^*\text{--}+0.98^*$) yet still fails under composite MI ($\rho=-0.29$). \textbf{(b)} Band-wise SSVEP harmonic neural theft ($\text{CNL}_b \downarrow$): 1D \texttt{EEGDnet} steals up to $90\%$ of $4f_0$ harmonics vs.\ $9\text{--}15\%$ for blind multi-channel \texttt{DenoFlow-MC}. \textbf{(c)} Empirical verification of Proposition~\ref{prop:bac}: \texttt{TriX Eq.31 BAC} scores ideal 4\,Hz EOG removal $3.6\times$ below \texttt{Identity}, whereas corrected \texttt{BAC} restores ground-truth ordering.}
-\label{fig:trix_audit}
+\includegraphics[width=\textwidth]{figures_v2/fig2_preprocessing_ablation_v2.pdf}
+\caption{Controlled Preprocessing and Fine-Tuning Interface Ablation across 5 Classic 1D Architectures (\texttt{ResCNN}, \texttt{EEGDnet}, \texttt{EEGIFNet}, \texttt{CT-DCENet}, \texttt{GCTNet}; P1 frozen-clean, Core-3-SNR $\{-5, 0, +5\}\dB$). Aligning task passbands provides consistent zero-shot relief ($+2.5\pp$ on SSVEP, $+1.0\pp$ on Sleep), cross-subject \texttt{per\_channel} native-loss fine-tuning unlocks dramatic gains ($+30.6\pp$ jump on Sleep, $+11.3\pp$ on SSVEP Deep), whereas directly transplanting multi-channel \texttt{trial\_rms+ComplexSpec} destabilizes 1D models on SSVEP ($-0.2 \to -3.4\pp$) and MI ($+5.6 \to +4.5\pp$).}
+\label{fig:ablation}
 \end{figure*}
 
 \begin{table*}[t]
 \centering
-\caption{Cross-Task Spearman Rank Correlation ($\rho$) Between Signal/Faithfulness Proxies and Actual Downstream Gain Across 14 Regimes}
-\label{tab:proxy_spearman}
+\caption{Controlled Preprocessing \& Fine-Tuning Interface Ablation on 5 Classic 1D Architectures (P1 Frozen-Clean, Core-3-SNR $\Delta_{\text{plugin}}$ in pp). Bold marks row best per task.}
+\label{tab:ablation_ladder}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccccc}
+\toprule
+ & \multicolumn{4}{c}{\textbf{MI (BCIC-IV-2a, $N=9$)}} & \multicolumn{4}{c}{\textbf{Sleep (MASS-SS3, $N=5$)}} & \multicolumn{4}{c}{\textbf{SSVEP Deep (Bench-40, $N=35$)}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+\textbf{Model} & \textbf{Raw ZS} & \textbf{+Passband} & \textbf{+FT (PC)} & \textbf{FT (tRMS)} & \textbf{Raw ZS} & \textbf{+Passband} & \textbf{+FT (PC)} & \textbf{FT (tRMS)} & \textbf{Raw ZS} & \textbf{+Passband} & \textbf{+FT (PC)} & \textbf{FT (tRMS)} \\
+\midrule
+\texttt{ResCNN} & $+5.41$ & $+5.17$ & $+6.28$ & $\mathbf{+6.39}$ & $-12.74$ & $-12.26$ & $\mathbf{+12.21}$ & --- & $-9.77$ & $-8.75$ & $\mathbf{+0.60}$ & $-2.01$ \\
+\texttt{EEGDnet} & $+6.19$ & $\mathbf{+6.28}$ & $+5.60$ & $+4.67$ & $-5.95$ & $-5.10$ & $\mathbf{+4.45}$ & --- & $-3.91$ & $-1.80$ & $\mathbf{+2.49}$ & $+1.33$ \\
+\texttt{EEGIFNet} & $+5.08$ & $+5.55$ & $\mathbf{+6.82}$ & $+6.56$ & $-23.90$ & $-22.61$ & $\mathbf{+10.95}$ & --- & $-7.72$ & $-5.01$ & $\mathbf{+0.66}$ & $-4.33$ \\
+\texttt{CT-DCENet} & $+2.72$ & $+2.90$ & $\mathbf{+3.51}$ & $-1.15$ & $-28.02$ & $-26.34$ & $\mathbf{+11.27}$ & --- & $-20.70$ & $-18.27$ & $\mathbf{-3.01}$ & $-8.18$ \\
+\texttt{GCTNet} & $-1.53$ & $-1.74$ & $+6.00$ & $\mathbf{+6.07}$ & $-34.25$ & $-33.53$ & $\mathbf{+14.33}$ & --- & $-27.63$ & $-23.49$ & $\mathbf{-1.61}$ & $-4.00$ \\
+\midrule
+\textbf{5-Model Mean} & $+3.57$ & $+3.63$ & $\mathbf{+5.64}$ & $+4.51$ & $-20.97$ & $-19.97$ & $\mathbf{+10.64}$ & --- & $-13.95$ & $-11.46$ & $\mathbf{-0.17}$ & $-3.44$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+Before benchmarking all 18 models, a critical methodological question must be resolved: \emph{when 1D neural denoisers underperform on downstream tasks, how much is caused by suboptimal preprocessing/training interfaces versus architectural limits?} Table~\ref{tab:ablation_ladder} and Fig.~\ref{fig:ablation} isolate four controlled configurations on 5 representative 1D backbones (\texttt{ResCNN}, \texttt{EEGDnet}, \texttt{EEGIFNet}, \texttt{CT-DCENet}, \texttt{GCTNet}):
+\begin{enumerate}
+    \item \textbf{Task-Aligned Passband Filtering (\texttt{Raw ZS} $\to$ \texttt{+Passband})}: Aligning the pre/post bandpass to each task's physiological spectrum immediately reduces zero-shot SSVEP harm across all 5 models (mean $-13.95 \to -11.46\pp$; \texttt{GCTNet} improves $+4.14\pp$) and trims Sleep collapse by $+1.00\pp$, without any retraining.
+    \item \textbf{Cross-Subject Blind Task-Domain Fine-Tuning (\texttt{+FT (PC)})}: Fine-tuning under \texttt{per\_channel} standardization and each model's native loss with 15\% clean-preservation pairs produces a massive regime flip: 5-model mean leaps from $-19.97\pp$ to $\mathbf{+10.64\pp}$ on Sleep (\texttt{GCTNet} rebounds by $\mathbf{+47.86\pp}$ from $-33.53$ to $+14.33\pp$), from $-11.46\pp$ to $-0.17\pp$ on SSVEP Deep (turning \texttt{EEGDnet} $+2.49\pp$, \texttt{EEGIFNet} $+0.66\pp$, and \texttt{ResCNN} $+0.60\pp$ strictly positive), and from $+3.63\pp$ to $\mathbf{+5.64\pp}$ on MI (turning \texttt{GCTNet} from $-1.74$ to $+6.00\pp$).
+    \item \textbf{Why Multi-Channel \texttt{trial\_rms+ComplexSpec} Hurts 1D Models (\texttt{FT (tRMS)})}: While multi-channel \texttt{DenoFlow-MC} benefits from trial-global RMS scaling and frequency-balanced complex-spectral loss~\cite{he2027denoflow}, transplanting that recipe directly onto 1D models pretrained on unit-variance single channels destabilizes optimization: every single 1D model drops on SSVEP Deep (mean $-0.17 \to -3.44\pp$; \texttt{EEGIFNet} drops $-4.99\pp$, \texttt{CT-DCENet} drops $-5.17\pp$) and \texttt{CT-DCENet} collapses on MI ($+3.51 \to -1.15\pp$). Because single-channel encoders lack inter-electrode scale context, unnormalized amplitude variance under \texttt{trial\_rms} and aggressive high-frequency spectral gradients amplify channel-level instability. Accordingly, MTB-EEG v2.0 locks Track 2 for all 14 single-channel models to the verified optimal \texttt{per\_channel} + native-loss recipe.
+\end{enumerate}
+
+\section{Unified 18-Method Dual-Track Benchmark Results}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures_v2/fig1_track1_vs_track2_v2.pdf}
+\caption{MTB-EEG v2.0 Dual-Track Dumbbell Comparison Across All 14 Published Single-Channel Neural Denoisers (2021--2026), Spatial \texttt{ASR} (green dotted), and Multi-Channel \texttt{DenoFlow-MC} (purple dash-dotted) under P1 Frozen-Clean Decoders (Core-3-SNR $\{-5, 0, +5\}\dB$). Blue segments show gains unlocked by unified cross-subject task-domain fine-tuning (Track 2 vs.\ Track 1); red segments highlight short-budget diffusion drift (\texttt{EEGDfus}) and STFT phase degradation on SSVEP (\texttt{MTGNet}).}
+\label{fig:dual_track}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{MTB-EEG v2.0 Unified Dual-Track 4-Task Benchmark Main Leaderboard (P1 Frozen-Clean Decoders, Core-3-SNR $\{-5, 0, +5\}\dB$, $\Delta_{\text{plugin}}$ in pp). Track 1 evaluates zero-shot EEGDenoiseNet checkpoints under task-aligned passbands; Track 2 evaluates unified cross-subject/cross-dataset blind task-domain fine-tuning (\texttt{per\_channel}, native loss). Bold marks column best; underline marks best single-channel 1D neural model in Track 2.}
+\label{tab:main_dual_track}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccccccc}
+\toprule
+ & & \multicolumn{4}{c}{\textbf{Track 1: Zero-Shot (Task-Aligned Passband)}} & \multicolumn{4}{c}{\textbf{Track 2: Unified Cross-Subject Fine-Tuned}} & \multicolumn{3}{c}{\textbf{Track 2 Auxiliary (4-Task Avg)}} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}\cmidrule(lr){11-13}
+\textbf{Model} & \textbf{Family (Year)} & \textbf{MI} & \textbf{DEAP} & \textbf{Sleep} & \textbf{SSVEP}$^\dagger$ & \textbf{MI} & \textbf{DEAP} & \textbf{Sleep} & \textbf{SSVEP}$^\dagger$ & \textbf{Mean $\Delta$} & \textbf{Clean $\Delta$} & \textbf{Comp $\Delta$} \\
+\midrule
+\texttt{BandpassNotch} & Classical & $+1.40$ & $+3.21$ & $\mathbf{+3.60}$ & $+0.33$ & --- & --- & --- & --- & --- & --- & --- \\
+\texttt{WaveletBayes} & Classical & $-0.53$ & $-2.19$ & $+0.08$ & $-4.26$ & --- & --- & --- & --- & --- & --- & --- \\
+\texttt{ASR} & Spatial & $+5.61$ & $-0.41$ & --- & $\mathbf{+7.20}$ & --- & --- & --- & --- & --- & --- & --- \\
+\midrule
+\texttt{SimpleCNN} & 1D-CNN (2021) & $+4.49$ & $+1.37$ & $-13.73$ & $-12.40$ & $+5.95$ & $+6.14$ & $+11.28$ & $+1.57$ & $+6.23$ & $-2.42$ & $+5.13$ \\
+\texttt{ResCNN} & 1D-CNN (2021) & $+5.17$ & $+1.17$ & $-12.26$ & $-8.75$ & $+6.28$ & $+7.25$ & $+12.21$ & $+0.60$ & $+6.59$ & $-3.08$ & $+5.42$ \\
+\texttt{EEGDnet} & 1D-Transf.\ (2022) & $\mathbf{+6.28}$ & $+1.52$ & $-5.10$ & $-1.80$ & $+5.60$ & $+5.85$ & $+4.45$ & $+2.49$ & $+4.60$ & $-3.96$ & $+3.19$ \\
+\texttt{EEGIFNet} & 1D-Hybrid (2024) & $+5.55$ & $+2.04$ & $-22.61$ & $-5.01$ & $+6.82$ & $+6.60$ & $+10.95$ & $+0.66$ & $+6.26$ & $-3.28$ & $+5.16$ \\
+\texttt{CT-DCENet} & 1D-Hybrid (2024) & $+2.90$ & $-0.73$ & $-26.34$ & $-18.27$ & $+3.51$ & $+6.30$ & $+11.27$ & $-3.01$ & $+4.52$ & $-5.91$ & $+2.44$ \\
+\texttt{DuoCL} & 1D-Hybrid (2024) & $-3.71$ & $-2.76$ & $-28.57$ & $-38.01$ & $+4.54$ & $+0.67$ & $+6.87$ & $-6.02$ & $+1.52$ & $-9.65$ & $+0.30$ \\
+\texttt{GCTNet} & 1D-Hybrid (2023) & $-1.74$ & $-1.04$ & $-33.53$ & $-23.49$ & $+6.00$ & $+9.71$ & $+14.33$ & $-1.61$ & $+7.11$ & $-3.86$ & $+6.22$ \\
+\texttt{EEGDiR} & 1D-SSM/RNN (2024) & $+3.03$ & $+0.55$ & $-32.51$ & $-10.59$ & $+5.93$ & $+6.05$ & $+8.42$ & $+0.71$ & $+5.28$ & $-3.80$ & $+4.03$ \\
+\texttt{EEGDfus} & 1D-Diff.\ (2025) & $+1.13$ & $+2.05$ & $-31.26$ & $-12.19$ & $-8.97$ & $+5.01$ & $-3.43$ & $-26.35$ & $-8.44$ & $-15.55$ & $-6.71$ \\
+\texttt{STAND-Net} & 1D-SNN (2026) & $+5.99$ & $+2.23$ & $-27.39$ & $-4.74$ & $+6.97$ & $+7.20$ & $+12.20$ & $+2.62$ & $+7.25$ & $-2.82$ & $+6.06$ \\
+\texttt{BandRouteNet} & 1D-BandRt.\ (2026) & $+5.33$ & $+3.55$ & $-2.56$ & $-0.92$ & $+6.89$ & $+8.93$ & $+15.18$ & $-2.04$ & $+7.24$ & $-3.76$ & $+5.58$ \\
+\texttt{DenoFlow-1D} & 1D-Flow (2026) & $+4.91$ & $+3.35$ & $-9.04$ & $-3.28$ & $+6.68$ & $\mathbf{\underline{+10.36}}$ & $+16.44$ & $-3.57$ & $+7.48$ & $-3.83$ & $+6.36$ \\
+\texttt{Diff-ADN} & 1D-DiffRef.\ (2026) & $+6.12$ & $\mathbf{+4.02}$ & $-2.63$ & $+0.03$ & $\underline{+7.14}$ & $+8.67$ & $+13.59$ & $\underline{+4.13}$ & $\underline{+8.38}$ & $\underline{-1.90}$ & $\underline{+6.93}$ \\
+\texttt{MTGNet} & 2D-STFT Mamba (2026) & $+2.90$ & $+2.59$ & $-28.02$ & $-3.38$ & $+5.24$ & $+10.31$ & $\mathbf{\underline{+16.94}}$ & $-5.13$ & $+6.84$ & $-2.84$ & $+5.87$ \\
+\midrule
+\texttt{DenoFlow-MC}$^\ddagger$ & MC-Flow (2026) & --- & --- & --- & --- & $\mathbf{+9.07}$ & $+5.32$ & $+15.02$ & $\mathbf{+12.06}$ & $\mathbf{+10.37}$ & $\mathbf{-1.85}$ & $\mathbf{+7.39}$ \\
+\bottomrule
+\multicolumn{13}{l}{\footnotesize $^\dagger$SSVEP In-Band $[8\text{--}80\,\text{Hz}]$ deep decoders (\texttt{CNNFormer}, \texttt{SSVEPformer}; $N=35$). $^\ddagger$Multi-channel spatial rectified-flow reference (joint $C$-channel input; no 1D Track 1 checkpoint).}
+\end{tabular}}
+\end{table*}
+
+\subsection{Track 1 vs.\ Track 2 Main Dual-Track Leaderboard}
+Table~\ref{tab:main_dual_track} and Fig.~\ref{fig:dual_track} present the complete 18-method dual-track benchmark across all four physiological regimes:
+\begin{itemize}
+    \item \textbf{Track 1 (Zero-Shot Pretrained) Exposes Resting-State Prior Collapse}: Under zero-shot transfer from EEGDenoiseNet, \emph{every} single neural model is negative on Sleep ($-2.56$ to $-33.53\pp$, clean distortion $-46.8$ to $-68.3\pp$) because EOG-trained networks strip $0.5\text{--}4$\,Hz slow waves indistinguishable from N3 sleep $\delta$ rhythms; only \texttt{BandpassNotch} ($+3.60\pp$) and \texttt{WaveletBayes} ($+0.08\pp$) remain positive. Similarly, on SSVEP Deep, 13/14 neural models are negative ($-0.92$ to $-38.01\pp$) while blind spatial \texttt{ASR} leads at $+7.20\pp$---with \texttt{Diff-ADN} ($+0.03\pp$, $\Delta_{\text{clean}}=-0.11\pp$) standing out as the \emph{only} non-negative zero-shot neural model. By contrast, on MI ($+6.28\pp$ \texttt{EEGDnet}, $+6.12\pp$ \texttt{Diff-ADN}, $+5.99\pp$ \texttt{STAND-Net}) and DEAP Emotion ($+4.02\pp$ \texttt{Diff-ADN}, $+3.55\pp$ \texttt{BandRouteNet}, $+3.35\pp$ \texttt{DenoFlow-1D}), resting-state spectral priors align much better with broadband sensorimotor/affective rhythms.
+    \item \textbf{Track 2 (Unified Cross-Subject Fine-Tuned) Unlocks Universal Recovery---With Sharp Rank Inversions}: Once fine-tuned blind on held-out task subjects with 15\% clean-identity pairs, \textbf{13/14 single-channel models turn strongly positive on Sleep} ($+4.45$ to $+16.94\pp$; top \texttt{MTGNet} 95\% CI $[+13.62, +21.33]$), \textbf{13/14 turn strongly positive on MI} ($+3.51$ to $+7.14\pp$; top 1D \texttt{Diff-ADN} $[+4.45, +9.86]$, \texttt{DenoFlow-MC} $[+5.53, +12.56]$), \textbf{14/14 turn positive on DEAP Emotion} ($+0.67$ to $+10.36\pp$, all top 12 models $q_{\text{Holm}}=2.8\times 10^{-5}$, with 12/14 exceeding multi-channel \texttt{DenoFlow-MC}'s $+5.32\pp$), and \textbf{7/14 turn positive on SSVEP Deep} ($+0.60$ to $+4.13\pp$; \texttt{Diff-ADN} $q_{\text{Holm}} < 10^{-6}$, \texttt{STAND-Net} $q_{\text{Holm}}=2.9\times 10^{-4}$). Notably, architectures that appeared weakest zero-shot undergo dramatic rank inversions: \texttt{GCTNet} jumps $+47.86\pp$ on Sleep ($-33.53 \to +14.33\pp$, $[+10.62, +20.13]$) and $+10.75\pp$ on DEAP ($-1.04 \to +9.71\pp$, $[+8.09, +11.26]$, $\Delta_{\text{clean}}=+0.02\pp$), while \texttt{MTGNet} jumps $+44.96\pp$ on Sleep ($-28.02 \to +16.94\pp$).
+\end{itemize}
+
+\subsection{Architectural Paradigm Analysis Across the 18 Methods}
+\begin{enumerate}
+    \item \textbf{Gated Deterministic Residual Refinement (\texttt{Diff-ADN}, $0.25$M params) Leads Single-Channel All-Round Utility}: Despite having $35\times$ fewer parameters than \texttt{MTGNet} and $190\times$ fewer than \texttt{STAND-Net}, \texttt{Diff-ADN} achieves the \textbf{\#1 4-task mean among all 14 single-channel models ($+8.38\pp$)}, with the lowest average clean distortion ($\Delta_{\text{clean}}=-1.90\pp$) and highest single-channel composite stress score ($+6.93\pp$). It ranks \#1 1D on MI ($+7.14\pp$, $[+4.45, +9.86]$, $\Delta_{\text{clean}}=-0.23\pp$), \#1 1D on SSVEP Deep ($+4.13\pp$, $[+3.26, +4.96]$, $q_{\text{Holm}}<10^{-6}$, composite $+3.02\pp$), and is the \emph{only} single-channel model positive across all 3 SSVEP decoders including \texttt{FBCCA} ($+0.71\pp$). Physically, its blind severity estimator and pointwise update gate ($2{,}353$ params) modulate refinement amplitude continuously, preventing over-smoothing of clean segments and high-frequency harmonics.
+    \item \textbf{2D STFT Mamba-Transformer (\texttt{MTGNet}, $8.93$M params) Exemplifies the Waveform-vs.-Decoding Paradox}: \texttt{MTGNet} dominates synthetic EEGDenoiseNet reconstruction across every artifact (Table~\ref{tab:model_zoo}) and achieves the \textbf{\#1 overall score on Sleep ($+16.94\pp$, $[+13.62, +21.33]$, $\Delta_{\text{clean}}=-1.58\pp$) and \#2 on DEAP Emotion ($+10.31\pp$, $[+8.59, +11.88]$, $\Delta_{\text{clean}}=+0.13\pp$, composite $+12.47\pp$)}, yet \emph{degrades} SSVEP Deep ($-5.13\pp$, $q_{\text{Holm}}=1.3\times 10^{-4}$) and requires $7{,}112$\,ms per 60\,s 28-channel DEAP trial. Because power-law STFT compression ($c=0.3$, 256-sample Hann window) boosts broadband spectral-envelope contrast ideal for slow-wave sleep and affective power envelopes while smearing fine-grained phase-locked SSVEP harmonics, top synthetic CC provides zero guarantee of cross-task optimality.
+    \item \textbf{Controlled 1D vs.\ Multi-Channel Spatial Flow (\texttt{DenoFlow-1D} vs.\ \texttt{DenoFlow-MC})}: Comparing identical 4-step rectified-flow backbones isolates the causal effect of spatial geometry: on 1-ch Sleep ($+16.44$ vs.\ $+15.02\pp$, \#1 composite Sleep at $+7.74\pp$) and 28-ch broadband DEAP (\textbf{\#1 overall at $+10.36\pp$}, $[+8.60, +11.99]$, vs.\ $+5.32\pp$, $+5.04\pp$ edge), 1D temporal flow excels by dedicating full capacity to single-channel envelope dynamics without overfitting 28-channel spatial correlations across subjects. Conversely, on spatially coupled, phase-locked SSVEP Deep ($+12.06\pp$, $[+10.07, +14.03]$, vs.\ $-3.57\pp$, a $\mathbf{+15.63\pp}$ gap) and 22-ch sensorimotor MI ($+9.07$ vs.\ $+6.68\pp$, composite $+13.05$ vs.\ $+9.68\pp$), multi-channel spatial flow decisively dominates while running $\mathbf{13.5\times}$ faster on 28-ch DEAP ($56.7$ vs.\ $764.1$\,ms) and $\mathbf{7.9\times}$ faster on 9-ch SSVEP ($2.5$ vs.\ $19.7$\,ms) via Stage-1 $\mathcal{O}(1)$ spatial collapse.
+    \item \textbf{Multi-Step Diffusion Sensitivity Under Equal Fine-Tuning Budget (\texttt{EEGDfus})}: While 50-step Gaussian DDPM \texttt{EEGDfus} adapts positively on DEAP ($+5.01\pp$), under the equal $1{,}500$-step fine-tuning budget where all 13 deterministic/4-step-flow networks converge cleanly, iterative score-matching \texttt{EEGDfus} drifts sharply on MI ($-8.97\pp$), Sleep ($-3.43\pp$), and SSVEP ($-26.35\pp$), highlighting an important optimization fragility for multi-step diffusion domain adaptation.
+    \item \textbf{Per-Decoder SSVEP Dissection (Table~\ref{tab:ssvep_per_decoder})}: Disaggregating SSVEP by decoder exposes why single-channel models hit a structural ceiling: Track 2 fine-tuning turns 7/14 1D models positive on learned deep decoders (\texttt{CNNFormer} up to $+5.24\pp$ and \texttt{SSVEPformer} $+3.02\pp$ for \texttt{Diff-ADN}), yet \emph{every single 1D model} remains strongly negative on analytic \texttt{FBCCA} ($-5.82$ to $-32.06\pp$). Because \texttt{FBCCA} analytically whitens low-rank spatial artifacts via per-trial $\mathbf{S}_{xx}^{-1}=(\mathbf{Y}\mathbf{Y}^\top)^{-1}$, independent per-channel 1D filtering introduces non-uniform inter-channel phase jitter that corrupts spatial whitening---a barrier broken only by joint multi-channel \texttt{DenoFlow-MC} ($-1.12\pp$ \texttt{FBCCA}, $+14.27/+9.85\pp$ deep).
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Per-Decoder SSVEP Breakdown (Benchmark-40 In-Band $[8\text{--}80\,\text{Hz}]$, $N=35$, P1 $\Delta$ Balanced Accuracy in pp). Single-channel fine-tuning helps learned deep decoders yet still degrades analytic spatial whitening (\texttt{FBCCA}).}
+\label{tab:ssvep_per_decoder}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Track 1 (Zero-Shot)}} & \multicolumn{3}{c}{\textbf{Track 2 (Fine-Tuned)}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Model} & \textbf{FBCCA} & \textbf{CNNF.} & \textbf{SSVEPf.} & \textbf{FBCCA} & \textbf{CNNF.} & \textbf{SSVEPf.} \\
+\midrule
+\texttt{BandpassNotch} & $+0.12$ & $+0.51$ & $+0.16$ & --- & --- & --- \\
+\texttt{WaveletBayes} & $-8.74$ & $-4.36$ & $-4.15$ & --- & --- & --- \\
+\texttt{ASR} & $\mathbf{+0.73}$ & $\mathbf{+7.74}$ & $\mathbf{+6.66}$ & --- & --- & --- \\
+\midrule
+\texttt{SimpleCNN} & $-23.75$ & $-12.72$ & $-12.08$ & $-5.82$ & $+2.14$ & $+0.99$ \\
+\texttt{ResCNN} & $-24.05$ & $-9.63$ & $-7.87$ & $-8.04$ & $+0.89$ & $+0.30$ \\
+\texttt{EEGDnet} & $-13.33$ & $-1.49$ & $-2.11$ & $-6.49$ & $+3.05$ & $+1.93$ \\
+\texttt{EEGIFNet} & $-14.87$ & $-5.62$ & $-4.41$ & $-7.44$ & $+0.86$ & $+0.46$ \\
+\texttt{CT-DCENet} & $-30.41$ & $-21.36$ & $-15.18$ & $-7.48$ & $-6.88$ & $+0.86$ \\
+\texttt{DuoCL} & $-50.23$ & $-35.89$ & $-40.13$ & $-32.06$ & $-5.63$ & $-6.40$ \\
+\texttt{GCTNet} & $-37.74$ & $-26.01$ & $-20.97$ & $-10.12$ & $-2.85$ & $-0.37$ \\
+\texttt{EEGDiR} & $-22.34$ & $-12.20$ & $-8.98$ & $-7.76$ & $+1.00$ & $+0.42$ \\
+\texttt{EEGDfus} & $-23.08$ & $-12.97$ & $-11.41$ & $-31.72$ & $-27.27$ & $-25.43$ \\
+\texttt{STAND-Net} & $-15.77$ & $-4.77$ & $-4.70$ & $-7.86$ & $+2.99$ & $+2.24$ \\
+\texttt{BandRouteNet} & $-7.14$ & $-0.55$ & $-1.29$ & $-8.33$ & $-3.66$ & $-0.41$ \\
+\texttt{DenoFlow-1D} & $-10.35$ & $-2.64$ & $-3.92$ & $-9.79$ & $-5.07$ & $-2.07$ \\
+\texttt{Diff-ADN} & $-6.45$ & $+0.87$ & $-0.80$ & $-6.14$ & $+5.24$ & $+3.02$ \\
+\texttt{MTGNet} & $-8.10$ & $-4.21$ & $-2.54$ & $-12.65$ & $-8.52$ & $-1.75$ \\
+\midrule
+\texttt{DenoFlow-MC}$^\ddagger$ & --- & --- & --- & $\mathbf{-1.12}$ & $\mathbf{+14.27}$ & $\mathbf{+9.85}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Protocol P2 (Noise-Augmented), Efficiency Pareto, and Proxy Diagnostics}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures_v2/fig3_signal_vs_downstream_v2.pdf}
+\caption{Same-Domain Waveform Correlation (CC) vs.\ P1 Downstream Decoding Gain Across All Four Tasks (Track 1 Zero-Shot circles vs.\ Track 2 Fine-Tuned diamonds). While CC tracks coarse intra-task improvement across both tracks, within Track 2 high-CC clusters ($\text{CC} \in [0.75, 0.90]$) span $>12\pp$ in downstream SSVEP and Sleep gain, demonstrating why signal metrics cannot rank competing architectures reliably.}
+\label{fig:sig_vs_down}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures_v2/fig4_efficiency_pareto_v2.pdf}
+\caption{Track 2 Accuracy--Latency--Clean-Safety Pareto Frontier (4-Task Mean across all 15 neural models; bubble area scales with $\sqrt{\text{params}}$, color encodes mean $\Delta_{\text{clean}}$). \texttt{DenoFlow-MC} ($20.1$\,ms mean), \texttt{EEGIFNet}/\texttt{ResCNN}/\texttt{SimpleCNN} ($35\text{--}42$\,ms), \texttt{GCTNet} ($68$\,ms), and \texttt{Diff-ADN} ($114$\,ms, $255$K params) dominate the practical Pareto frontier, whereas \texttt{STAND-Net} ($690$\,ms) and \texttt{MTGNet} ($1{,}926$\,ms) incur $17\text{--}96\times$ latency overhead.}
+\label{fig:pareto}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{Track 2 Deployment Protocol P2 (\texttt{noise\_augmented} Decoders, $\Delta_{\text{plugin}}$ in pp) and Per-Trial Inference Latency (ms, RTX 3080 GPU)}
+\label{tab:p2_latency}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccccccc}
 \toprule
-\textbf{Downstream Scenario} & \textbf{Models $N$} & \textbf{CC} & $\boldsymbol{\Delta}$\textbf{SNR} & \textbf{TriX DS (L1)} & \textbf{TriX FS (L2)} & $\boldsymbol{U_{\text{CNL}}}$ \textbf{(Broad)} & \textbf{Task-Band CNL} & \textbf{Clean Identity} & \textbf{BAC (Corr.)} & \textbf{BAC (Eq.31)} \\
+ & \multicolumn{4}{c}{\textbf{Protocol P2: Noise-Augmented Decoder Gain (pp)}} & \multicolumn{5}{c}{\textbf{Per-Trial / Per-Epoch GPU Latency (ms)}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-10}
+\textbf{Model} & \textbf{MI} & \textbf{DEAP} & \textbf{Sleep} & \textbf{SSVEP Deep} & \textbf{MI (4\,s, 22-ch)} & \textbf{DEAP (60\,s, 28-ch)} & \textbf{Sleep (30\,s, 1-ch)} & \textbf{SSVEP (1\,s, 9-ch)} & \textbf{4-Task Mean} \\
 \midrule
-\texttt{MI\_EOG\_P1} (\emph{TriX Replication}) & 15 & $+0.700^*$ & $+0.643^*$ & $+0.714^*$ & $\mathbf{+0.768^*}$ & $+0.604^*$ & $+0.446$ & $+0.514^*$ & $+0.654^*$ & $+0.109$ \\
-\texttt{MI\_EMG\_P1} & 15 & $+0.807^*$ & $+0.757^*$ & $+0.768^*$ & $\mathbf{+0.861^*}$ & $+0.704^*$ & $+0.721^*$ & $+0.711^*$ & $+0.582$ & $+0.354$ \\
-\texttt{MI\_All4\_P1} (\texttt{frozen\_clean}) & 15 & $\mathbf{+0.814^*}$ & $+0.782^*$ & $+0.807^*$ & $+0.739^*$ & $+0.518^*$ & $+0.561^*$ & $+0.554^*$ & $+0.527$ & $+0.227$ \\
-\texttt{MI\_All4\_P2} (\texttt{noise\_augmented}) & 15 & $+0.975^*$ & $\mathbf{+0.989^*}$ & $+0.982^*$ & $+0.786^*$ & $+0.857^*$ & $+0.886^*$ & $+0.879^*$ & $+0.545$ & $+0.609^*$ \\
-\texttt{MI\_All4\_P3} (\texttt{denoiser\_aware}) & 5 & $+0.800$ & $+0.800$ & $\mathbf{+0.900^*}$ & $+0.800$ & $\mathbf{+0.900^*}$ & $\mathbf{+0.900^*}$ & $+0.500$ & $+0.600$ & $+0.800$ \\
-\texttt{MI\_Composite\_P1} (\texttt{EOG+EMG}) & 14 & $\mathbf{+0.732^*}$ & $+0.714^*$ & $+0.666^*$ & $+0.728^*$ & $+0.226$ & $-0.288$ & --- & --- & --- \\
+\texttt{SimpleCNN} & $+3.82$ & $+3.69$ & $-2.92$ & $+0.49$ & $5.2$ & $161.4$ & $1.3$ & $\mathbf{1.7}$ & $42.4$ \\
+\texttt{ResCNN} & $+3.89$ & $+4.01$ & $-2.96$ & $-0.55$ & $5.8$ & $150.3$ & $1.8$ & $2.5$ & $40.1$ \\
+\texttt{EEGDnet} & $+3.35$ & $+3.41$ & $-11.17$ & $+1.64$ & $3.9$ & $113.2$ & $\mathbf{1.2}$ & $\mathbf{1.7}$ & $30.0$ \\
+\texttt{EEGIFNet} & $+4.22$ & $+3.51$ & $-4.25$ & $-0.48$ & $\mathbf{3.7}$ & $134.5$ & $\mathbf{1.2}$ & $\mathbf{1.7}$ & $35.3$ \\
+\texttt{GCTNet} & $+3.73$ & $+4.60$ & $-1.67$ & $-3.54$ & $9.7$ & $252.1$ & $3.5$ & $5.2$ & $67.6$ \\
+\texttt{CT-DCENet} & $+1.72$ & $+3.55$ & $-5.80$ & $-8.04$ & $20.0$ & $533.5$ & $8.1$ & $13.4$ & $143.8$ \\
+\texttt{DuoCL} & $+2.50$ & $-1.51$ & $-11.13$ & $-6.59$ & $6.2$ & $146.7$ & $1.5$ & $2.2$ & $39.2$ \\
+\texttt{EEGDiR} & $+3.39$ & $+3.53$ & $-7.67$ & $-0.57$ & $9.1$ & $144.9$ & $1.8$ & $2.7$ & $39.6$ \\
+\texttt{EEGDfus} & $-7.51$ & $+2.79$ & $-15.21$ & $-27.53$ & $64.0$ & $1808.2$ & $29.9$ & $45.8$ & $487.0$ \\
+\texttt{STAND-Net} & $+4.30$ & $+3.77$ & $-2.97$ & $+1.46$ & $95.9$ & $2557.5$ & $43.3$ & $63.1$ & $690.0$ \\
+\texttt{BandRouteNet} & $+3.98$ & $+4.17$ & $-1.62$ & $-4.93$ & $46.1$ & $1327.4$ & $20.0$ & $28.0$ & $355.4$ \\
+\texttt{DenoFlow-1D} & $+4.37$ & $\mathbf{+4.88}$ & $\mathbf{-0.20}$ & $-6.42$ & $29.5$ & $764.1$ & $9.6$ & $19.7$ & $205.7$ \\
+\texttt{Diff-ADN} & $+4.29$ & $+4.23$ & $-2.90$ & $+3.71$ & $19.1$ & $420.4$ & $5.3$ & $10.5$ & $113.8$ \\
+\texttt{MTGNet} & $+3.05$ & $+4.74$ & $-1.41$ & $-9.08$ & $303.4$ & $7111.5$ & $98.0$ & $191.9$ & $1926.2$ \\
 \midrule
-\texttt{Emotion\_DEAP\_P1} (\texttt{frozen\_clean}) & 8 & $+0.929^*$ & $+0.929^*$ & $\mathbf{+1.000^*}$ & $+0.976^*$ & $+0.476$ & $+0.595$ & $+0.786^*$ & $+0.976^*$ & $-0.500$ \\
-\texttt{Emotion\_DEAP\_P2} (\texttt{noise\_augmented}) & 8 & $+0.952^*$ & $+0.905^*$ & $\mathbf{+0.976^*}$ & $+0.952^*$ & $+0.548$ & $+0.619$ & $+0.833^*$ & $+0.952^*$ & $-0.476$ \\
-\texttt{Emotion\_DEAP\_P3} (\texttt{denoiser\_aware}) & 6 & $+0.714$ & $+0.943^*$ & $+0.943^*$ & $\mathbf{+1.000^*}$ & $+0.714$ & $+0.886^*$ & $+0.886^*$ & $\mathbf{+1.000^*}$ & $-0.371$ \\
-\texttt{Emotion\_Composite\_P1} (\texttt{EOG+EMG}) & 13 & $+0.401$ & $+0.467$ & $+0.494$ & $+0.418$ & $+0.566^*$ & $\mathbf{+0.632^*}$ & --- & --- & --- \\
-\midrule
-\texttt{Sleep\_MASS\_P1} (\texttt{generic}) & 8 & $+0.952^*$ & $+0.952^*$ & $\mathbf{+0.976^*}$ & \textcolor{red}{$+0.167$} & $+0.905^*$ & $+0.929^*$ & $+0.881^*$ & \textcolor{red}{$-0.524$} & $+0.881^*$ \\
-\texttt{Sleep\_EDF\_P1} (\texttt{generic}) & 8 & $+0.952^*$ & $+0.952^*$ & $\mathbf{+0.976^*}$ & \textcolor{red}{$+0.024$} & $\mathbf{+0.976^*}$ & $\mathbf{+0.976^*}$ & $+0.857^*$ & \textcolor{red}{$-0.619$} & $+0.905^*$ \\
-\midrule
-\texttt{SSVEP\_FBCCA\_P1} & 18 & $+0.620^*$ & $+0.616^*$ & $+0.589^*$ & \textcolor{red}{$+0.274$} & $+0.794^*$ & $\mathbf{+0.938^*}$ & $+0.816^*$ & $-0.140$ & $-0.287$ \\
-\texttt{SSVEP\_Deep\_P1} (\texttt{CNNFormer/SSVEPformer}) & 18 & $+0.688^*$ & $+0.674^*$ & $+0.663^*$ & \textcolor{red}{$+0.449$} & $+0.754^*$ & $\mathbf{+0.926^*}$ & $+0.773^*$ & $+0.280$ & $-0.482^*$ \\
+\texttt{DenoFlow-MC}$^\ddagger$ & $\mathbf{+6.17}$ & $+3.31$ & $-2.60$ & $\mathbf{+11.23}$ & $12.8$ & $\mathbf{56.7}$ & $8.5$ & $2.5$ & $\mathbf{20.1}$ \\
 \bottomrule
-\multicolumn{11}{l}{\footnotesize $^*p < 0.05$ (two-sided Spearman rank test; \texttt{Identity} excluded due to degenerate $\hat{\mathbf{a}}=\mathbf{0}$). Red highlights severe proxy failures outside single-artifact MI.}
 \end{tabular}}
 \end{table*}
 
-Table~\ref{tab:proxy_spearman} and Fig.~\ref{fig:trix_audit} synthesize our 74-unit cross-task proxy audit:
+Table~\ref{tab:p2_latency} and Figs.~\ref{fig:sig_vs_down}--\ref{fig:pareto} highlight three deployment-critical properties:
 \begin{itemize}
-    \item \textbf{Where \texttt{TriX FS} Succeeds vs.\ Fails}: In single-artifact MI (\texttt{MI\_EOG\_P1}, \texttt{MI\_EMG\_P1}), \texttt{TriX FS} strongly predicts downstream gains ($\rho=+0.768, +0.861$), replicating~\cite{lam2026trix}. Across Sleep ($\rho=+0.167$ MASS, $+0.024$ Sleep-EDF) and SSVEP ($\rho=+0.274$ \texttt{FBCCA}, $+0.449$ Deep), however, \texttt{TriX FS} collapses because equal-weight averaging allows low artifact gain error ($\text{AGE}=0.124\text{--}0.173$ in \texttt{EEGDnet}/\texttt{ResCNN}) to mask catastrophic neural theft ($\text{CNL}=0.608\text{--}0.645$, $L_{\text{clean}}=73.6\text{--}79.3\%$ in Sleep; $4f_0$ harmonic $\text{CNL}=0.90$ in SSVEP, Fig.~\ref{fig:trix_audit}b).
-    \item \textbf{Rescue via \texttt{Task-Band CNL}---and Its Composite Limit}: Replacing broadband \texttt{FS} with complex-spectral $\text{CNL}_b$ ($\delta$ for Sleep, $3f_0$ $[32\text{--}48\,\text{Hz}]$ for SSVEP, $\beta$ for Emotion) elevates Spearman rank correlation to $+0.929$ (MASS), $+0.976$ (Sleep-EDF), $+0.938$ (\texttt{FBCCA}), $+0.926$ (SSVEP Deep), and $+0.632$ (\texttt{Emotion\_Composite}). Yet under \texttt{MI\_Composite\_P1} ($\rho=-0.288$), even $\text{CNL}_b$ breaks down because spatial covariance distortion interacts non-linearly with multi-artifact residuals.
-    \item \textbf{Spectral-Overlap Blind Spot of Black-Box \texttt{BAC}}: Correcting Eq.~(\ref{eq:bac_eq31}) to Eq.~(\ref{eq:bac_corr}) flips DEAP rank correlation from $-0.500/-0.476/-0.371$ (\textbf{P1}/\textbf{P2}/\textbf{P3}) to $+0.976/+0.952/+1.000$. Crucially, however, even \emph{corrected} \texttt{BAC} correlates negatively on generic Sleep ($\rho=-0.524/-0.619$): models that indiscriminately strip $0.5\text{--}4$\,Hz energy match EOG's $\delta$ spectrum ($\text{BAC}=0.693\text{--}0.715$) while destroying N3 sleep slow waves. Consequently, \emph{no black-box perturbation metric or scalar composite score can substitute for explicit multi-task downstream evaluation}.
+    \item \textbf{Protocol P2 Non-Redundancy Depends Strictly on Task Regime}: When downstream decoders are retrained with multi-artifact noise augmentation (\textbf{P2}), \emph{all} 15 neural denoisers become redundant or mildly harmful on 1-channel Sleep ($-0.20$ to $-15.21\pp$), whereas strong non-redundant gains persist on \textbf{SSVEP Deep} (\texttt{DenoFlow-MC} $+11.23\pp$, \texttt{Diff-ADN} $+3.71\pp$, \texttt{EEGDnet} $+1.64\pp$), \textbf{DEAP Emotion} (\texttt{DenoFlow-1D} $+4.88\pp$, \texttt{MTGNet} $+4.74\pp$, \texttt{GCTNet} $+4.60\pp$, \texttt{Diff-ADN} $+4.23\pp$), and \textbf{MI} (\texttt{DenoFlow-MC} $+6.17\pp$, \texttt{DenoFlow-1D} $+4.37\pp$, \texttt{STAND-Net} $+4.30\pp$, \texttt{Diff-ADN} $+4.29\pp$).
+    \item \textbf{Efficiency--Accuracy--Safety Pareto Frontier (Fig.~\ref{fig:pareto})}: On 28-channel 60\,s DEAP trials, channel-replicated architectures scale linearly as $\mathcal{O}(C)$, pushing \texttt{MTGNet} to $7.11$\,s/trial, \texttt{STAND-Net} to $2.56$\,s/trial, and \texttt{BandRouteNet} to $1.33$\,s/trial. By contrast, \texttt{DenoFlow-MC} ($20.1$\,ms 4-task mean), classic lightweight 1D models (\texttt{EEGDnet} $30.0$\,ms, \texttt{EEGIFNet} $35.3$\,ms, \texttt{ResCNN} $40.1$\,ms, \texttt{GCTNet} $67.6$\,ms), and compact \texttt{Diff-ADN} ($113.8$\,ms, $255$K params) achieve real-time deployment ($\text{RTF} < 0.01$) with strong accuracy and clean preservation.
+    \item \textbf{Diagnostic Audit of Signal-Level \& Faithfulness Proxies}: Fig.~\ref{fig:sig_vs_down} shows that while waveform CC separates collapsed Track 1 models from adapted Track 2 models, within Track 2 models clustering at $\text{CC} \in [0.75, 0.90]$ diverge by $>12\pp$ on SSVEP and Sleep. Moreover, auditing \emph{TriX-EEG}'s~\cite{lam2026trix} Removal Faithfulness (\texttt{FS}) and black-box Band Artifact Consistency (\texttt{BAC}) across all four tasks reveals two diagnostic caveats: (i) composite \texttt{FS} correlates well in single-artifact MI ($\rho = +0.768/+0.861$) but collapses in Sleep ($\rho = +0.024\text{--}+0.167$) and SSVEP ($\rho = +0.274\text{--}+0.449$) because equal weighting lets low artifact gain error mask task-band neural theft---whereas complex-spectral task-band $\text{CNL}_b$ restores correlation to $\rho = +0.926\text{--}+0.976$ in Sleep and SSVEP; and (ii) \emph{TriX-EEG}'s Eq.~(31) black-box \texttt{BAC} perturbs the \emph{reconstructed output} $f_\theta(\mathbf{y})$ instead of the \emph{removed artifact} $\hat{\mathbf{a}} = \mathbf{y} - f_\theta(\mathbf{y})$, creating a mathematical sign-flip where an ideal 4\,Hz high-pass EOG remover scores $0.124$ vs.\ $0.449$ for \texttt{Identity} and inverting DEAP correlation ($\rho = -0.500 \to +0.976$ once corrected to removed-artifact perturbation). Even corrected proxies still fail under composite multi-artifact MI ($\rho=-0.288$), reinforcing that direct multi-task downstream evaluation remains irreplaceable.
 \end{itemize}
-
-\section{Comprehensive Experimental Results}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.45\textwidth]{../leaderboard/paper_assets/fig2_signal_vs_downstream.pdf}\hfill
-\includegraphics[width=0.53\textwidth]{../leaderboard/paper_assets/fig3_snr_dose_response.pdf}
-\caption{MTB-EEG v1.0 Baseline Evaluation across 1,168,508 Paired Cells. \textbf{Left}: Signal-vs.-downstream paradox across tasks---high waveform correlation ($\text{CC}>0.85$) coexists with severe negative plug-and-play decoding gains in generic Sleep and SSVEP. \textbf{Right}: 11-SNR dose--response curves ($-7\dB$ to $+5\dB$) showing crossover SNRs where aggressive neural denoising transitions from net recovery at severe noise to net harm at mild noise.}
-\label{fig:v1_paradox_snr}
-\end{figure*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.53\textwidth]{../leaderboard/paper_assets/fig4_clean_preservation_and_stress.pdf}\hfill
-\includegraphics[width=0.45\textwidth]{../leaderboard/paper_assets/fig5_efficiency_pareto.pdf}
-\caption{Safety Controls, Multi-Artifact Stress Fragility, and Efficiency Profiling. \textbf{Left}: Clean-preservation loss ($\Delta_{\text{clean}}$) directly predicts generic Sleep N3 slow-wave collapse, while composite \texttt{EOG+EMG} and prior-mismatch stress tests invert every oracle neural baseline below \texttt{ASR} and \texttt{BandpassNotch}. \textbf{Right}: Layer-4 accuracy--latency Pareto frontier across 16 v1.0 denoisers on 22-channel MI.}
-\label{fig:v1_safety_pareto}
-\end{figure*}
-
-\subsection{v1.0 Cross-Task Baseline Matrix and Protocol Disentanglement}
-Table~\ref{tab:v1_main} and Figs.~\ref{fig:v1_paradox_snr}--\ref{fig:v1_safety_pareto} report the full-curve 10-SNR ($-7$ to $+2\dB$) v1.0 benchmark across all four tasks:
-\begin{itemize}
-    \item \textbf{Task-Regime Rank Inversion in Plug-and-Play (\textbf{P1})}: Domain-adapted broadband neural denoisers excel on DEAP Emotion (\texttt{ResCNN} mean $+7.35\pp$ across strata; $+10.20\pp$ [$+7.04, +13.38$], $q_{\text{Holm}}=1.3\times 10^{-4}$, $H=5\%$ on Arousal \texttt{TSception}, $\Delta_{\text{clean}}=-0.21\pp$), and zero-shot neural denoisers plus spatial \texttt{ASR} lead MI ($+5.36\pp$ mean for \texttt{EEGDnet}; on BCIC-IV-2a \texttt{IFNet}, blind \texttt{ASR} achieves $+11.82\pp$ [$+10.07, +13.30$], $q_{\text{Holm}}=0.031$, $H=0\%$, $\Delta_{\text{clean}}=+0.15\pp$). Conversely, on \textbf{Sleep} (\texttt{generic}) and \textbf{SSVEP}, \emph{all} zero-shot neural models degrade \textbf{P1} decoding ($-8.40$ to $-21.17\pp$ mean on Sleep with $\Delta_{\text{clean}}=-31.05$ to $-43.70\pp$; $-7.26$ to $-20.36\pp$ on SSVEP with $H=71\text{--}100\%$). Lightweight residual blending ($\mathbf{z}_\alpha = (1-\alpha)\mathbf{y} + \alpha f_\theta(\mathbf{y})$, $\alpha=0.2$ for \texttt{DeepSleepNet}, $\alpha=0.5$ for \texttt{AttnSleep}) immediately rescues every neural model on Sleep (\texttt{ResCNN} $+4.27/+4.75\pp$, slashing $\Delta_{\text{clean}}$ to $-0.53\pp$).
-    \item \textbf{Protocol Redundancy vs.\ Co-Adaptation (\textbf{P1} vs.\ \textbf{P2} vs.\ \textbf{P3})}: Training decoders with noise augmentation (\textbf{P2}) recovers most of the corruption gap without any test-time denoiser on MI ($46.75\% \to 52.41\%$ for \texttt{Identity}, with \texttt{P2+ASR} reaching $53.83\%$) and Sleep ($40.70\% \to 55.12\%$ for \texttt{Identity}). Co-training (\textbf{P3}) achieves the highest absolute ceiling on MI (\texttt{EEGDnet} $54.49\%$) and Sleep ($55.52\%$) by adapting classifier filters to denoiser spectral distortion, whereas on DEAP, \textbf{P1} \texttt{ResCNN} ($53.98\%$) already exceeds \textbf{P2} ($52.47\%$) and \textbf{P3} ($52.34\%$).
-\end{itemize}
-
-\begin{table*}[t]
-\centering
-\caption{MTB-EEG v1.0 Cross-Task Downstream Performance Across Deployment Protocols ($-7$ to $+2\dB$ 10-SNR Mean Across Strata)}
-\label{tab:v1_main}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccccc}
-\toprule
-\textbf{Task Regime (Primary Metric)} & \textbf{Interface / Stratum} & \textbf{Clean (\%)} & \textbf{Noisy P1 (\%)} & \textbf{Best Neural P1 ($\Delta_{\text{plugin}}$, $\Delta_{\text{clean}}$)} & \textbf{Best Classical/Spatial P1} & \textbf{P2 Noisy (\texttt{Id.})} & \textbf{Best P2 System} & \textbf{Best P3 Co-Trained} \\
-\midrule
-\textbf{Emotion} (DEAP, Macro-F1, $N=20$) & \texttt{final12} (4 strata) & $57.80$ & $46.62$ & \textbf{\texttt{ResCNN}: $53.98\%$ ($+7.35\pp$, $-0.21\pp$)} & \texttt{BandpassNotch}: $51.38\%$ ($+4.76\pp$) & $49.11\%$ & \texttt{ResCNN}: $52.47\%$ & \texttt{ResCNN}: $52.34\%$ \\
-\textbf{Motor Imagery} (Balanced Acc, $N=9,54$) & \texttt{native} (8 strata) & $61.16$ & $46.75$ & \textbf{\texttt{EEGDnet}: $52.12\%$ ($+5.36\pp$, $-2.86\pp$)} & \texttt{ASR}: $50.68\%$ ($+3.93\pp$, $-0.18\pp$) & $52.41\%$ & \textbf{\texttt{ASR}: $53.83\%$} & \textbf{\texttt{EEGDnet}: $54.49\%$} \\
-\textbf{Sleep Staging} (Macro-F1, $N=10,31,75$) & \texttt{generic} (6 strata) & $67.59$ & $40.70$ & \texttt{EEGDnet}: $32.31\%$ ($-8.40\pp$, $-31.05\pp$) & \textbf{\texttt{BandpassNotch}: $42.38\%$ ($+1.68\pp$)} & $55.12\%$ & \texttt{Identity}: $55.12\%$ & \textbf{\texttt{EEGDnet}: $55.52\%$} \\
-\textbf{Sleep Staging} (Residual Interface) & $\alpha \in \{0.2, 0.5\}$ & $67.59$ & $40.70$ & \textbf{\texttt{ResCNN}: $47.54\%$ ($+4.27\pp$, $-0.53\pp$)} & \texttt{BandpassNotch}: $42.38\%$ ($+1.68\pp$) & $55.12\%$ & \texttt{Bandpass}: $55.28\%$ & --- \\
-\textbf{SSVEP} (40-class Bal.\ Acc, $N=35,70$) & Broadband $[1\text{--}45\,\text{Hz}]$ & $62.19$ & $57.04$ & \texttt{EEGDnet}: $49.79\%$ ($-7.26\pp$, $-9.84\pp$) & \textbf{\texttt{BandpassNotch}: $57.09\%$ ($+0.05\pp$)} & $54.88\%$ & \texttt{Bandpass}: $54.92\%$ & \texttt{SimpleCNN}: $51.40\%$ \\
-\bottomrule
-\end{tabular}}
-\end{table*}
-
-\subsection{Realism Stress Tests and Layer-4 Efficiency Profile}
-Table~\ref{tab:stress} exposes the fragility of oracle single-artifact neural checkpoints under realistic deployment stressors. Averaged across all four tasks at Core-3-SNR ($-5, 0, +5\dB$), blind spatial \texttt{ASR} ($+2.47\pp$ composite, $+2.58/+4.16\pp$ mismatch) and \texttt{BandpassNotch} ($+1.59\pp$ composite, $+2.68/+1.81\pp$ mismatch) remain strictly positive everywhere. By contrast, \emph{every} oracle-trained v1.0 neural denoiser turns negative under composite \texttt{EOG+EMG} ($-4.04$ to $-17.73\pp$) and prior mismatch ($-3.44$ to $-22.83\pp$), and naive sequential chaining (\texttt{EOG\_then\_EMG}) compounds signal destruction further ($-9.61\pp$ for \texttt{EEGDnet}, $-21.82\pp$ for \texttt{CT-DCENet}). In Layer-4 efficiency (\texttt{efficiency\_benchmark.csv}), GPU 1D CNNs (\texttt{FCNN} $0.48$\,ms at $1.31$M params, \texttt{SimpleCNN} $1.07$\,ms at $16.82$M, \texttt{EEGDnet} $1.57$\,ms/trial at $0.18$M on 22-ch MI) and CPU \texttt{ASR} ($1.91$\,ms/trial) satisfy sub-2\,ms real-time budgets ($\text{RTF} < 5\times 10^{-4}$), whereas \texttt{ICA-ICLabel} requires $21{,}217.25$\,ms/trial ($\text{RTF}=5.30$, non-real-time) for $-0.04\pp$ net gain.
-
-\begin{table}[t]
-\centering
-\caption{v1.0 Multi-Artifact Composite and Prior-Mismatch Stress Tests (P1 Mean $\Delta_{\text{plugin}}$ Across All 4 Tasks, Core-3-SNR)}
-\label{tab:stress}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llccc}
-\toprule
-\textbf{Method} & \textbf{Mode} & \textbf{Composite \texttt{EOG+EMG}} & \textbf{True EMG / Ckpt EOG} & \textbf{True EOG / Ckpt EMG} \\
-\midrule
-\texttt{ASR} & Blind Spatial & $\mathbf{+2.47\pp}$ & $+2.58\pp$ & $\mathbf{+4.16\pp}$ \\
-\texttt{BandpassNotch} & Blind Spectral & $+1.59\pp$ & $\mathbf{+2.68\pp}$ & $+1.81\pp$ \\
-\texttt{Identity} & Reference & $+0.00\pp$ & $+0.00\pp$ & $+0.00\pp$ \\
-\texttt{WaveletBayes} & Blind 1D & $-3.57\pp$ & $-2.34\pp$ & $-5.33\pp$ \\
-\texttt{EEGDnet} (\texttt{EOG} / \texttt{EMG}) & Oracle 1D & $-4.04 / -7.82\pp$ & $-7.79 / -9.06\pp$ & $-3.44 / -11.09\pp$ \\
-\texttt{EEGDnet} (\texttt{EOG\_then\_EMG}) & Cascade 1D & $-9.61\pp$ & --- & --- \\
-\texttt{ResCNN} (\texttt{EOG} / \texttt{EMG} / Chain) & Oracle 1D & $-11.09 / -9.05 / -16.75\pp$ & $-14.96 / -9.85\pp$ & $-8.07 / -12.51\pp$ \\
-\texttt{CT-DCENet} (\texttt{EOG} / \texttt{EMG} / Chain) & Oracle 1D & $-11.05 / -17.73 / -21.82\pp$ & $-14.07 / -18.76\pp$ & $-11.33 / -22.83\pp$ \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\subsection{First-Principles SSVEP Ablation Ladder and Harmonic Cure}
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{../leaderboard/paper_assets/fig6_ssvep_mechanism_and_denoflow.pdf}
-\caption{Phase-3 First-Principles SSVEP Mechanistic Audit and Blind Cross-Dataset Cure (4-SNR Grid $\{-7, -5, 0, +5\}\dB$). \textbf{(a)} Clean harmonic retention ($f_0\dots 4f_0$): 1D MSE models erase higher harmonics down to $37\text{--}55\%$, whereas multi-channel \texttt{DenoFlow-MC+ComplexSpec} preserves $97.4\text{--}98.0\%$. \textbf{(b)} Controlled 8-step ablation ladder on unseen Benchmark-40 ($N=35$, in-band $[8\text{--}80\,\text{Hz}]$). \textbf{(c)} Zero-target-subject-leakage cross-task gains of blind \texttt{DenoFlow-ComplexSpec} vs.\ v1.0 oracle \texttt{EEGDnet}.}
-\label{fig:denoflow_cure}
-\end{figure*}
-
-Figure~\ref{fig:denoflow_cure} traces our strict zero-subject-leakage cross-dataset SSVEP ablation ladder ($\text{BETA-40} \to \text{Benchmark-40}$ on $N=35$ unseen subjects, and $\text{Benchmark-40} \to \text{BETA-40}$ on $N=70$ unseen subjects, evaluated across the 4-SNR in-band $[8\text{--}80\,\text{Hz}]$ grid $\{-7, -5, 0, +5\}\dB$):
-\begin{enumerate}
-    \item \textbf{Single-Channel SSVEP Domain Adaptation (\texttt{V1\_SingleCh\_PB\_MSE})}: Training a 1D passband $[6\text{--}90\,\text{Hz}]$ MSE denoiser on SSVEP fit blocks yields modest positive gains ($+2.17/+2.67\pp$ on Benchmark-40 \texttt{CNNFormer}/\texttt{SSVEPformer}; $+4.15/+5.32\pp$ on BETA-40) but still inflicts $-10.14/-3.50\pp$ clean distortion and $-7.18\pp$ \texttt{FBCCA} harm because 1D MSE attenuates $4f_0$ to $55\%$ and breaks spatial covariance.
-    \item \textbf{Multi-Channel Rectified Flow (\texttt{V2\_DenoFlow\_MC\_Flow})}: Switching to 9-channel \texttt{MultiChannelFieldNet} + trial-global RMS + $K=4$ Euler rectified flow leaps to $+18.03/+12.79\pp$ on Benchmark-40 ($+14.56/+9.54\pp$ on Core-3-SNR) and $+7.83/+13.97\pp$ on BETA-40, slashing clean distortion by $18\times$ ($-10.14\pp \to -0.57\pp$).
-    \item \textbf{Label-Free Complex-Spectral Balancing (\texttt{V3\_DenoFlow\_MC\_ComplexSpec}) vs.\ Supervised Auxiliary Classifier (\texttt{V4})}: Adding Eq.~(\ref{eq:complex_spec}) (\textbf{0 class labels}) achieves $+17.84/+13.16\pp$ on Benchmark-40 ($\Delta_{\text{clean}}=-0.50/-0.14\pp$, composite $+8.12/+3.98\pp$, harmonic retention $0.974\text{--}0.980$) and $+7.55/+14.25\pp$ on BETA-40---matching $96\text{--}97\%$ of supervised \texttt{V4} ($+18.55/+13.67\pp$ and $+8.30/+14.82\pp$) without stimulus frequency labels, and outperforming per-subject \texttt{WithinSubj\_DenoFlow} trained on 160 target-subject trials ($+16.06/+11.84\pp$).
-\end{enumerate}
-
-\subsection{\texorpdfstring{Cross-Paradigm Showdown (\texttt{BandRouteNet} vs.\ \texttt{DenoFlow-MC}) and $2\times 2$ Factorial Disentanglement}{Cross-Paradigm Showdown (BandRouteNet vs. DenoFlow-MC) and 2x2 Factorial Disentanglement}}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{../leaderboard/paper_assets/fig8_bandroutenet_vs_denoflow_regime_map.pdf}
-\caption{Phase-5 Cross-Paradigm Showdown and $2\times 2$ Factorial Disentanglement across 332 Zero-Target-Subject-Leakage Shards (Core-3-SNR $\{-5, 0, +5\}\dB$). \textbf{(a)} Symmetric 2-vs-2 physiological regime split across 6 unseen cohorts: multi-channel \texttt{DenoFlow-MC+ComplexSpec} dominates spatially coupled SSVEP and 22-channel MI, whereas 1D 6-band \texttt{BandRouteNet-TaskBlind} excels on 1-channel Sleep and 28-channel DEAP 4\,s envelopes. \textbf{(b)} Orthogonal $2\times 2$ factorial ablation ($\{\text{1D}, \text{Multi-Ch}\} \times \{\text{MSE}, \text{+ComplexSpec}\}$): adding \texttt{ComplexSpec} to 1D \texttt{BandRouteNet} fails to close the SSVEP or MI gap, proving that multi-channel spatial modeling is the primary causal driver. \textbf{(c)} High-density 28-channel DEAP composite \texttt{EOG+EMG} vs.\ latency Pareto frontier: Stage-1 spatial collapse makes \texttt{DenoFlow-MC} ($56.7$\,ms) $12.3\times$ faster than \texttt{BandRouteNet} ($699.6$\,ms) and $1.67\times$ faster than 1D \texttt{EEGDnet} ($94.9$\,ms).}
-\label{fig:phase5_regime}
-\end{figure*}
-
-Tables~\ref{tab:phase5_h2h}--\ref{tab:factorial} and Fig.~\ref{fig:phase5_regime} present our strictly apples-to-apples Core-3-SNR ($\{-5, 0, +5\}\dB$) head-to-head comparison between \emph{TriX-EEG}'s top-ranked architecture (\texttt{BandRouteNet}, $0.21$M params) and \texttt{DenoFlow-ComplexSpec} ($2.34\text{--}2.81$M params) across all four MTB-EEG tasks under identical zero-target-subject-leakage splits:
-\begin{itemize}
-    \item \textbf{Zero-Shot EEGDenoiseNet Transfer Fails Even for \texttt{BandRouteNet}}: \texttt{BandRouteNet\_EEGDN\_Oracle} still suffers catastrophic clean collapse on Sleep MASS-SS3 ($\Delta_{\text{clean}}=-35.95/-60.93\pp$, $L_{\text{clean}}=78.7\%$) and universal negative gains on SSVEP ($-1.46$ to $-7.11\pp$), proving that v1.0's cross-task failures stem from single-channel resting-state $1/f$ priors rather than outdated network backbones.
-    \item \textbf{Symmetric 2-vs-2 Physiological Regime Split}:
-    \begin{enumerate}
-        \item \emph{Spatially Coupled \& Phase-Locked Regimes (SSVEP 9-ch \& MI 22-ch)}: On Core-3-SNR in-band SSVEP, 9-channel \texttt{DenoFlow-MC+ComplexSpec} decisively outperforms 1D \texttt{BandRouteNet\_TaskBlind} on Benchmark-40 ($N=35$: $+14.27/+9.85\pp$ vs.\ $+0.36/+1.05\pp$; paired $\Delta = +13.91\pp$ [$+11.20, +16.84$] and $+8.80\pp$ [$+6.51, +11.38$], both $p = 2.91\times 10^{-10}$, cutting $4f_0$ $\text{CNL}$ from $0.524$ to $0.148$) and BETA-40 ($N=70$: $+5.55/+11.12\pp$ vs.\ $+1.57/+3.65\pp$, $p \le 9.64\times 10^{-9}$). On 22-channel MI LOSO ($N=9$), \texttt{DenoFlow-MC} wins across all 9/9 subjects on \textbf{P1} (\texttt{EEGNetRef}: $+10.81$ vs.\ $+8.25\pp$, $p=3.91\times 10^{-3}$; \texttt{IFNet}: $+7.34$ vs.\ $+3.63\pp$, $p=3.91\times 10^{-3}$), \textbf{P2} ($+4.29/+8.06\pp$ vs.\ $+3.12/+4.57\pp$), and composite \texttt{EOG+EMG} ($+13.88/+12.23\pp$ vs.\ $+8.72/+7.51\pp$, $p \le 7.81\times 10^{-3}$; $\text{CNL}=0.090$ vs.\ $0.155$).
-        \item \emph{Single-Channel Slow-Wave \& Broadband Envelope Regimes (Sleep 1-ch \& DEAP 28-ch)}: Where spatial covariance is absent (1-ch Sleep) or decoding relies on multi-second within-band envelope modulation across 6 physiological bands (DEAP 4\,s windows), \texttt{BandRouteNet\_TaskBlind} excels---achieving $+13.97/+20.13\pp$ on $\text{Sleep-EDF}\to\text{MASS}$ (paired $\Delta = +1.76/+2.31\pp$ over \texttt{DenoFlow-1D}), flipping hard cross-montage $\text{MASS (C4-LER)}\to\text{Sleep-EDF (Fpz-Cz)}$ to $+2.83/+8.37\pp$ with zero manual $\alpha$ (paired $\Delta = +3.83\pp$ [$+2.20, +5.93$] and $+10.71\pp$ [$+7.76, +13.85$] over \texttt{DenoFlow-1D}), and outperforming 28-channel \texttt{DenoFlow-MC} on 5-fold cross-subject DEAP ($N=20$) across \textbf{P1} ($+8.50$ vs.\ $+5.32\pp$, paired $\Delta = +3.18\pp$ [$+1.63, +4.81$], $p=3.22\times 10^{-4}$) and composite \texttt{EOG+EMG} ($+10.24$ vs.\ $+5.69\pp$, $p=5.86\times 10^{-4}$, $\Delta_{\text{clean}}=+0.26\pp$).
-    \end{enumerate}
-    \item \textbf{Causal $2\times 2$ Factorial Disentanglement (Table~\ref{tab:factorial})}: Augmenting 1D \texttt{BandRouteNet} with Eq.~(\ref{eq:complex_spec}) (\texttt{BandRouteNet\_TaskBlind\_ComplexSpec}) yields $-4.93 / -0.54$\pp{} on Benchmark-40 and $-0.91 / +3.00$\pp{} on BETA-40 (\texttt{FBCCA}: $-10.19$ / $-6.87$\pp{}), and $+8.11 / +2.89$\pp{} (\textbf{P1}) / $+8.49 / +6.43$\pp{} (composite) on MI. Because single-channel 1D filters cannot separate narrowband $16\text{--}80$\,Hz SSVEP harmonics from spectrally overlapping broadband EMG without occipital spatial topography---whereas multi-channel \texttt{V2\_DenoFlow\_MC\_Flow} already achieves $+14.56/+9.54\pp$ on Core-3-SNR \emph{without} \texttt{ComplexSpec}---\textbf{joint multi-channel spatial geometry}, rather than spectral loss weighting alone, is proven to be the primary causal mechanism in SSVEP and MI.
-    \item \textbf{$\mathcal{O}(1)$ Spatial-Collapse vs.\ $\mathcal{O}(C)$ Channel-Replicated Latency Scaling}: Despite having $11.4\times$ more parameters ($2.34$M vs.\ $0.21$M) and running $K=4$ Euler steps, \texttt{DenoFlow-MC} executes in $56.7$\,ms per 60\,s 28-channel DEAP trial vs.\ $699.6$\,ms for \texttt{BandRouteNet} ($12.3\times$ faster) and $94.9$\,ms for 1D \texttt{EEGDnet} ($1.67\times$ faster), $12.8$\,ms vs.\ $80.7$\,ms on 22-ch MI ($6.3\times$ faster), and $2.5$\,ms vs.\ $30.3\text{--}46.0$\,ms on 9-ch SSVEP ($12.2\text{--}18.5\times$ faster). Physically, \texttt{MultiChannelFieldNet}'s Stage-1 spatial convolution collapses $C$ channels immediately so its Transformer bottleneck runs in $\mathcal{O}(1)$ spatial width, whereas \texttt{BandRouteNet} executes $13$ sequential BiGRU scans independently on every channel ($28 \times 13 = 364$ recurrent passes per window).
-\end{itemize}
-
-\begin{table*}[t]
-\centering
-\caption{Zero-Target-Subject-Leakage Cross-Paradigm Showdown: BandRouteNet vs.\ DenoFlow-ComplexSpec Across All 4 Tasks (Strict Core-3-SNR $\{-5, 0, +5\}\dB$)}
-\label{tab:phase5_h2h}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lllcccccccccc}
-\toprule
-\textbf{Task \& Cross-Split ($N$)} & \textbf{Decoders} & \textbf{Method} & \textbf{Spatial / Params} & \textbf{P1 Gain ($\pp$)} & \textbf{P2 Gain ($\pp$)} & \textbf{Comp.\ \texttt{EOG+EMG} ($\pp$)} & \textbf{$\Delta_{\text{clean}}$ ($\pp$)} & \textbf{DS / FS} & \textbf{CNL $\downarrow$} & \textbf{$L_{\text{clean}}$ $\downarrow$} & \textbf{Lat.\ (ms)} \\
-\midrule
-\multirow{4}{*}{\shortstack[l]{\textbf{SSVEP} \texttt{beta$\to$bench}\\($N=35$, In-Band $[8\text{--}80\,\text{Hz}]$)}} & \multirow{4}{*}{\shortstack[l]{\texttt{CNNFormer} /\\ \texttt{SSVEPformer}}} & \texttt{BandRouteNet\_EEGDN} & 1D / 0.21M & $-1.46 / -1.60$ & $-2.64$ & --- & $-2.29 / -0.36$ & $0.481 / 0.600$ & $0.249$ & $0.191$ & $46.0$ \\
- & & \texttt{BandRouteNet\_TaskBlind} & 1D / 0.21M & $+0.36 / +1.05$ & $-0.79$ & $-0.76 / +0.24$ & $-8.86 / -2.64$ & $0.484 / 0.576$ & $0.323$ & $0.324$ & $46.0$ \\
- & & \texttt{BandRouteNet\_TaskBlind+CSpec} & 1D / 0.21M & $-4.93 / -0.54$ & $-5.99$ & $-7.02 / -2.07$ & $-15.57 / -4.64$ & $0.442 / 0.568$ & $0.435$ & $0.415$ & $46.0$ \\
- & & \textbf{\texttt{DenoFlow\_MC\_ComplexSpec}} & \textbf{9-ch / 2.74M} & $\mathbf{+14.27^* / +9.85^*}$ & $\mathbf{+11.23}$ & $\mathbf{+8.12 / +3.98}$ & $\mathbf{-0.50 / -0.14}$ & $\mathbf{0.749 / 0.821}$ & $\mathbf{0.104}$ & $\mathbf{0.091}$ & $\mathbf{2.5}$ \\
-\midrule
-\multirow{3}{*}{\shortstack[l]{\textbf{SSVEP} \texttt{bench$\to$beta}\\($N=70$, In-Band $[8\text{--}80\,\text{Hz}]$)}} & \multirow{3}{*}{\shortstack[l]{\texttt{CNNFormer} /\\ \texttt{SSVEPformer}}} & \texttt{BandRouteNet\_TaskBlind} & 1D / 0.21M & $+1.57 / +3.65$ & $+1.77$ & $-1.17 / +5.16$ & $-3.29 / -0.39$ & $0.522 / 0.559$ & $0.209$ & $0.165$ & $30.3$ \\
- & & \texttt{BandRouteNet\_TaskBlind+CSpec} & 1D / 0.21M & $-0.91 / +3.00$ & $-0.31$ & $-3.99 / +4.52$ & $-5.79 / -0.57$ & $0.503 / 0.568$ & $0.298$ & $0.251$ & $30.3$ \\
- & & \textbf{\texttt{DenoFlow\_MC\_ComplexSpec}} & \textbf{9-ch / 2.74M} & $\mathbf{+5.55^* / +11.12^*}$ & $\mathbf{+4.80}$ & $\mathbf{+1.11 / +8.39}$ & $\mathbf{-1.00 / -0.25}$ & --- & --- & --- & $\mathbf{2.5}$ \\
-\midrule
-\multirow{4}{*}{\shortstack[l]{\textbf{MI} \texttt{BCIC-IV-2a} LOSO\\($N=9$, \texttt{cross\_session})}} & \multirow{4}{*}{\shortstack[l]{\texttt{EEGNetRef} /\\ \texttt{IFNet}}} & \texttt{BandRouteNet\_EEGDN} & 1D / 0.21M & $+7.26 / +2.49$ & $+2.04 / +4.00$ & $+3.80 / +3.20$ & $-5.36 / -0.42$ & $0.577 / 0.639$ & $0.269$ & $0.483$ & $80.7$ \\
- & & \texttt{BandRouteNet\_TaskBlind} & 1D / 0.21M & $+8.25 / +3.63$ & $+3.12 / +4.57$ & $+8.72 / +7.51$ & $\mathbf{-0.27 / -1.00}$ & $0.607 / 0.634$ & $0.155$ & $\mathbf{0.178}$ & $80.7$ \\
- & & \texttt{BandRouteNet\_TaskBlind+CSpec} & 1D / 0.21M & $+8.11 / +2.89$ & $+2.92 / +4.10$ & $+8.49 / +6.43$ & $-1.08 / -2.43$ & $0.600 / 0.631$ & $0.176$ & $0.186$ & $80.7$ \\
- & & \textbf{\texttt{DenoFlow\_MC\_ComplexSpec}} & \textbf{22-ch / 2.81M} & $\mathbf{+10.81^* / +7.34^*}$ & $\mathbf{+4.29 / +8.06}$ & $\mathbf{+13.88^* / +12.23^*}$ & $-0.85 / -1.58$ & $\mathbf{0.707 / 0.745}$ & $\mathbf{0.090}$ & $0.192$ & $\mathbf{12.8}$ \\
-\midrule
-\multirow{4}{*}{\shortstack[l]{\textbf{Sleep} \texttt{EDF$\to$MASS}\\($N=5^\dagger$ folds, 0 manual $\alpha$)}} & \multirow{4}{*}{\shortstack[l]{\texttt{AttnSleep} /\\ \texttt{DeepSleepNet}}} & \texttt{BandRouteNet\_EEGDN} & 1D / 0.21M & $-0.11 / -2.80$ & $-13.07 / -17.55$ & --- & $-35.95 / -60.93$ & $0.445 / 0.605$ & $0.500$ & $0.787$ & $22.2$ \\
- & & \texttt{DenoFlow\_1D\_ComplexSpec} & 1D / 2.70M & $+12.21 / +17.82$ & $-3.46 / -1.73$ & $-2.20 / +11.77$ & $-3.19 / -4.50$ & $0.492 / 0.573$ & $0.278$ & $\mathbf{0.320}$ & $\mathbf{8.5}$ \\
- & & \texttt{BandRouteNet\_TaskBlind+CSpec} & 1D / 0.21M & $+9.85 / +18.07$ & $-5.77 / -1.82$ & $-7.95 / +8.05$ & $-4.41 / -4.74$ & $0.489 / 0.577$ & $0.297$ & $0.349$ & $22.2$ \\
- & & \textbf{\texttt{BandRouteNet\_TaskBlind}} & \textbf{1D / 0.21M} & $\mathbf{+13.97 / +20.13}$ & $\mathbf{-1.01 / +1.74}$ & $\mathbf{+3.00 / +11.97}$ & $\mathbf{-2.05 / -2.75}$ & $\mathbf{0.493 / 0.575}$ & $\mathbf{0.256}$ & $0.321$ & $22.2$ \\
-\midrule
-\multirow{2}{*}{\shortstack[l]{\textbf{Sleep} \texttt{MASS$\to$EDF78}\\($N=5^\dagger$ folds, cross-montage)}} & \multirow{2}{*}{\shortstack[l]{\texttt{AttnSleep} /\\ \texttt{DeepSleepNet}}} & \texttt{DenoFlow\_1D\_ComplexSpec} & 1D / 2.70M & $-1.01 / -2.34$ & $-12.05 / -15.57$ & $-14.64 / -3.71$ & $-9.45 / -14.93$ & --- & --- & --- & $\mathbf{8.5}$ \\
- & & \textbf{\texttt{BandRouteNet\_TaskBlind}} & \textbf{1D / 0.21M} & $\mathbf{+2.83 / +8.37}$ & $\mathbf{-7.06 / -6.31}$ & $-12.21 / \mathbf{+5.02}$ & $\mathbf{-5.29 / -7.57}$ & $\mathbf{0.483 / 0.569}$ & $\mathbf{0.321}$ & $\mathbf{0.389}$ & $22.9$ \\
-\midrule
-\multirow{2}{*}{\shortstack[l]{\textbf{Emotion} \texttt{DEAP} 5-Fold\\($N=20$, Cross-Subject)}} & \multirow{2}{*}{\shortstack[l]{All 4 Families\\(\texttt{TS} / \texttt{DC})}} & \texttt{DenoFlow\_MC\_ComplexSpec} & 28-ch / 2.34M & $+5.32$ ($+6.04/+4.60$) & $+3.31$ & $+5.69$ & $-2.02$ & $0.724 / 0.814$ & $0.116$ & $0.126$ & $\mathbf{56.7}$ \\
- & & \textbf{\texttt{BandRouteNet\_TaskBlind}} & \textbf{1D / 0.21M} & $\mathbf{+8.50^*}$ ($\mathbf{+11.57/+5.44}$) & $\mathbf{+5.05}$ & $\mathbf{+10.24^*}$ & $\mathbf{+0.26}$ & $\mathbf{0.762 / 0.835}$ & $\mathbf{0.086}$ & $\mathbf{0.079}$ & $699.6$ \\
-\bottomrule
-\multicolumn{12}{l}{\footnotesize $^*p < 0.01$ on two-sided paired subject-level Wilcoxon signed-rank test between \texttt{DenoFlow\_MC\_ComplexSpec} and \texttt{BandRouteNet\_TaskBlind} ($^\dagger N=5$ fold strata reported via paired 95\% bootstrap CIs).}
-\end{tabular}}
-\end{table*}
-
-\begin{table}[t]
-\centering
-\caption{Summary of $2\times 2$ Factorial Disentanglement (Mean Deep-Decoder P1 Gain in $\pp$, Core-3-SNR $\{-5, 0, +5\}\dB$)}
-\label{tab:factorial}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llccc}
-\toprule
-\textbf{Spatial Geometry} & \textbf{Training Objective} & \textbf{SSVEP Bench ($9$-ch)} & \textbf{SSVEP BETA ($9$-ch)} & \textbf{MI LOSO ($22$-ch)} \\
-\midrule
-1D Channel-Indep.\ (\texttt{BRN}) & Time/Band MSE & $+0.71$ & $+2.61$ & $+5.94$ \\
-1D Channel-Indep.\ (\texttt{BRN}) & $+$ComplexSpec (Eq.~\ref{eq:complex_spec}) & $-2.74$ & $+1.05$ & $+5.50$ \\
-Multi-Channel (\texttt{DenoFlow}) & Flow MSE Only (\texttt{V2}) & $+12.05$ & $+8.40$ & --- \\
-Multi-Channel (\texttt{DenoFlow}) & $+$ComplexSpec (\texttt{V3}) & $\mathbf{+12.06}$ & $\mathbf{+8.34}$ & $\mathbf{+9.08}$ \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\subsection{\texorpdfstring{Deployment Robustness (\texttt{SafeGate}), Realism Suite v2, and Unified Any-Montage \texttt{SpatialBandFlow}}{Deployment Robustness (SafeGate), Realism Suite v2, and Unified Any-Montage SpatialBandFlow}}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{../leaderboard/paper_assets/fig9_safegate_and_spatial_bandflow.pdf}
-\caption{Phase-6 Deployment Robustness and Montage-Agnostic Generalization Across 198 Shards. \textbf{(a)} Plug-and-play \texttt{SafeGate} wrapper rescues zero-calibration Sleep slow-wave collapse ($+29.8\pp$ on MASS-SS3, $+17.3\pp$ on Sleep-EDF-78), prevents multi-channel spatial broadcasting of single-electrode impedance pops (\texttt{BadCh-Pop}: $+2.9 \to +43.6\pp$ on SSVEP Bench, $+8.0 \to +25.7\pp$ on MI), and flips cross-montage \texttt{DenoFlow-1D} Core-3 gain on Sleep-EDF-78 from $-3.1\pp$ to $+5.1\pp$. \textbf{(b)} Unified any-montage \texttt{SpatialBandFlow} ($0.56$M params) bridges the Phase-5 2-vs-2 split, leading composite \texttt{EOG+EMG} recovery on both 22-channel MI ($+14.0\pp$) and 28-channel DEAP ($+10.6\pp$ at $2.7\times$ lower latency than \texttt{BandRouteNet}). \textbf{(c)} True zero-shot cross-hardware transfer ($22$-ch BCIC-IV-2a $\to$ $20$-ch OpenBMI across all $N=54$ subjects), where fixed-montage \texttt{DenoFlow-MC} cannot execute.}
-\label{fig:phase6_robust}
-\end{figure*}
-
-Phases 1--5 expose three practical barriers to clinical and real-world BCI deployment: (i) multi-channel spatial attention broadcasts single-electrode hardware impedance pops across healthy channels; (ii) continuous EEG streams contain predominantly clean or mildly contaminated segments where aggressive denoisers incur net negative expected utility; and (iii) fixed-montage convolutions in \texttt{DenoFlow-MC} bind weights to a specific channel count $C$, preventing zero-shot transfer across headsets. To resolve all three barriers, Phase 6 introduces \textbf{Realism Stress Suite v2}---evaluating $25\%$-duty-cycle localized bursts (\texttt{Burst-25\%} at $-5\dB$), single-electrode $8\times$-RMS impedance pops (\texttt{BadCh-Pop}), ultra-short $0.5$\,s SSVEP windows, and continuous-stream expected utility $\mathbb{E}[\Delta_{\text{stream}}] = w_0 \Delta_{\text{clean}} + w_1 \Delta_{+5\dB} + w_2 \Delta_{\text{comp},-5\dB}$ ($50/25/25\%$; $70/15/15\%$ for PSG)---together with two permanent architectural modules (Fig.~\ref{fig:phase6_robust} and Table~\ref{tab:phase6}):
-\begin{enumerate}
-    \item \textbf{Model-Agnostic \texttt{SafeGateDenoiser}}: Operating strictly within each individual trial (zero cross-trial batch leakage), \texttt{SafeGate} isolates outlier popping/dropped channels via inter-electrode median-absolute-deviation (MAD) spatial median repair prior to spatial denoising, computes a smooth sub-window trust gate $g(t) \in [0,1]$ from optional unlabelled calibration (\texttt{X\_cal}) and burst/spectral signatures, and enforces a self-consistent \emph{Neural-Theft Veto} capping unprovoked removal on low-kurtosis segments. Across 198 shards, \texttt{SafeGate} rescues \texttt{BandRouteNet\_EEGDN\_Oracle} clean collapse \emph{with zero calibration data} by $+29.75\pp$ on MASS-SS3 ($-48.44 \to -18.68\pp$) and $+17.27\pp$ on Sleep-EDF-78, flips cross-montage \texttt{DenoFlow-1D} Core-3 gain on Sleep-EDF-78 from $-3.08\pp$ to $+5.07\pp$ ($5/5$ folds), and lifts \texttt{DenoFlow-MC} under \texttt{BadCh-Pop} from $+2.90 \to +43.64\pp$ on SSVEP Bench ($35/35$ win, $p < 10^{-6}$), $+1.13 \to +29.80\pp$ on SSVEP BETA ($69/70$ win, $p < 10^{-6}$), and $+8.01 \to +25.68\pp$ on MI ($9/9$ win, $p = 3.91\times 10^{-3}$). On ultra-short $0.5$\,s SSVEP ($2$\,Hz Rayleigh bin), where ungated neural models lose $-1.21$ to $-10.94\pp$, \texttt{SafeGate} slashes clean loss (\texttt{DenoFlow-MC}: $-2.64 \to -0.64\pp$, $p=5.2\times 10^{-3}$) while securing $+13.6\text{--}+16.0\pp$ \texttt{BadCh-Pop} protection.
-    \item \textbf{Unified Any-Montage \texttt{SpatialBandFlowDenoiser} ($0.56$M Params)}: Combining smooth 6-band FFT decomposition, multi-scale spectral routing gates, parallel dilated depthwise-separable TCNs, and permutation-equivariant \texttt{Any-C} Axial Self-Attention inside $K=4$ rectified flow (trained with random channel-subset and permutation augmentation), \texttt{SpatialBandFlow} runs identically on $C \in \{1, 9, 20, 22, 28, \dots\}$ electrodes. Empirically, \texttt{SpatialBandFlow} \textbf{bridges the Phase-5 2-vs-2 split}, achieving top Core-3 and composite \texttt{EOG+EMG} gains simultaneously on 22-channel MI LOSO ($+9.91 / +14.02\pp$, beating \texttt{BandRouteNet} $+5.94/+8.11\pp$, $p=0.027$, and \texttt{DenoFlow-MC} $+9.07/+13.05\pp$; \texttt{+SafeGate} reaches $+26.35\pp$ \texttt{BadCh-Pop}) \emph{and} on 28-channel 5-fold DEAP (\textbf{P1}: $+8.96 / +10.64\pp$, beating \texttt{DenoFlow-MC} $+5.32/+5.69\pp$, $p=3.6\times 10^{-5}$, and \texttt{BandRouteNet} $+8.50/+10.24\pp$ at \textbf{$2.7\times$ lower latency}, $208.7$ vs.\ $566.6$\,ms; \textbf{P2}: $+5.18 / +5.19\pp$). Crucially, under \textbf{true zero-shot cross-hardware transfer from 22-channel BCIC-IV-2a to 20-channel OpenBMI ($N=54$ subjects)}---where \texttt{DenoFlow-MC} fails due to channel mismatch---\texttt{SpatialBandFlow\_ZeroShot} ($15.5$\,ms, $3.4\times$ faster than \texttt{BandRouteNet}) significantly outperforms \texttt{BandRouteNet\_ZeroShot} ($43/54$ subjects, $p=2.1\times 10^{-5}$), calibrated \texttt{ASR} ($48/54$, $p=1.0\times 10^{-6}$), and \texttt{EEGDnet\_Oracle} ($41/54$, $p=8.0\times 10^{-6}$), retaining $84\%$ of full within-hardware 5-fold OpenBMI training ($+2.66$ vs.\ $+3.17\pp$).
-\end{enumerate}
-
-\begin{table*}[t]
-\centering
-\caption{Phase-6 Realism Stress Suite v2, Universal SafeGate Rescue, and Cross-Hardware SpatialBandFlow Summary (P1 Gains in $\pp$)}
-\label{tab:phase6}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccccc}
-\toprule
-\textbf{Suite \& Cohort ($N$)} & \textbf{Method} & \textbf{$\Delta_{\text{clean}}$} & \textbf{Core-3 Gain} & \textbf{Comp.\ \texttt{EOG+EMG}} & \textbf{Burst-25\%} & \textbf{BadCh-Pop} & \textbf{Stream-Mix} & \textbf{Montage} & \textbf{Lat.\ (ms)} \\
-\midrule
-\multirow{4}{*}{\shortstack[l]{\textbf{SSVEP BETA-40} $1.0$\,s\\(\texttt{bench$\to$beta}, $N=70$)}} & \texttt{DenoFlow\_MC} & $-0.80$ & $+4.96$ & $+2.53$ & $+1.18$ & $+1.13$ & $+1.42$ & Fixed $9$-ch & $\mathbf{3.7}$ \\
- & \textbf{\texttt{DenoFlow\_MC+SafeGate}} & $\mathbf{+0.35}$ & $\mathbf{+5.05}$ & $\mathbf{+3.02}$ & $\mathbf{+1.81}$ & $+29.80^*$ & $\mathbf{+2.15^*}$ & Fixed $9$-ch & $5.4$ \\
- & \texttt{SpatialBandFlow} & $-0.38$ & $+2.26$ & $+2.29$ & $+1.20$ & $+26.75$ & $+1.04$ & Any-$C$ & $7.8$ \\
- & \textbf{\texttt{SpatialBandFlow+SafeGate}} & $\mathbf{+0.36}$ & $+2.75$ & $+2.60$ & $+1.57$ & $\mathbf{+30.32^*}$ & $+1.67^*$ & Any-$C$ & $9.6$ \\
-\midrule
-\multirow{4}{*}{\shortstack[l]{\textbf{MI BCIC-IV-2a} LOSO\\($22$-ch, $N=9$)}} & \texttt{BandRouteNet\_TaskBlind} & $-0.66$ & $+5.94$ & $+8.11$ & $+8.76$ & $+11.77$ & $+3.16$ & $1$-ch & $52.9$ \\
- & \texttt{DenoFlow\_MC} / \texttt{+SafeGate} & $-1.22 / \mathbf{-0.17}$ & $+9.07 / +6.78$ & $+13.05 / +8.43$ & $+11.94 / +10.73$ & $+8.01 / +25.68^*$ & $\mathbf{+4.72} / +3.61$ & Fixed $22$-ch & $\mathbf{11.2} / 15.5$ \\
- & \textbf{\texttt{SpatialBandFlow}} & $-2.33$ & $\mathbf{+9.91}$ & $\mathbf{+14.02}$ & $\mathbf{+12.31}$ & $+21.57$ & $+4.60$ & Any-$C$ & $14.9$ \\
- & \textbf{\texttt{SpatialBandFlow+SafeGate}} & $-0.31$ & $+7.37$ & $+9.61$ & $+11.73$ & $\mathbf{+26.35^*}$ & $+4.11$ & Any-$C$ & $19.4$ \\
-\midrule
-\multirow{4}{*}{\shortstack[l]{\textbf{MI OpenBMI} Cross-HW\\($22\to 20$-ch, $N=54$)}} & \texttt{ASR} (Calibrated) / \texttt{DenoFlow\_MC} & $+0.03$ / N/A & $+0.84$ / N/A & $+0.54$ / N/A & $+0.23$ / N/A & $+2.36$ / N/A & $+0.49$ / N/A & $20$-ch / Fails & $\mathbf{1.8}$ / --- \\
- & \texttt{BandRouteNet\_ZeroShot\_BCIC2a} & $+0.04$ & $+1.81$ & $+2.93$ & $+2.75$ & $+3.89$ & $+1.33$ & $1$-ch & $53.3$ \\
- & \textbf{\texttt{SpatialBandFlow\_ZeroShot}} / \texttt{+SG} & $-0.44 / +0.24$ & $+2.66^\ddagger / +2.27$ & $+3.82^\ddagger / +3.46$ & $+3.33 / +3.11$ & $+7.85 / +9.68^*$ & $+1.52 / +1.69$ & Any-$C$ ($22\to 20$) & $15.5 / 19.1$ \\
- & \textbf{\texttt{SpatialBandFlow\_OpenBMI\_CV}} / \texttt{+SG} & $+0.23 / \mathbf{+0.30}$ & $\mathbf{+3.17} / +2.48$ & $\mathbf{+4.14} / +3.40$ & $\mathbf{+3.47} / +3.40$ & $+7.41 / \mathbf{+9.86^*}$ & $\mathbf{+2.06} / +1.77$ & Any-$C$ ($5$-Fold) & $13.7 / 17.2$ \\
-\midrule
-\multirow{3}{*}{\shortstack[l]{\textbf{Emotion DEAP} $5$-Fold\\($28$-ch, $N=20$)}} & \texttt{DenoFlow\_MC} / \texttt{+SafeGate} & $-2.02 / -2.99$ & $+5.32 / +4.64$ & $+5.69 / +5.79$ & $+2.85 / +2.74$ & $+1.80 / +7.31^*$ & $+1.74 / +1.14$ & Fixed $28$-ch & $\mathbf{84.1} / 176.1$ \\
- & \texttt{BandRouteNet\_TaskBlind} & $\mathbf{+0.25}$ & $+8.50$ & $+10.24$ & $\mathbf{+5.77}$ & $+9.43$ & $+4.84$ & $1$-ch & $566.6$ \\
- & \textbf{\texttt{SpatialBandFlow}} & $+0.05$ & $\mathbf{+8.96^\ddagger}$ & $\mathbf{+10.64^\ddagger}$ & $+5.75$ & $\mathbf{+10.35}$ & $\mathbf{+4.90^\ddagger}$ & Any-$C$ & $208.7$ \\
-\midrule
-\multirow{3}{*}{\shortstack[l]{\textbf{Sleep EDF-78} Cross-DS\\(\texttt{MASS$\to$EDF}, $N=5^\dagger$, $0$-Cal)}} & \texttt{BandRouteNet\_EEGDN} / \texttt{+SafeGate} & $-31.61 / -14.34$ & $-3.79 / +5.67$ & $-16.87 / -6.70$ & $-22.77 / -7.24$ & N/A & $-24.86 / -9.92$ & $1$-ch & $20.1 / 21.6$ \\
- & \texttt{DenoFlow\_1D} / \textbf{\texttt{+SafeGate}} & $-13.35 / -5.51$ & $-3.08 / +5.07$ & $-10.26 / -2.62$ & $-11.02 / -2.32$ & N/A & $-10.33 / -2.69$ & $1$-ch & $11.9 / 13.4$ \\
- & \texttt{SpatialBandFlow\_1D} / \textbf{\texttt{+SafeGate}} & $-12.17 / \mathbf{-4.82}$ & $+0.11 / \mathbf{+6.89}$ & $-8.18 / \mathbf{-1.47}$ & $-8.82 / \mathbf{-1.43}$ & N/A & $-8.82 / \mathbf{-1.91}$ & Any-$C$ ($1$-ch) & $\mathbf{7.4} / 8.6$ \\
-\bottomrule
-\multicolumn{10}{l}{\footnotesize $^*p < 0.01$ for \texttt{+SafeGate} over ungated base; $^\ddagger p < 0.01$ for \texttt{SpatialBandFlow} over \texttt{BandRouteNet\_ZeroShot}/\texttt{ASR}/\texttt{EEGDnet} (OpenBMI) or \texttt{DenoFlow\_MC} (DEAP); $^\dagger 5$-fold strata.}
-\end{tabular}}
-\end{table*}
 
 \section{Discussion: Practitioner Guidelines and Limitations}
-\subsection{Actionable Regime-Aware Selection Guidelines}
 
 \begin{table*}[t]
 \centering
-\caption{Practitioner Regime-Aware Selection Matrix for Downstream EEG Artifact Removal}
+\caption{Actionable Regime-Aware Denoiser Selection Matrix Derived from MTB-EEG v2.0 (18 Published Methods)}
 \label{tab:practitioner}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llllll}
 \toprule
-\textbf{Target EEG Paradigm} & \textbf{Primary Physical Vulnerability} & \textbf{If Retraining Allowed} & \textbf{Best Plug-and-Play (\textbf{P1}) Denoiser} & \textbf{Recommended Safety / Diagnostic Check} & \textbf{Typical GPU/CPU Latency} \\
+\textbf{Target EEG Regime} & \textbf{Primary Vulnerability} & \textbf{Zero-Shot (No Retraining)} & \textbf{Cross-Subject Fine-Tuned (Track 2)} & \textbf{If Decoder Retraining Allowed (\textbf{P2})} & \textbf{Latency / Budget Tier} \\
 \midrule
-\textbf{SSVEP BCI} ($C \ge 8$, $8\text{--}80$\,Hz) & $2f_0\text{--}4f_0$ harmonic erasure \& $\mathbf{S}_{xx}^{-1}$ breakage & \textbf{P1} + \texttt{DenoFlow-MC+ComplexSpec} & \texttt{DenoFlow-MC+ComplexSpec} (or \texttt{ASR}) & $\Delta_{\text{clean}}$, $4f_0$ retention, $\text{CNL}_{3f_0/4f_0}$ & $2.5$\,ms / 1\,s trial (GPU) \\
-\textbf{Motor Imagery BCI} ($C \ge 16$) & Spatial $\mu/\beta$ ERD/ERS covariance distortion & \textbf{P2} Noise Aug.\ + \texttt{ASR} / \textbf{P3} Co-Train & \texttt{DenoFlow-MC+ComplexSpec} (or \texttt{ASR}) & Composite \texttt{EOG+EMG} stress, $\Delta_{\text{clean}}$, $H$ & $1.9$\,ms (\texttt{ASR}) / $12.8$\,ms (\texttt{DF-MC}) \\
-\textbf{Sleep Staging} ($1$-ch PSG, $30$\,s) & N3 $\delta$ ($0.5\text{--}4$\,Hz) slow-wave stripping & \textbf{P2} Noise Aug.\ (zero test latency) & \texttt{BandRouteNet-TaskBlind} (or $\alpha$-blend) & $\Delta_{\text{clean}}$, $L_{\text{clean}}$, $\text{CNL}_\delta$ (never \texttt{BAC} alone) & $22.2$\,ms / 30\,s epoch (GPU) \\
-\textbf{Affective / Broadband} ($4\text{--}60$\,s) & Multi-band envelope drift \& composite EMG & \textbf{P1} \texttt{SpatialBandFlow} ($2.7\times$ faster) / \texttt{BRN} & \texttt{SpatialBandFlow} ($+8.96\pp$) / \texttt{BRN} ($+8.50\pp$) & $\text{CNL}_\beta$, $\text{BAC}_{\text{corr}}$, Composite \texttt{EOG+EMG} & $208.7$\,ms (\texttt{SBF}) / $566.6$\,ms (\texttt{BRN}) \\
-\textbf{Cross-Headset / Faulty Stream} & Channel-count shift ($C_1 \neq C_2$) \& electrode pops & \textbf{P1/P2} \texttt{SpatialBandFlow+SafeGate} & \texttt{SpatialBandFlow+SafeGate} (Any-$C$) & \texttt{BadCh-Pop}, \texttt{Burst-25\%}, $\mathbb{E}[\Delta_{\text{stream}}]$ & $9.6\text{--}19.4$\,ms (GPU) \\
+\textbf{SSVEP BCI} ($C \ge 8$, $8\text{--}80$\,Hz) & Harmonic erasure \& $\mathbf{S}_{xx}^{-1}$ breakage & \texttt{ASR} ($+7.20\pp$) / \texttt{Diff-ADN} ($+0.03$) & \texttt{DenoFlow-MC} ($+12.06\pp$); 1D: \texttt{Diff-ADN} ($+4.13$) & Keep denoiser (\texttt{DF-MC} $+11.23$, \texttt{Diff-ADN} $+3.71$) & $2.5$\,ms (\texttt{DF-MC}) / $10.5$\,ms (\texttt{Diff-ADN}) \\
+\textbf{Motor Imagery} ($C \ge 16$) & Spatial $\mu/\beta$ ERD/ERS distortion & \texttt{EEGDnet} ($+6.28$), \texttt{Diff-ADN} ($+6.12$), \texttt{ASR} ($+5.61$) & \texttt{DenoFlow-MC} ($+9.07$); 1D: \texttt{Diff-ADN} ($+7.14$), \texttt{EEGIFNet} ($+6.82$) & Keep denoiser (\texttt{DF-MC} $+6.17$, \texttt{DF-1D/Diff-ADN} $+4.3$) & $3.7$\,ms (\texttt{EEGIFNet}) / $12.8$\,ms (\texttt{DF-MC}) \\
+\textbf{Sleep Staging} ($1$-ch, $30$\,s) & N3 $\delta$ ($0.5\text{--}4$\,Hz) slow-wave stripping & \texttt{BandpassNotch} ($+3.60\pp$); avoid raw ZS neural & \texttt{MTGNet} ($+16.94$), \texttt{DenoFlow-1D} ($+16.44$), \texttt{BRN} ($+15.18$) & \textbf{P2} noise aug.\ alone (denoising redundant) & $3.5$\,ms (\texttt{GCTNet}) / $9.6$\,ms (\texttt{DF-1D}) \\
+\textbf{Emotion / Broadband} ($4\text{--}60$\,s) & Multi-band envelope drift \& EMG & \texttt{Diff-ADN} ($+4.02$), \texttt{BandRouteNet} ($+3.55$) & \texttt{DenoFlow-1D} ($+10.36$), \texttt{MTGNet} ($+10.31$), \texttt{GCTNet} ($+9.71$) & Keep denoiser (\texttt{DF-1D} $+4.88$, \texttt{MTGNet} $+4.74$, \texttt{GCTNet} $+4.60$) & $252$\,ms (\texttt{GCTNet}) / $764$\,ms (\texttt{DF-1D}) \\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
-Table~\ref{tab:practitioner} replaces one-size-fits-all denoiser rankings with four concrete engineering rules:
+\subsection{Concrete Engineering Guidelines for EEG Practitioners}
+Table~\ref{tab:practitioner} distills four actionable recommendations directly supported by our 18-method matrix:
 \begin{enumerate}
-    \item \textbf{Always Benchmark Against \textbf{P2} Noise Augmentation and \texttt{ASR} First}: Whenever decoder retraining is permissible, training the classifier on multi-artifact mixtures (\textbf{P2}) eliminates most plug-and-play gains of legacy 1D denoisers in MI and Sleep at zero test-time latency cost. When decoder weights are frozen (\textbf{P1}) and $C \ge 8$, blind \texttt{ASR} provides fast ($<2$\,ms on MI), distortion-free ($\Delta_{\text{clean}} \approx 0$) protection against composite and mismatched artifacts.
-    \item \textbf{Deploy Multi-Channel Spatial Flow for Phase-Locked \& Topographic BCIs (SSVEP, MI, High-Density Real-Time)}: For paradigms governed by inter-electrode covariance or high-order harmonics, channel-independent 1D models should be avoided; \texttt{DenoFlow-MC+ComplexSpec} delivers $+10\text{--}18\pp$ SSVEP recovery, $+12\text{--}14\pp$ composite MI recovery, and $6.3\text{--}18.5\times$ lower multi-channel latency.
-    \item \textbf{Deploy Multi-Band Temporal Routing (or Residual $\alpha$-Blending) for Single-Channel Sleep \& Long-Window Affective EEG}: For 1-channel polysomnography or offline broadband envelope decoding, \texttt{BandRouteNet\_TaskBlind} preserves slow-wave and 6-band envelope structure best; if restricted to off-the-shelf pre-trained denoisers, enforce a residual blend ($\alpha \in [0.2, 0.5]$) to cap clean-signal slow-wave destruction.
-    \item \textbf{Report Stratified Diagnostic Vectors, Never Scalar Proxy Scores}: Pair \texttt{AGE} with task-band complex-spectral $\text{CNL}_b$, Clean Norm Leakage $L_{\text{clean}}$, and corrected $\text{BAC}_{\text{corr}}$ alongside $\Delta_{\text{plugin}}$, $\Delta_{\text{clean}}$, and Harm Rate $H$.
+    \item \textbf{Never Deploy Raw Zero-Shot EEGDenoiseNet Weights on Sleep or SSVEP}: Without task-domain fine-tuning, resting-state priors destroy N3 slow waves ($-2.56$ to $-33.53\pp$) and narrowband SSVEP harmonics. When fine-tuning is unavailable, rely on \texttt{BandpassNotch} for Sleep and spatial \texttt{ASR} (or gated \texttt{Diff-ADN}) for SSVEP.
+    \item \textbf{Match Normalization and Loss to Dimensionality}: Always align physiological passbands first. For 1D single-channel networks, fine-tune blindly on held-out task subjects using \texttt{per\_channel} standardization, native loss, and $15\%$ clean-identity pairs---do \emph{not} transplant multi-channel \texttt{trial\_rms+ComplexSpec} onto 1D models.
+    \item \textbf{Choose Architecture by Physical Substrate and Latency Budget}: For spatially coupled real-time BCIs (SSVEP, high-density MI), multi-channel \texttt{DenoFlow-MC} delivers both the highest accuracy and lowest latency; when constrained to channel-independent 1D models, compact \texttt{Diff-ADN} ($255$K params) provides the strongest all-round accuracy and clean safety across all 4 tasks, while \texttt{EEGIFNet}/\texttt{GCTNet} offer ultra-fast ($3.7\text{--}9.7$\,ms) MI/Sleep/Emotion trade-offs, and \texttt{MTGNet}/\texttt{DenoFlow-1D} maximize offline Sleep and DEAP Emotion scores.
+    \item \textbf{Audit \textbf{P2} Noise Augmentation and Clean Preservation ($\Delta_{\text{clean}}$) Jointly}: Always verify whether a denoiser adds non-redundant utility over a noise-augmented decoder (crucial in Sleep) and monitor $\Delta_{\text{clean}}$ and composite \texttt{EOG+EMG} gain alongside single-artifact recovery.
 \end{enumerate}
 
-\subsection{Limitations}
-First, like EEGDenoiseNet~\cite{zhang2021eegdenoisenet}, DenoFlow~\cite{he2027denoflow}, and TriX-EEG~\cite{lam2026trix}, MTB-EEG injects real recorded artifact templates into clean task trials via spatial lead-field models so that ground-truth clean references $\mathbf{x}$ and paired counterfactuals ($\Delta_{\text{clean}}$, $\text{CNL}_b$) are exact; extending downstream benchmarking to naturally co-recorded EOG/EMG/motion channels with human-expert clinical labels is an important next step. Second, while Phases 3--5 enforce strict zero-target-subject-leakage across all four tasks, v1.0 DEAP neural baselines reflect historical 12-subject domain-adapted checkpoints (\texttt{final12}), which we explicitly separate from cross-subject cohorts in Tables~\ref{tab:v1_main} and~\ref{tab:phase5_h2h}.
+\subsection{Limitations and Future Work}
+First, consistent with EEGDenoiseNet~\cite{zhang2021eegdenoisenet}, DenoFlow~\cite{he2027denoflow}, and TriX-EEG~\cite{lam2026trix}, MTB-EEG injects real recorded artifact templates into clean task trials via spatial lead fields so exact ground-truth clean counterfactuals ($\Delta_{\text{clean}}$, same-domain CC, $\text{CNL}_b$) can be measured; extending downstream benchmarking to naturally co-recorded clinical EOG/EMG/motion recordings remains valuable future work. Second, our Track 2 budget equalizes training steps across all 14 single-channel models ($1{,}000\text{--}1{,}600$ steps); investigating specialized long-horizon diffusion schedules to stabilize multi-step DDPMs (\texttt{EEGDfus}) under cross-subject adaptation is a promising direction.
 
 \section{Conclusion}
-MTB-EEG demonstrates across more than 1.17 million paired baseline cells and 1,183 cross-subject, proxy-audit, factorial, and deployment-robustness shards that EEG artifact removal cannot be judged by synthetic waveform reconstruction or single-task proxy scores. By unifying four physiological task regimes, three deployment protocols, Realism v2 non-stationary burst/sensor-fault/stream stressors, a mathematically corrected spectral attribution audit, plug-and-play \texttt{SafeGate} protection, and unified any-montage \texttt{SpatialBandFlow} restoration, MTB-EEG provides both a rigorous open-source evaluation standard and a deployable toolkit for trustworthy neural signal restoration.
+MTB-EEG v2.0 establishes the first unified, leakage-safe, dual-track multi-task downstream benchmark spanning 18 published EEG denoising methods (2015--2026) across motor imagery, emotion recognition, sleep staging, and SSVEP. By systematically disentangling preprocessing interfaces, zero-shot transfer vs.\ cross-subject task-domain fine-tuning, single-channel vs.\ multi-channel spatial modeling, and \textbf{P1}/\textbf{P2} deployment protocols, our benchmark demonstrates why synthetic waveform fidelity frequently diverges from real BCI and clinical decoding utility---and provides an open-source, reproducible foundation for developing genuinely task-beneficial EEG denoising architectures.
 
 \begin{thebibliography}{99}
 \bibitem{uriguen2015eeg} J.~A. Urig{\"u}en and B.~Garcia-Zapirain, ``EEG artifact removal---state-of-the-art and guidelines,'' \emph{J. Neural Eng.}, vol.~12, no.~3, p. 031001, 2015.
@@ -499,14 +385,17 @@ MTB-EEG demonstrates across more than 1.17 million paired baseline cells and 1,1
 \bibitem{zhang2021eegdenoisenet} H.~Zhang, M.~Zhao, C.~Wei, D.~Mantini, Z.~Li, and Q.~Liu, ``EEGDenoiseNet: A benchmark dataset for end-to-end deep learning solutions of EEG denoising,'' \emph{J. Neural Eng.}, vol.~18, no.~5, p. 056057, 2021.
 \bibitem{pu2022eegdnet} X.~Pu, P.~Yi, K.~Chen, Z.~Ma, D.~Zhao, and Y.~Ren, ``EEGDnet: Fusing non-local and local self-similarity for EEG signal denoising with transformer,'' \emph{Comput. Biol. Med.}, vol. 151, p. 106248, 2022.
 \bibitem{wang2024eegifnet} J.~Wang \emph{et al.}, ``EEGIFNet: An interactive frequency-time network for single-channel EEG artifact removal,'' \emph{IEEE Trans. Instrum. Meas.}, vol.~73, pp. 1--13, 2024.
-\bibitem{cui2024ctdcenet} W.~Cui \emph{et al.}, ``CT-DCENet: Convolutional transformer dual-context enhancement network for physiological artifact removal in EEG,'' \emph{Biomed. Signal Process. Control}, vol.~90, p. 105842, 2024.
 \bibitem{yin2023gctnet} G.~Yin \emph{et al.}, ``GCTNet: Global-local convolutional transformer network for EEG artifact removal,'' \emph{IEEE J. Biomed. Health Inform.}, vol.~27, no.~9, pp. 4312--4323, 2023.
+\bibitem{cui2024ctdcenet} W.~Cui \emph{et al.}, ``CT-DCENet: Convolutional transformer dual-context enhancement network for physiological artifact removal in EEG,'' \emph{Biomed. Signal Process. Control}, vol.~90, p. 105842, 2024.
 \bibitem{xiong2024duocl} W.~Xiong \emph{et al.}, ``DuoCL: Dual-branch collaborative learning for single-channel EEG denoising,'' \emph{Neural Netw.}, vol. 173, p. 106189, 2024.
 \bibitem{chen2024eegdir} H.~Chen \emph{et al.}, ``EEGDiR: Retentive and state-space modeling for long-range EEG artifact suppression,'' \emph{IEEE Signal Process. Lett.}, vol.~31, pp. 1420--1424, 2024.
-\bibitem{he2027denoflow} Z.~He, Z.~Wang, and D.~Wu, ``DenoFlow: Multi-channel rectified flow with task-oriented spectral guidance for SSVEP EEG denoising,'' \emph{Knowl.-Based Syst.}, 2027. [Online]. Available: \url{https://github.com/wzwvv/DenoFlow}
+\bibitem{huang2025eegdfus} X.-Y. Huang, C.~Li, A.~Liu, and X.~Chen, ``EEGDfus: A conditional diffusion model for fine-grained EEG denoising,'' \emph{IEEE J. Biomed. Health Inform.}, vol.~29, 2025.
+\bibitem{zhang2026standnet} H.~Zhang \emph{et al.}, ``STAND-Net: A spiking temporal attention autoencoder network for efficient EEG artifact removal,'' \emph{IEEE J. Biomed. Health Inform.}, vol.~30, 2026.
 \bibitem{lam2026bandroutenet} P.~Lam \emph{et al.}, ``BandRouteNet: An adaptive band routing neural network for EEG artifact removal,'' \emph{arXiv preprint arXiv:2604.24428}, 2026.
 \bibitem{lam2026trix} P.~Lam \emph{et al.}, ``Beyond reconstruction: A unified framework for trustworthy and explainable EEG artifact removal evaluation,'' \emph{arXiv preprint arXiv:2611.21781}, 2026.
-\bibitem{barachant2012multiclass} A.~Barachant, S.~Bonnet, M.~Congedo, and C.~Jutten, ``Multiclass brain--computer interface classification by Riemannian geometry,'' \emph{IEEE Trans. Biomed. Eng.}, vol.~59, no.~4, pp. 920--928, 2012.
+\bibitem{he2027denoflow} Z.~He, Z.~Wang, and D.~Wu, ``DenoFlow: Flow matching for SSVEP denoising under recorded physiological artifacts,'' \emph{Knowl.-Based Syst.}, 2027. [Online]. Available: \url{https://github.com/wzwvv/DenoFlow}
+\bibitem{jamil2026diffadn} M.~Jamil, M.~Z. Aziz, B.~Huang, and X.~Yu, ``Diff-ADN: A diffusion-guided artifact denoising network with deterministic residual refinement for EEG,'' \emph{J. Neural Eng.}, vol.~23, p. 056061, Oct. 2026, doi: 10.1088/1741-2552/aeab36.
+\bibitem{hu2026mtgnet} J.~Hu, Z.~Gao, Y.~Hao, S.~Xie, X.~Li, Q.~Cai, and J.~An, ``MTGNet: A task-oriented and spectrally guided framework for EEG denoising,'' \emph{J. Neural Eng.}, vol.~23, p. 056020, Sept. 2026, doi: 10.1088/1741-2552/ae9ef1.
 \bibitem{lawhern2018eegnet} V.~J. Lawhern \emph{et al.}, ``EEGNet: A compact convolutional neural network for EEG-based brain--computer interfaces,'' \emph{J. Neural Eng.}, vol.~15, no.~5, p. 056013, 2018.
 \bibitem{wang2023ifnet} J.~Wang, L.~Yao, and Y.~Wang, ``IFNet: An interactive frequency convolutional neural network for enhancing motor imagery decoding from EEG,'' \emph{IEEE Trans. Neural Syst. Rehabil. Eng.}, vol.~31, pp. 1900--1911, 2023.
 \bibitem{supratak2017deepsleepnet} A.~Supratak, H.~Dong, C.~Wu, and Y.~Guo, ``DeepSleepNet: A model for automatic sleep stage scoring based on raw single-channel EEG,'' \emph{IEEE Trans. Neural Syst. Rehabil. Eng.}, vol.~25, no.~11, pp. 1998--2008, 2017.
@@ -519,11 +408,8 @@ MTB-EEG demonstrates across more than 1.17 million paired baseline cells and 1,1
 \bibitem{iber2007aasm} C.~Iber, S.~Ancoli-Israel, A.~Chesson, and S.~F. Quan, \emph{The AASM Manual for the Scoring of Sleep and Associated Events}. Westchester, IL, USA: American Academy of Sleep Medicine, 2007.
 \bibitem{koelstra2012deap} S.~Koelstra \emph{et al.}, ``DEAP: A database for emotion analysis using physiological signals,'' \emph{IEEE Trans. Affect. Comput.}, vol.~3, no.~1, pp. 18--31, 2012.
 \bibitem{tangermann2012review} M.~Tangermann \emph{et al.}, ``Review of the BCI Competition IV,'' \emph{Front. Neurosci.}, vol.~6, p.~55, 2012.
-\bibitem{lee2019openbmi} M.-H. Lee \emph{et al.}, ``EEG dataset and OpenBMI toolbox for three BCI paradigms: An investigation into BCI illiteracy,'' \emph{GigaScience}, vol.~8, no.~5, p. giz002, 2019.
-\bibitem{kemp2000analysis} B.~Kemp, A.~H. Zwinderman, B.~Tuk, H.~A.~C. Kamphuisen, and J.~J.~L. Oberye, ``Analysis of a sleep-dependent neuronal feedback loop: The slow-wave microcontinuity of the EEG,'' \emph{IEEE Trans. Biomed. Eng.}, vol.~47, no.~9, pp. 1185--1194, 2000.
 \bibitem{oreilly2014mass} C.~O'Reilly, N.~Gosselin, J.~Carrier, and T.~Nielsen, ``Montreal Archive of Sleep Studies: An open-access resource for instrument benchmarking and exploratory research,'' \emph{J. Sleep Res.}, vol.~23, no.~6, pp. 628--635, 2014.
 \bibitem{wang2017benchmark} Y.~Wang, X.~Chen, X.~Gao, and S.~Gao, ``A benchmark dataset for SSVEP-based brain--computer interfaces,'' \emph{IEEE Trans. Neural Syst. Rehabil. Eng.}, vol.~25, no.~10, pp. 1746--1752, 2017.
-\bibitem{liu2020beta} B.~Liu, X.~Huang, Y.~Wang, X.~Chen, and X.~Gao, ``BETA: A large benchmark database toward SSVEP-BCI application,'' \emph{Front. Neurosci.}, vol.~14, p. 627, 2020.
 \bibitem{donoho1995adapting} D.~L. Donoho and I.~M. Johnstone, ``Adapting to unknown smoothness via wavelet shrinkage,'' \emph{J. Amer. Stat. Assoc.}, vol.~90, no. 432, pp. 1200--1224, 1995.
 \bibitem{piontonachini2019iclabel} L.~Pion-Tonachini, K.~Kreutz-Delgado, and S.~Makeig, ``ICLabel: An automated electroencephalographic independent component classifier, dataset, and website,'' \emph{NeuroImage}, vol. 198, pp. 181--197, 2019.
 \bibitem{mullen2015real} T.~R. Mullen \emph{et al.}, ``Real-time neuroimaging and cognitive monitoring using wearable dry EEG,'' \emph{IEEE Trans. Biomed. Eng.}, vol.~62, no.~11, pp. 2553--2567, 2015.

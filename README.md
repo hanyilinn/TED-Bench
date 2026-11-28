@@ -1,13 +1,44 @@
-# MTB-EEG: Multi-Task Downstream Evaluation Benchmark for EEG Denoising Models
+# MTB-EEG v2.0: Unified Multi-Task Downstream Benchmark for EEG Denoising Models
 
-**MTB-EEG** is a unified, leakage-safe benchmark for evaluating EEG denoising models not only on waveform reconstruction, but on **real downstream BCI and clinical decoding performance** across four distinct physiological regimes (**1,168,508** paired evaluation cells across 7 public datasets, 9 decoders, 4 held-out artifact families, 11 SNRs, 3 deployment protocols, and up to 16 denoising baselines).
+**MTB-EEG** is a unified, leakage-safe benchmark for evaluating published EEG denoising models on **real downstream BCI and clinical decoding performance** across four physiologically orthogonal paradigms (**MI, Emotion, Sleep, SSVEP**), **9 canonical decoders**, **4 held-out physiological artifact families** (`EOG`, `EMG`, `ECG`, `motion`) + composite `EOG+EMG` stress, **2 fair evaluation tracks** (Track 1 Zero-Shot Aligned vs. Track 2 Unified Cross-Subject Fine-Tuned), and **18 published denoising methods** (3 classical/spatial baselines + 14 single-channel 1D neural networks spanning 2021–2026 + multi-channel spatial reference `DenoFlow-MC`).
 
 | Task | Datasets | Paradigms | Decoders | Primary Metric | Spectral Regime |
 |---|---|---|---|---|---|
-| **Motor Imagery (MI)** | BCIC-IV-2a, OpenBMI MI | Cross-session, Zero-cal | `EEGNetRef`, `IFNet` | Balanced Accuracy | Mu / Beta ERD/ERS (8–30 Hz) |
-| **Sleep Staging** | Sleep-EDF-78, MASS-SS3 | Subject-wise, Cross-night | `AttnSleep`, `DeepSleepNet` | Macro-F1 (5-stage) | Slow-wave Delta / Spindles (0.5–4 Hz) |
-| **Emotion Recognition** | DEAP | 5-fold Trial CV (Valence / Arousal) | `TSception`, `DeepConvNet` | Macro-F1 (2-class) | Broadband Spatiotemporal (4–45 Hz) |
-| **SSVEP** | Tsinghua Benchmark-40, BETA-40 | Cross-block (1.0 s) | `FBCCA`, `CNNFormer`, `SSVEPformer` | Balanced Accuracy (40-class) | Narrowband Steady-State Harmonics |
+| **Motor Imagery (MI)** | BCIC-IV-2a, OpenBMI MI | Cross-session LOSO ($N=9$) | `EEGNetRef`, `IFNet` | Balanced Accuracy (4-class) | Mu / Beta ERD/ERS (8–30 Hz) |
+| **Emotion Recognition** | DEAP | 5-fold Cross-Subject ($N=20$) | `TSception`, `DeepConvNet` | Macro-F1 (Valence / Arousal) | Broadband Spatiotemporal (4–45 Hz) |
+| **Sleep Staging** | MASS-SS3 ($\text{EDF}\to\text{MASS}$) | 5-fold Cross-Dataset ($N=5$) | `AttnSleep`, `DeepSleepNet` | Macro-F1 (5-stage) | Slow-wave Delta / Spindles (0.5–4 Hz) |
+| **SSVEP** | Benchmark-40 ($\text{BETA}\to\text{Bench}$) | Cross-Dataset 1.0 s ($N=35$) | `FBCCA`, `CNNFormer`, `SSVEPformer` | Balanced Accuracy (40-class) | Phase-Locked Harmonics (8–80 Hz) |
+
+---
+
+## Verified v2.0 Unified 18-Method Dual-Track Leaderboard (P1 Frozen-Clean, Core-3-SNR `{-5, 0, +5} dB`)
+
+Full unit-paired CSVs, per-decoder tables, IEEE booktabs LaTeX tables, vector figures, and the IEEE Transactions manuscript live in:
+- **v2.0 Main CSV & Summary**: [`leaderboard/unified_benchmark_v2_all.csv`](leaderboard/unified_benchmark_v2_all.csv), [`leaderboard/unified_benchmark_v2_per_decoder.csv`](leaderboard/unified_benchmark_v2_per_decoder.csv), [`leaderboard/unified_benchmark_v2_summary.md`](leaderboard/unified_benchmark_v2_summary.md)
+- **IEEE Booktabs LaTeX Tables**: [`leaderboard/latex_tables_v2.tex`](leaderboard/latex_tables_v2.tex)
+- **Publication Vector Figures (`PDF` + `PNG`)**: [`paper/figures_v2/`](paper/figures_v2/) (`fig1_track1_vs_track2_v2`, `fig2_preprocessing_ablation_v2`, `fig3_signal_vs_downstream_v2`, `fig4_efficiency_pareto_v2`)
+- **IEEE Transactions Manuscript**: [`paper/main_ieee_trans.tex`](paper/main_ieee_trans.tex) / [`paper/main_ieee_trans.pdf`](paper/main_ieee_trans.pdf)
+
+| Model | Family (Year) | Track 1 MI | Track 1 DEAP | Track 1 Sleep | Track 1 SSVEP Deep | Track 2 MI | Track 2 DEAP | Track 2 Sleep | Track 2 SSVEP Deep | Track 2 4-Task Mean | Track 2 Clean Δ | Track 2 Comp Δ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `BandpassNotch` | Classical | +1.40 | +3.21 | **+3.60** | +0.33 | — | — | — | — | — | — | — |
+| `WaveletBayes` | Classical | -0.53 | -2.19 | +0.08 | -4.26 | — | — | — | — | — | — | — |
+| `ASR` | Spatial | +5.61 | -0.41 | — | **+7.20** | — | — | — | — | — | — | — |
+| `SimpleCNN` | 1D-CNN (2021) | +4.49 | +1.37 | -13.73 | -12.40 | +5.95 | +6.14 | +11.28 | +1.57 | +6.23 | -2.42 | +5.13 |
+| `ResCNN` | 1D-CNN (2021) | +5.17 | +1.17 | -12.26 | -8.75 | +6.28 | +7.25 | +12.21 | +0.60 | +6.59 | -3.08 | +5.42 |
+| `EEGDnet` | 1D-Transf. (2022) | **+6.28** | +1.52 | -5.10 | -1.80 | +5.60 | +5.85 | +4.45 | +2.49 | +4.60 | -3.96 | +3.19 |
+| `EEGIFNet` | 1D-Hybrid (2024) | +5.55 | +2.04 | -22.61 | -5.01 | +6.82 | +6.60 | +10.95 | +0.66 | +6.26 | -3.28 | +5.16 |
+| `CT-DCENet` | 1D-Hybrid (2024) | +2.90 | -0.73 | -26.34 | -18.27 | +3.51 | +6.30 | +11.27 | -3.01 | +4.52 | -5.91 | +2.44 |
+| `DuoCL` | 1D-Hybrid (2024) | -3.71 | -2.76 | -28.57 | -38.01 | +4.54 | +0.67 | +6.87 | -6.02 | +1.52 | -9.65 | +0.30 |
+| `GCTNet` | 1D-Hybrid (2023) | -1.74 | -1.04 | -33.53 | -23.49 | +6.00 | +9.71 | +14.33 | -1.61 | +7.11 | -3.86 | +6.22 |
+| `EEGDiR` | 1D-SSM/RNN (2024) | +3.03 | +0.55 | -32.51 | -10.59 | +5.93 | +6.05 | +8.42 | +0.71 | +5.28 | -3.80 | +4.03 |
+| `EEGDfus` | 1D-Diff. (2025) | +1.13 | +2.05 | -31.26 | -12.19 | -8.97 | +5.01 | -3.43 | -26.35 | -8.44 | -15.55 | -6.71 |
+| `STAND-Net` | 1D-SNN (2026) | +5.99 | +2.23 | -27.39 | -4.74 | +6.97 | +7.20 | +12.20 | +2.62 | +7.25 | -2.82 | +6.06 |
+| `BandRouteNet` | 1D-BandRt. (2026) | +5.33 | +3.55 | -2.56 | -0.92 | +6.89 | +8.93 | +15.18 | -2.04 | +7.24 | -3.76 | +5.58 |
+| `DenoFlow-1D` | 1D-Flow (2026) | +4.91 | +3.35 | -9.04 | -3.28 | +6.68 | **+10.36** | +16.44 | -3.57 | +7.48 | -3.83 | +6.36 |
+| **`Diff-ADN`** | 1D-DiffRef. (2026) | +6.12 | **+4.02** | -2.63 | +0.03 | **+7.14** *(1D)* | +8.67 | +13.59 | **+4.13** *(1D)* | **+8.38** *(1D)* | **-1.90** *(1D)* | **+6.93** *(1D)* |
+| `MTGNet` | 2D-STFT Mamba (2026) | +2.90 | +2.59 | -28.02 | -3.38 | +5.24 | +10.31 | **+16.94** | -5.13 | +6.84 | -2.84 | +5.87 |
+| **`DenoFlow-MC`** | MC-Flow (2026) | — | — | — | — | **+9.07** | +5.32 | +15.02 | **+12.06** | **+10.37** | **-1.85** | **+7.39** |
 
 ---
 
