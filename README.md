@@ -1,17 +1,59 @@
-# MTB-EEG v2.0: Unified Multi-Task Downstream Benchmark for EEG Denoising Models
+# TED-Bench: A Unified Task-Oriented Benchmark for Evaluating EEG Denoising in Downstream Decoding
 
-**MTB-EEG** is a unified, leakage-safe benchmark for evaluating published EEG denoising models on **real downstream BCI and clinical decoding performance** across four physiologically orthogonal paradigms (**MI, Emotion, Sleep, SSVEP**), **9 canonical decoders**, **4 held-out physiological artifact families** (`EOG`, `EMG`, `ECG`, `motion`) + composite `EOG+EMG` stress, **2 fair evaluation tracks** (Track 1 Zero-Shot Aligned vs. Track 2 Unified Cross-Subject Fine-Tuned), and **18 published denoising methods** (3 classical/spatial baselines + 14 single-channel 1D neural networks spanning 2021–2026 + multi-channel spatial reference `DenoFlow-MC`).
+**TED-Bench** (formerly `MTB-EEG`; software release `v2.1`, Python package `mtb_eeg`) is a unified, leakage-safe, task-oriented benchmark for evaluating published and custom EEG denoising models on **real downstream BCI and clinical decoding performance** across four physiologically orthogonal paradigms / **five public datasets (123 independent units)**, **9 canonical frozen decoders**, **4 held-out physiological artifact families** (`EOG`, `EMG`, `ECG`, `motion`) across the **10-point EEGdenoiseNet SNR grid (`-7` to `+2 dB`)**, clean-EEG preservation controls (`ΔClean`), blind composite `EOG+EMG` stress (`-5, -2, 0, +2 dB`), **2 symmetric evaluation tracks** (`Track 1` Zero-Shot Pretrained vs. `Track 2` Cross-Subject CleanReg Fine-Tuned), **2 frozen-decoder protocols** (`P1` Frozen-Clean & `P2` Noise-Augmented), and **18 published denoising methods** (3 classical/spatial baselines + 14 single-channel 1D neural networks spanning 2021–2026 + multi-channel spatial reference `DenoFlow-MC`) across **3,931/3,931 (100.0%) complete shards**.
 
-| Task | Datasets | Paradigms | Decoders | Primary Metric | Spectral Regime |
-|---|---|---|---|---|---|
-| **Motor Imagery (MI)** | BCIC-IV-2a, OpenBMI MI | Cross-session LOSO ($N=9$) | `EEGNetRef`, `IFNet` | Balanced Accuracy (4-class) | Mu / Beta ERD/ERS (8–30 Hz) |
-| **Emotion Recognition** | DEAP | 5-fold Cross-Subject ($N=20$) | `TSception`, `DeepConvNet` | Macro-F1 (Valence / Arousal) | Broadband Spatiotemporal (4–45 Hz) |
-| **Sleep Staging** | MASS-SS3 ($\text{EDF}\to\text{MASS}$) | 5-fold Cross-Dataset ($N=5$) | `AttnSleep`, `DeepSleepNet` | Macro-F1 (5-stage) | Slow-wave Delta / Spindles (0.5–4 Hz) |
-| **SSVEP** | Benchmark-40 ($\text{BETA}\to\text{Bench}$) | Cross-Dataset 1.0 s ($N=35$) | `FBCCA`, `CNNFormer`, `SSVEPformer` | Balanced Accuracy (40-class) | Phase-Locked Harmonics (8–80 Hz) |
+> **Repository**: https://github.com/hanyilinn/TED-Bench
+
+| Paradigm | Dataset (Transfer) | Units ($N$) | Montage / Rate | Frozen Decoders (`P1` & `P2`) | Primary Metric | Spectral Regime |
+|---|---|---:|---|---|---|---|
+| **Motor Imagery (MI)** | BCIC-IV-2a (`S1 → S2`) | 9 subj. | 22 ch / 256 Hz | `EEGNet`, `IFNet` | Balanced Acc. (4-cls) | Mu / Beta ERD/ERS (4–40 Hz) |
+| **Motor Imagery (MI)** | OpenBMI MI (`S1 → S2`) | 54 subj. | 20 ch / 256 Hz | `EEGNet`, `IFNet` | Balanced Acc. (2-cls) | Sensorimotor Mu / Beta (4–40 Hz) |
+| **Emotion Recognition** | DEAP (5-fold CV) | 20 subj. | 28 ch / 128 Hz | `TSception`, `DeepConvNet` | Macro-F1 (Valence / Arousal) | Broadband Spatiotemporal (4–45 Hz) |
+| **Sleep Staging** | Sleep-EDF-78 → MASS-SS3 | 5 folds | 1 ch / 100 Hz | `AttnSleep`, `DeepSleepNet` | Macro-F1 (5-stage) | Slow-Wave Delta / Spindles (0.5–35 Hz) |
+| **SSVEP BCI (In-Band)** | BETA-40 → Benchmark-40 | 35 subj. | 9 ch / 250 Hz | `CNN-Former`, `SSVEPformer` (+ `FBCCA`) | Balanced Acc. (40-cls) | Phase-Locked Harmonics (8–80 Hz) |
 
 ---
 
-## Verified v2.0 Unified 18-Method Dual-Track Leaderboard (P1 Frozen-Clean, Core-3-SNR `{-5, 0, +5} dB`)
+## Verified v2.1 100%-Complete 18-Method Leaderboard (`P1` Frozen-Clean, 10-Point SNR `-7..+2 dB`)
+
+Full unit-paired CSVs, paired statistical inference (`v21_paired_stats.csv`, `v21_signal_task_spearman.csv`), 10-SNR curves, per-artifact matrices, and publication vector figures live in:
+- **v2.1 Final CSVs & Report**: [`leaderboard/v21_snr10_final/v21_summary_all.csv`](leaderboard/v21_snr10_final/v21_summary_all.csv), [`v21_snr10_curves.csv`](leaderboard/v21_snr10_final/v21_snr10_curves.csv), [`v21_per_artifact.csv`](leaderboard/v21_snr10_final/v21_per_artifact.csv), [`v21_paired_stats.csv`](leaderboard/v21_snr10_final/v21_paired_stats.csv), [`v21_comprehensive_report.md`](leaderboard/v21_snr10_final/v21_comprehensive_report.md)
+- **Single-Command Plugin Evaluator for New Models**: [`scripts/phase9_snr10_v21/evaluate_new_denoiser.py`](scripts/phase9_snr10_v21/evaluate_new_denoiser.py)
+
+```bash
+# Benchmark ANY custom EEG denoiser across all 5 datasets on the exact TED-Bench v2.1 10-SNR contract:
+PYTHONPATH=src python3 scripts/phase9_snr10_v21/evaluate_new_denoiser.py \
+    --plugin path/to/my_denoiser.py:MyDenoiserClass \
+    --name MyNewModel \
+    --tasks mi,openbmi,emotion,sleep,ssvep \
+    --gpu 0 --out-dir runs/custom_eval/MyNewModel
+```
+
+| Model | Family | T2 MI-2a | T2 OpenBMI | T2 DEAP | T2 Sleep | T2 SSVEP-Deep | T2 Mean5 Δpp | T2 Clean5 Δpp | T2 P2 Mean5 | T1 ZS Mean5 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| *Clean / Noisy (%)* | *P1 Anchor* | *63.0 / 45.5* | *63.9 / 59.0* | *54.4 / 41.3* | *73.2 / 39.4* | *74.1 / 53.9* | *Drop -17.91* | *0.00* | *—* | *Drop -17.91* |
+| **`DenoFlow-MC`** | MultiCh-Flow | **+12.12** | **+3.11** | +7.32 | +19.19 | **+15.71** | **+11.49** | -1.45 | **+4.82** | — |
+| **`Diff-ADN`** | 1D-DiffRef. | +8.28 | +2.02 | +9.77 | +19.62 | **+5.07** *(1D)* | **+8.95** *(1D)* | -1.28 | **+3.02** *(1D)* | **+4.44** |
+| `DenoFlow-1D` | 1D-Flow | +8.46 *(1D)* | +2.38 *(1D)* | **+11.20** | +21.08 | -2.46 | +8.13 | -3.34 | +1.45 | +2.03 |
+| `STAND-Net` | 1D-SNN | +7.94 | +1.91 | +7.60 | +18.25 | +3.43 | +7.83 | -1.86 | +2.57 | -1.89 |
+| `GCTNet` | 1D-Hybrid | +7.00 | +1.28 | +10.60 | +21.47 | -2.18 | +7.63 | -3.32 | +1.25 | -9.23 |
+| `BandRouteNet` | 1D-BandRt. | +7.96 | +1.78 | +9.65 | +21.38 | -3.46 | +7.46 | -3.32 | +0.56 | +4.02 |
+| `EEGIFNet` | 1D-Hybrid | +8.00 | +2.24 | +7.60 | +15.28 | +3.83 | +7.39 | -2.05 | +2.11 | -1.21 |
+| `MTGNet` | 2D-Mamba | +6.60 | +1.31 | +11.19 | **+21.82** | -5.22 | +7.14 | -2.92 | -0.69 | -2.41 |
+| `ResCNN` | 1D-CNN | +7.00 | +2.04 | +7.82 | +16.16 | +2.66 | +7.14 | -1.59 | +2.47 | -0.21 |
+| `SimpleCNN` | 1D-CNN | +6.77 | +1.89 | +6.68 | +16.08 | +2.93 | +6.87 | -1.03 | +2.53 | -1.32 |
+| `EEGDiR` | 1D-SSM/RNN | +6.84 | +1.46 | +6.89 | +16.28 | +2.33 | +6.76 | -2.00 | +1.45 | -5.31 |
+| `EEGDnet` | 1D-Transf. | +5.60 | +1.57 | +6.52 | +12.56 | +3.69 | +5.99 | -2.01 | +1.01 | +3.08 |
+| `DuoCL` | 1D-Hybrid | +5.76 | +0.98 | +3.01 | +19.12 | -2.29 | +5.32 | -5.67 | -0.16 | -11.71 |
+| `CT-DCENet` | 1D-Hybrid | +5.53 | +1.18 | +7.15 | +19.31 | -7.08 | +5.22 | -4.70 | -2.19 | -5.68 |
+| `ASR` | Spatial | +7.26 | +1.35 | +0.90 | — | +9.90 | +4.85* | -2.60* | +3.68* | — |
+| `BandpassNotch` | Classical | +1.64 | +0.53 | +2.90 | +4.77 | +0.44 | +2.06 | **-0.33** | +0.37 | — |
+| `WaveletBayes` | Classical | -0.52 | -0.07 | -1.68 | +0.03 | -3.97 | -1.24 | -2.40 | -1.17 | — |
+| `EEGDfus` | 1D-Diff. | -6.94 | -2.10 | +5.65 | +3.05 | -28.60 | -5.79 | -13.30 | -9.47 | -5.83 |
+
+---
+
+## Archive: Verified v2.0 Unified 18-Method Dual-Track Leaderboard (Core-3-SNR `{-5, 0, +5} dB`)
 
 Full unit-paired CSVs, per-decoder tables, IEEE booktabs LaTeX tables, vector figures, and the IEEE Transactions manuscript live in:
 - **v2.0 Main CSV & Summary**: [`leaderboard/unified_benchmark_v2_all.csv`](leaderboard/unified_benchmark_v2_all.csv), [`leaderboard/unified_benchmark_v2_per_decoder.csv`](leaderboard/unified_benchmark_v2_per_decoder.csv), [`leaderboard/unified_benchmark_v2_summary.md`](leaderboard/unified_benchmark_v2_summary.md)
@@ -42,9 +84,9 @@ Full unit-paired CSVs, per-decoder tables, IEEE booktabs LaTeX tables, vector fi
 
 ---
 
-## Why MTB-EEG?
+## Why TED-Bench?
 
-Conventional EEG denoising benchmarks evaluate models solely on signal reconstruction (`RRMSE`, `CC`, `ΔSNR`) on synthetic mixtures. **MTB-EEG** measures the full four-layer picture with unit-level pairing (no pseudoreplication), 5,000× cluster bootstrap 95% CIs, and Holm-Bonferroni corrected Wilcoxon tests:
+Conventional EEG denoising benchmarks evaluate models solely on signal reconstruction (`RRMSE`, `CC`, `ΔSNR`) on synthetic mixtures. **TED-Bench** measures the full four-layer picture with unit-level pairing (no pseudoreplication), 5,000× cluster bootstrap 95% CIs, and Holm-Bonferroni corrected Wilcoxon tests:
 
 1. **Layer 1 — Same-Domain Signal Quality & Removal Faithfulness**: `RRMSE`, `CC`, measured `SNR_in`/`SNR_out`, `ΔSNR`, per-band log-PSD distortion (`delta`, `theta`, `alpha`, `beta`, `low_gamma`), plus **Removal Faithfulness & Spectral Attribution diagnostics** (`TriX DS/FS`, Artifact Gain Error `AGE`, Conditional Neural Leakage `CNL` & task-band complex-spectral `CNL_band`, Clean Norm Leakage, and corrected black-box `BAC`) aligned to each decoder's input sampling domain.
 2. **Layer 2 — Downstream Task Performance** across **three deployment protocols**:
@@ -174,7 +216,7 @@ mtb-eeg quickstart --output runs/quickstart
 
 ## Standalone Weights & HuggingFace Hub Bundles
 
-**MTB-EEG** bundles its self-contained neural runtime under `src/mtb_eeg/_runtime/` (no dependency on legacy experiment directories). Point `MTB_EEG_WEIGHTS_ROOT` to a downloaded HuggingFace Hub bundle (or export sharded <50 GiB release bundles via `scripts/hub/export_hub_bundle.py`):
+**TED-Bench** bundles its self-contained neural runtime under `src/mtb_eeg/_runtime/` (no dependency on legacy experiment directories). Point `MTB_EEG_WEIGHTS_ROOT` to a downloaded HuggingFace Hub bundle (or export sharded <50 GiB release bundles via `scripts/hub/export_hub_bundle.py`):
 
 ```bash
 # Export SHA-256 verified Hub release bundles (baselines 3.2 GiB, decoders_core 3.4 GiB)
