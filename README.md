@@ -7,8 +7,8 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![PyTorch 2.1+](https://img.shields.io/badge/PyTorch-2.1%2B-EE4C2C?logo=pytorch&logoColor=white)](pyproject.toml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-2E8B57.svg)](LICENSE)
-[![Scope](https://img.shields.io/badge/Scope-5%20Datasets%20%C2%B7%20123%20Units%20%C2%B7%2018%20Methods-26547C)]()
-[![Matrix](https://img.shields.io/badge/Evaluated-3%2C931%20%2F%203%2C931%20Shards%20(100%25)-1E6F50)]()
+[![Scope](https://img.shields.io/badge/Scope-5%20Datasets%20%C2%B7%20123%20Units%20%C2%B7%2018%20Methods-26547C)](#benchmark-scope)
+[![Matrix](https://img.shields.io/badge/Evaluated-3%2C931%20%2F%203%2C931%20Shards%20(100%25)-1E6F50)](#official-leaderboard)
 
 [Overview](#why-ted-bench) · [Benchmark Scope](#benchmark-scope) · [Leaderboard](#official-leaderboard) · [Evaluate Your Denoiser](#evaluate-your-own-denoiser) · [Data & Reproducibility](#data-checkpoints--reproducibility) · [Citation](#citation)
 
@@ -29,7 +29,7 @@ Deep learning-based EEG denoisers are routinely ranked by synthetic single-chann
 A front-end EEG denoiser is operationally useful only when it restores downstream accuracy on corrupted recordings without distorting artifact-free EEG. TED-Bench enforces three first-principles design rules:
 
 1. **Matched Counterfactual Evaluation (`TUG`, `CGR`, `Δ_clean`)**: Every method processes identical clean ($\mathbf{X}$), corrupted ($\widetilde{\mathbf{X}}$), and artifact-free pass-through ($f_\theta(\mathbf{X})$) trials under the same frozen decoders, jointly measuring **Task Utility Gain (`TUG`, $\Delta$pp)**, **Clean-Gap Recovery (`CGR`)**, **Clean-EEG Preservation ($\Delta_{\mathrm{clean}}$)**, simultaneous `EOG+EMG` stress, native-domain waveform fidelity (`CC`, `RRMSE`, `ΔSNR`), and duration-normalized compute cost (`ms/EEG-s`).
-2. **Leakage-Safe Dual-Track Adaptation**: Artifact templates (`EOG`, `EMG`, `ECG` from EEGdenoiseNet; `motion` from PhysioNet) are split once into disjoint `80/10/10` train/val/test pools. Every neural model is evaluated under **Track 1 (Zero-Shot Pretrained)** and **Track 2 (Cross-Subject CleanReg Fine-Tuning)** with zero target-subject or target-dataset leakage and no test-time residual blending.
+2. **Leakage-Safe Dual-Track Adaptation**: Artifact templates (`EOG`, `EMG`, `ECG` from EEGdenoiseNet; `motion` from PhysioNet) are split once into disjoint `80/10/10` train/val/test pools. Track 1 evaluates the 14 pretrained neural models zero-shot. Track 2 evaluates all 15 with cross-subject clean regularization with zero target-subject or target-dataset leakage and no test-time residual blending.
 3. **Frozen Clean-Trained (`P1`) and Noise-Augmented (`P2`) Decoders**: Freezing all nine paradigm-specific decoders removes classifier-retraining confounds, enables single-pass benchmarking of new denoisers, and directly tests whether front-end denoising remains non-redundant over noise-augmented decoders (`P2`).
 
 <details>
@@ -57,16 +57,16 @@ TED-Bench spans four physiologically orthogonal paradigms across five public dat
 
 ## Official Leaderboard
 
-Complete 18-method benchmark (**3,931 / 3,931 shards, zero missing cells**) under **Track 2 (Cross-Subject CleanReg FT) & Classical Baselines**, averaged over 4 held-out artifacts $\times$ 10 SNRs (`-7` to `+2 dB`). **Bold** marks the best result per column; *italic* marks the second-best; `†` indicates $q_{\mathrm{Holm}} < 0.05$ under a unified $m=18$ two-sided Wilcoxon Holm–Bonferroni family. `ASR` applies to the four multi-channel datasets only.
+All **3,931/3,931 shards** are complete, with zero missing unit rows. The table ranks Track 2 and classical methods by mean P1 gain across four held-out artifacts and ten SNRs. **Bold** marks the best and *italic* the second-best result per metric (lower compute is better). A `†` marks a positive gain with Holm-adjusted *q* < 0.05. We pool the two-sided `wilcoxon_p` values from the paired CSV across Track 2 and classical methods within each dataset and protocol (18 tests, 17 on sleep). The CSV’s `holm_q` uses within-track families. ASR means cover its four applicable multi-channel datasets. Compute is averaged across datasets in milliseconds per scored EEG-second (1 s for SSVEP).
 
 | Method | Family | MI-2a ($\Delta$pp) | OpenBMI ($\Delta$pp) | DEAP ($\Delta$pp) | Sleep ($\Delta$pp) | SSVEP-Deep ($\Delta$pp) | Mean $\Delta$pp (P1) | $\Delta_{\mathrm{clean}}$ (P1) | Mean $\Delta$pp (P2) | Track 1 ZS (P1) | Compute (ms/EEG-s) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | *Clean / Noisy (%)* | *P1 Anchor* | *63.0 / 45.5* | *63.9 / 59.0* | *54.4 / 41.3* | *73.2 / 39.4* | *74.1 / 53.9* | *Drop −17.91* | *0.00* | *—* | *Drop −17.91* | *—* |
-| **DenoFlow** | Flow | **+12.12** | **+3.11**† | +7.32† | +19.19 | **+15.71**† | **+11.49** | −1.45 | **+4.82** | — | 4.04 |
-| **Diff-ADN** | Diff.-Ref. | +8.28 | +2.02† | +9.77† | +19.62 | +5.07† | *+8.95* | −1.28 | +3.02 | **+4.44** | 6.75 |
+| DenoFlow | Flow | **+12.12** | **+3.11**† | +7.32† | +19.19 | **+15.71**† | **+11.49** | −1.45 | **+4.82** | — | 4.04 |
+| Diff-ADN | Diff.-Ref. | +8.28 | +2.02† | +9.77† | +19.62 | +5.07† | *+8.95* | −1.28 | +3.02 | **+4.44** | 6.75 |
 | DenoFlow-1D | Flow | *+8.46* | *+2.38*† | **+11.20**† | +21.08 | −2.46 | +8.13 | −3.34 | +1.45 | +2.03 | 14.02 |
 | STAND-Net | SNN | +7.94 | +1.91† | +7.60† | +18.25 | +3.43† | +7.83 | −1.86 | +2.57 | −1.89 | 44.81 |
-| GCTNet | CNN–Transf. | +7.00 | +1.28† | +10.60† | *+21.47* | −2.18 | +7.63 | −3.32 | +1.25 | −9.23 | 4.70 |
+| GCTNet | CNN–Transf. | +7.00 | +1.28 | +10.60† | *+21.47* | −2.18 | +7.63 | −3.32 | +1.25 | −9.23 | 4.70 |
 | BandRouteNet | Band-Routing | +7.96 | +1.78† | +9.65† | +21.38 | −3.46 | +7.46 | −3.32 | +0.56 | *+4.02* | 28.93 |
 | EEGIFNet | Hybrid | +8.00 | +2.24† | +7.60† | +15.28 | +3.83† | +7.39 | −2.05 | +2.11 | −1.21 | 1.34 |
 | MTGNet | Mamba–Transf. | +6.60 | +1.31† | *+11.19*† | **+21.82** | −5.22 | +7.14 | −2.92 | −0.69 | −2.41 | 95.62 |
@@ -77,16 +77,17 @@ Complete 18-method benchmark (**3,931 / 3,931 shards, zero missing cells**) unde
 | DuoCL | CNN–LSTM | +5.76 | +0.98 | +3.01† | +19.12 | −2.29 | +5.32 | −5.67 | −0.16 | −11.71 | 1.74 |
 | CT-DCENet | CNN–Transf. | +5.53 | +1.18† | +7.15† | +19.31 | −7.08 | +5.22 | −4.70 | −2.19 | −5.68 | 7.58 |
 | ASR | Subspace | +7.26 | +1.35† | +0.90 | — | *+9.90*† | +4.85 | −2.60 | *+3.68* | — | 0.72 |
+| EEGDfus | Diffusion | +2.38 | +0.55 | +6.78† | +8.75 | −3.48 | +3.00 | −2.80 | −0.69 | −4.29 | 52.55 |
 | BandpassNotch | Filter | +1.64 | +0.53† | +2.90† | +4.77 | +0.44† | +2.06 | **−0.33** | +0.37 | — | *0.43* |
 | WaveletBayes | Wavelet | −0.52 | −0.07 | −1.68 | +0.03 | −3.97 | −1.24 | −2.40 | −1.17 | — | **0.27** |
-| EEGDfus | Diffusion | −6.94 | −2.10 | +5.65† | +3.05 | −28.60 | −5.79 | −13.30 | −9.47 | −5.83 | 33.27 |
 
 ### Key Empirical Findings
 
-- **No Universal Winner Across Paradigms**: Eight deep models improve all five datasets under Track 2 P1. `DenoFlow` leads overall (`+11.49 pp`, `4.04 ms/EEG-s`) and dominates all spatially coupled BCIs (`+12.12 pp` MI-2a, `+3.11 pp` OpenBMI, `+15.71 pp` SSVEP-Deep); compact `Diff-ADN` (`0.25M` params) ranks second overall (`+8.95 pp`, `Δ_clean = −1.28 pp`), while `MTGNet` (`+21.82 pp` Sleep) and `DenoFlow-1D` (`+11.20 pp` DEAP) lead offline slow-wave and broadband tasks.
-- **Zero-Shot Transfer Collapses on Sleep and SSVEP**: Off-the-shelf EEGdenoiseNet weights remove physiological `0.5–4 Hz` delta waves (`Δ_clean = −46.8` to `−68.3 pp` on clean sleep PSG) and degrade `12/14` models on SSVEP-Deep. Cross-subject CleanReg fine-tuning turns all `15/15` models positive on Sleep and cuts clean sleep distortion over `20×`.
-- **P2 Non-Redundancy Boundary**: Front-end denoising remains beneficial over noise-augmented (`P2`) decoders on MI, DEAP, and SSVEP—and `P1 + best denoiser` beats `P2 + best denoiser` in absolute score on 4/5 cohorts—whereas on single-channel Sleep, `P2` alone (`63.91%`) outperforms every `P1` denoiser (`61.25%` max).
-- **Waveform Fidelity Decouples From SSVEP Utility**: Across the 15 deep models, `CC` tracks downstream gain closely on Sleep, MI, and DEAP (`ρ > 0.80, p < 0.001`), whereas on narrowband SSVEP-Deep `RRMSE` loses statistical correlation entirely (`ρ = −0.10, p = 0.732`) and `CC` weakens sharply (`ρ = +0.58`, dropping to non-significance once `DenoFlow` is excluded).
+- **No Universal Winner Across Paradigms**: All 15 deep models have positive five-dataset means under Track 2 P1, and eight improve on every dataset. `DenoFlow` leads overall (`+11.49 pp`, `4.04 ms/EEG-s`) and dominates all spatially coupled BCIs (`+12.12 pp` MI-2a, `+3.11 pp` OpenBMI, `+15.71 pp` SSVEP-Deep); compact `Diff-ADN` (`0.25M` params) ranks second overall (`+8.95 pp`, `Δ_clean = −1.28 pp`), while `MTGNet` (`+21.82 pp` Sleep) and `DenoFlow-1D` (`+11.20 pp` DEAP) lead offline slow-wave and broadband tasks.
+- **EEGDfus sampling**. With the existing Track 2 checkpoints, averaging two independent 25-step stochastic DDIM draws (η = 1.0, K = 2) matches the official 50-step DDPM budget of 50 network evaluations. EEGDfus gains +3.00 pp under P1 and +4.24 pp on composite EOG+EMG, where all 15 deep models now have positive means. Its P2 mean is −0.69 pp.
+- **Zero-Shot Transfer Collapses on Sleep and SSVEP**: Off-the-shelf EEGdenoiseNet weights remove physiological `0.5–4 Hz` delta waves (`Δ_clean = −46.8` to `−68.3 pp` on clean sleep PSG) and degrade `12/14` models on SSVEP-Deep. Cross-subject CleanReg fine-tuning turns all `15/15` models positive on Sleep and reduces MTGNet’s clean sleep penalty from 68.03 to 1.64 pp.
+- **P2 Non-Redundancy Boundary**: Front-end denoising remains beneficial over noise-augmented (`P2`) decoders on MI, DEAP, and SSVEP—and the best P1 score exceeds the best P2 score on both MI cohorts and DEAP (the SSVEP decoder sets differ)—whereas on single-channel Sleep, `P2` alone (`63.91%`) outperforms every `P1` denoiser (`61.25%` max).
+- **Waveform Fidelity Decouples From SSVEP Utility**: Across the 15 deep models, `CC` tracks downstream gain closely on Sleep, MI, and DEAP (`ρ = 0.797–0.911, all p < 0.001`), whereas on narrowband SSVEP-Deep `RRMSE` loses statistical correlation entirely (`ρ = −0.032, p = 0.909`) and `CC` weakens sharply (`ρ = +0.521, p = 0.046` across 15 models, `ρ = +0.411, p = 0.144` among the 14 channel-wise models).
 
 Full machine-readable reference CSVs, per-artifact matrices, 10-SNR trajectories, paired bootstrap/Holm statistics, and summary report live in [`leaderboard/v21_snr10_final/`](leaderboard/v21_snr10_final/):
 [`v21_summary_all.csv`](leaderboard/v21_snr10_final/v21_summary_all.csv) · [`v21_snr10_curves.csv`](leaderboard/v21_snr10_final/v21_snr10_curves.csv) · [`v21_per_artifact.csv`](leaderboard/v21_snr10_final/v21_per_artifact.csv) · [`v21_paired_stats.csv`](leaderboard/v21_snr10_final/v21_paired_stats.csv) · [`v21_signal_task_spearman.csv`](leaderboard/v21_snr10_final/v21_signal_task_spearman.csv) · [`v21_comprehensive_report.md`](leaderboard/v21_snr10_final/v21_comprehensive_report.md)

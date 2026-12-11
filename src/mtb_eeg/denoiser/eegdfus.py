@@ -288,31 +288,55 @@ class EEGDfusDDPM(nn.Module):
     def denoise_ddim(
         self,
         noisy: torch.Tensor,
-        ddim_steps: int = 20,
+        ddim_steps: int = 25,
+        eta: float = 1.0,
+        k_avg: int = 2,
         seed: Optional[int] = 0,
         use_amp: bool = True,
     ) -> torch.Tensor:
-        """Deterministic DDIM (eta=0) reverse sampling for fast, reproducible inference."""
+        """Generalized DDIM reverse sampling (Song et al., ICLR 2021 Eq. 12) with K-sample MMSE averaging.
+
+        Defaults to 25-step stochastic DDIM (``eta=1.0``) averaged over ``k_avg=2`` independent
+        reverse draws (50 total NFEs, matching the official 50-step DDPM compute budget while
+        avoiding deterministic ODE manifold drift under L1 diffusion training and reducing
+        per-channel posterior variance).
+        """
         squeeze = noisy.ndim == 2
         if squeeze:
             noisy = noisy.unsqueeze(1)
         dev = noisy.device
         bsz = noisy.size(0)
-        gen = None
+        k_draws = max(1, int(k_avg))
+        gens = None
         if seed is not None:
-            gen = torch.Generator(device=dev)
-            gen.manual_seed(int(seed))
-        cur_x = torch.randn(noisy.shape, device=dev, dtype=noisy.dtype, generator=gen)
+            gens = []
+            for d in range(k_draws):
+                g = torch.Generator(device=dev)
+                g.manual_seed(int(seed) + d * 1000)
+                gens.append(g)
+
+        def _sample_noise() -> torch.Tensor:
+            if gens is None:
+                return torch.randn((k_draws * bsz, 1, noisy.shape[-1]), device=dev, dtype=noisy.dtype)
+            return torch.cat(
+                [torch.randn(noisy.shape, device=dev, dtype=noisy.dtype, generator=g) for g in gens],
+                dim=0,
+            )
+
+        cur_x = _sample_noise()
+        cond = noisy.repeat(k_draws, 1, 1) if k_draws > 1 else noisy
         amp_on = use_amp and dev.type == "cuda"
         amp_dtype = torch.bfloat16 if (amp_on and torch.cuda.is_bf16_supported()) else torch.float16
 
         n_steps = max(1, min(int(ddim_steps), self.num_steps))
         idx = np.linspace(self.num_steps - 1, 0, n_steps, dtype=int).tolist()
+        eta_val = float(eta)
         for k, t in enumerate(idx):
-            noise_level = self.sqrt_alphas_cumprod_prev[t + 1].expand(bsz, 1)
+            noise_level = self.sqrt_alphas_cumprod_prev[t + 1].expand(k_draws * bsz, 1)
             with torch.amp.autocast("cuda", enabled=amp_on, dtype=amp_dtype):
-                eps = self.model(cur_x, noisy, noise_level)
+                eps = self.model(cur_x, cond, noise_level)
             eps = eps.float()
+            at = self.alphas_cumprod[t]
             sqrt_at = self.sqrt_alphas_cumprod[t]
             sqrt_1m_at = self.sqrt_one_minus_alphas_cumprod[t]
             x0 = (cur_x - sqrt_1m_at * eps) / torch.clamp(sqrt_at, min=1e-6)
@@ -321,7 +345,17 @@ class EEGDfusDDPM(nn.Module):
                 cur_x = x0
             else:
                 t_prev = idx[k + 1]
-                cur_x = self.sqrt_alphas_cumprod[t_prev] * x0 + self.sqrt_one_minus_alphas_cumprod[t_prev] * eps
+                if eta_val > 0.0:
+                    at_prev = self.alphas_cumprod[t_prev]
+                    sigma = eta_val * torch.sqrt(
+                        torch.clamp((1.0 - at_prev) / (1.0 - at) * (1.0 - at / at_prev), min=0.0)
+                    )
+                    dir_xt = torch.sqrt(torch.clamp(1.0 - at_prev - sigma * sigma, min=0.0)) * eps
+                    cur_x = torch.sqrt(at_prev) * x0 + dir_xt + sigma * _sample_noise()
+                else:
+                    cur_x = self.sqrt_alphas_cumprod[t_prev] * x0 + self.sqrt_one_minus_alphas_cumprod[t_prev] * eps
+        if k_draws > 1:
+            cur_x = cur_x.view(k_draws, bsz, 1, noisy.shape[-1]).mean(dim=0)
         return cur_x.squeeze(1) if squeeze else cur_x
 
 
@@ -362,7 +396,9 @@ class EEGDfusDenoiser(BaseDenoiser):
         passband_hz: Optional[Tuple[float, float]] = None,
         passband_order: int = 4,
         sampler: str = "ddim",
-        ddim_steps: int = 20,
+        ddim_steps: int = 25,
+        ddim_eta: float = 1.0,
+        ddim_k_avg: int = 2,
         sample_seed: int = 0,
         batch_windows: int = 256,
         use_amp: bool = True,
@@ -383,6 +419,8 @@ class EEGDfusDenoiser(BaseDenoiser):
         self.passband_order = int(passband_order)
         self.sampler = str(sampler)
         self.ddim_steps = int(ddim_steps)
+        self.ddim_eta = float(ddim_eta)
+        self.ddim_k_avg = int(ddim_k_avg)
         self.sample_seed = int(sample_seed)
         self.batch_windows = int(batch_windows)
         self.use_amp = bool(use_amp)
@@ -446,7 +484,12 @@ class EEGDfusDenoiser(BaseDenoiser):
                     out = model.denoise_ddpm(inp, seed=self.sample_seed, use_amp=self.use_amp)
                 else:
                     out = model.denoise_ddim(
-                        inp, ddim_steps=self.ddim_steps, seed=self.sample_seed, use_amp=self.use_amp
+                        inp,
+                        ddim_steps=self.ddim_steps,
+                        eta=self.ddim_eta,
+                        k_avg=self.ddim_k_avg,
+                        seed=self.sample_seed,
+                        use_amp=self.use_amp,
                     )
                 return out.float().detach().cpu().numpy().astype(np.float32)
 
@@ -506,6 +549,8 @@ class EEGDfusDenoiser(BaseDenoiser):
                 "passband_order": self.passband_order,
                 "sampler": self.sampler,
                 "ddim_steps": self.ddim_steps,
+                "ddim_eta": self.ddim_eta,
+                "ddim_k_avg": self.ddim_k_avg,
                 "sample_seed": self.sample_seed,
                 "batch_windows": self.batch_windows,
             },
@@ -521,6 +566,8 @@ class EEGDfusDenoiser(BaseDenoiser):
         name: Optional[str] = None,
         sampler: Optional[str] = None,
         ddim_steps: Optional[int] = None,
+        ddim_eta: Optional[float] = None,
+        ddim_k_avg: Optional[int] = None,
     ) -> "EEGDfusDenoiser":
         dev = torch.device(device if torch.cuda.is_available() else "cpu")
         ck = torch.load(str(path), map_location=dev, weights_only=False)
@@ -542,7 +589,9 @@ class EEGDfusDenoiser(BaseDenoiser):
             passband_hz=pb,
             passband_order=int(w.get("passband_order", 4)),
             sampler=sampler or str(w.get("sampler", "ddim")),
-            ddim_steps=int(ddim_steps if ddim_steps is not None else w.get("ddim_steps", 20)),
+            ddim_steps=int(ddim_steps if ddim_steps is not None else w.get("ddim_steps", 25)),
+            ddim_eta=float(ddim_eta if ddim_eta is not None else w.get("ddim_eta", 1.0)),
+            ddim_k_avg=int(ddim_k_avg if ddim_k_avg is not None else w.get("ddim_k_avg", 2)),
             sample_seed=int(w.get("sample_seed", 0)),
             batch_windows=int(w.get("batch_windows", 256)),
         )

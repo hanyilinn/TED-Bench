@@ -409,7 +409,9 @@ def finetune_v21_clean_reg(
     clean_reg_weight: Optional[float] = None,
     seed: int = 42,
     tag: str = "v21",
-    ddim_steps: int = 20,
+    ddim_steps: int = 25,
+    ddim_eta: float = 1.0,
+    ddim_k_avg: int = 2,
     ckpt_path: Optional[Path] = None,
 ) -> Tuple[UnifiedSingleChannelDenoiser, Dict[str, object]]:
     """v2.1 unified Track-2 fine-tuner: [-7, +2] dB + clean_reg + BatchNorm-safe EMA."""
@@ -443,6 +445,8 @@ def finetune_v21_clean_reg(
             passband_hz=passband_hz,
             norm_mode="per_channel",
             ddim_steps=ddim_steps,
+            ddim_eta=ddim_eta,
+            ddim_k_avg=ddim_k_avg,
             batch_windows=infer_bs,
         )
         return den, {"reused_ckpt": True, **ck.get("train_stats", {})}
@@ -608,6 +612,8 @@ def finetune_v21_clean_reg(
         passband_hz=passband_hz,
         norm_mode="per_channel",
         ddim_steps=ddim_steps,
+        ddim_eta=ddim_eta,
+        ddim_k_avg=ddim_k_avg,
         batch_windows=infer_bs,
     )
     return den, train_stats

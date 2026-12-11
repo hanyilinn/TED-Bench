@@ -69,7 +69,10 @@ def _build_classical(model_name: str):
     raise ValueError(f"Unknown classical model: {model_name}")
 
 
-def _build_zs(model_name: str, legacy_root: Path, mtb_root: Path, device: str, run_tag: str, ddim_steps: int):
+def _build_zs(
+    model_name: str, legacy_root: Path, mtb_root: Path, device: str, run_tag: str,
+    ddim_steps: int, ddim_eta: float = 1.0, ddim_k_avg: int = 2,
+):
     den = build_zeroshot_denoiser(
         model_name,
         legacy_root=legacy_root,
@@ -78,6 +81,8 @@ def _build_zs(model_name: str, legacy_root: Path, mtb_root: Path, device: str, r
         passband_hz=TASK_PASSBANDS_HZ["mi"],
         norm_mode="per_channel",
         ddim_steps=ddim_steps,
+        ddim_eta=ddim_eta,
+        ddim_k_avg=ddim_k_avg,
         name=f"{model_name}_{run_tag}",
     )
     den.batch_windows = SAFE_INFER_BATCH.get(model_name, den.batch_windows)
@@ -153,7 +158,7 @@ def run_openbmi(args, device: str) -> None:
                             lambda bs, _p=pool_1d: sample_1d_windows_v21(_p, bs, p_clean=0.30),
                             task="mi", legacy_root=root, mtb_root=mtb_root, device=device, passband_hz=pb,
                             steps=args.steps, clean_reg_weight=0.5, seed=142 + fold_idx,
-                            tag=f"OpenBMI-f{fold_idx}", ddim_steps=args.ddim_steps, ckpt_path=ckpt_path,
+                            tag=f"OpenBMI-f{fold_idx}", ddim_steps=args.ddim_steps, ddim_eta=args.ddim_eta, ddim_k_avg=args.ddim_k_avg, ckpt_path=ckpt_path,
                         )
                     train_stats_map[m] = st
                     del den
@@ -214,7 +219,7 @@ def run_openbmi(args, device: str) -> None:
                 out_root = args.out_dir / args.run_tag / "openbmi_mi" / model_name
                 out_path = out_root / f"{target_s}.json"
                 if args.track == "zeroshot":
-                    den = _build_zs(model_name, root, mtb_root, device, args.run_tag, args.ddim_steps)
+                    den = _build_zs(model_name, root, mtb_root, device, args.run_tag, args.ddim_steps, args.ddim_eta, args.ddim_k_avg)
                 elif args.track == "classical":
                     den = _build_classical(model_name)
                     if model_name == "ASR":
@@ -232,7 +237,7 @@ def run_openbmi(args, device: str) -> None:
                         den, st = finetune_v21_clean_reg(
                             model_name, lambda bs: (np.zeros((1, 512), np.float32), np.zeros((1, 512), np.float32)),
                             task="mi", legacy_root=root, mtb_root=mtb_root, device=device, passband_hz=pb,
-                            ddim_steps=args.ddim_steps, ckpt_path=ckpt_path, tag=f"OpenBMI-f{fold_idx}",
+                            ddim_steps=args.ddim_steps, ddim_eta=args.ddim_eta, ddim_k_avg=args.ddim_k_avg, ckpt_path=ckpt_path, tag=f"OpenBMI-f{fold_idx}",
                         )
                     train_stats_map.setdefault(model_name, st)
 
@@ -304,7 +309,9 @@ def main() -> None:
     p.add_argument("--cv-folds", default=None, help="Comma-separated subset of 0,1,2,3,4")
     p.add_argument("--subjects", default=None)
     p.add_argument("--steps", type=int, default=None)
-    p.add_argument("--ddim-steps", type=int, default=20)
+    p.add_argument("--ddim-steps", type=int, default=25)
+    p.add_argument("--ddim-eta", type=float, default=1.0)
+    p.add_argument("--ddim-k-avg", type=int, default=2)
     p.add_argument("--gpu", type=int, default=0)
     p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
     p.add_argument("--mtb-root", type=Path, default=Path("/data2/ylhan2026/MTB-EEG"))

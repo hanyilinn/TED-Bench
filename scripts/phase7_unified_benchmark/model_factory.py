@@ -267,7 +267,9 @@ def forward_1d_model(
     model_name: str,
     x_2d: torch.Tensor,
     *,
-    ddim_steps: int = 20,
+    ddim_steps: int = 25,
+    ddim_eta: float = 1.0,
+    ddim_k_avg: int = 2,
     use_amp: bool = False,
 ) -> torch.Tensor:
     """Unified [B, 512] -> [B, 512] inference forward pass for any of the 11 architectures."""
@@ -275,7 +277,9 @@ def forward_1d_model(
     amp_on = bool(use_amp) and x_2d.device.type == "cuda"
     if model_name == "EEGDfus":
         assert isinstance(model, EEGDfusDDPM)
-        return model.denoise_ddim(x_2d, ddim_steps=ddim_steps, seed=0, use_amp=amp_on).reshape(bsz, -1)
+        return model.denoise_ddim(
+            x_2d, ddim_steps=ddim_steps, eta=ddim_eta, k_avg=ddim_k_avg, seed=0, use_amp=amp_on
+        ).reshape(bsz, -1)
     amp_dtype = torch.bfloat16 if (amp_on and torch.cuda.is_bf16_supported()) else torch.float16
     with torch.amp.autocast("cuda", enabled=amp_on, dtype=amp_dtype):
         if model_name == "CT_DCENet":
@@ -320,7 +324,9 @@ class UnifiedSingleChannelDenoiser(BaseDenoiser):
         norm_mode: str = "per_channel",
         passband_hz: Optional[Tuple[float, float]] = None,
         passband_order: int = 4,
-        ddim_steps: int = 20,
+        ddim_steps: int = 25,
+        ddim_eta: float = 1.0,
+        ddim_k_avg: int = 2,
         use_amp: Optional[bool] = None,
         batch_windows: Optional[int] = None,
     ) -> None:
@@ -339,6 +345,8 @@ class UnifiedSingleChannelDenoiser(BaseDenoiser):
         self.passband_hz = tuple(passband_hz) if passband_hz is not None else None
         self.passband_order = int(passband_order)
         self.ddim_steps = int(ddim_steps)
+        self.ddim_eta = float(ddim_eta)
+        self.ddim_k_avg = int(ddim_k_avg)
         defaults = MODEL_TRAIN_DEFAULTS.get(model_name, {"amp": False, "infer_batch": 512})
         self.use_amp = bool(defaults["amp"]) if use_amp is None else bool(use_amp)
         self.batch_windows = int(defaults["infer_batch"]) if batch_windows is None else int(batch_windows)
@@ -386,7 +394,13 @@ class UnifiedSingleChannelDenoiser(BaseDenoiser):
             with torch.no_grad():
                 inp = torch.from_numpy(np.ascontiguousarray(flat_2d, dtype=np.float32)).to(dev)
                 out = forward_1d_model(
-                    model, self.model_name, inp, ddim_steps=self.ddim_steps, use_amp=self.use_amp
+                    model,
+                    self.model_name,
+                    inp,
+                    ddim_steps=self.ddim_steps,
+                    ddim_eta=self.ddim_eta,
+                    ddim_k_avg=self.ddim_k_avg,
+                    use_amp=self.use_amp,
                 )
                 return out.detach().cpu().numpy().astype(np.float32)
 
@@ -421,7 +435,9 @@ def build_zeroshot_denoiser(
     device: str,
     passband_hz: Optional[Tuple[float, float]] = None,
     norm_mode: str = "per_channel",
-    ddim_steps: int = 20,
+    ddim_steps: int = 25,
+    ddim_eta: float = 1.0,
+    ddim_k_avg: int = 2,
     name: Optional[str] = None,
 ) -> UnifiedSingleChannelDenoiser:
     dev = torch.device(device if torch.cuda.is_available() else "cpu")
@@ -439,6 +455,8 @@ def build_zeroshot_denoiser(
         passband_hz=passband_hz,
         norm_mode=norm_mode,
         ddim_steps=ddim_steps,
+        ddim_eta=ddim_eta,
+        ddim_k_avg=ddim_k_avg,
     )
 
 
@@ -458,7 +476,9 @@ def finetune_blind_denoiser(
     lr: Optional[float] = None,
     seed: int = 42,
     tag: str = "FT",
-    ddim_steps: int = 20,
+    ddim_steps: int = 25,
+    ddim_eta: float = 1.0,
+    ddim_k_avg: int = 2,
     ckpt_path: Optional[Path] = None,
     name: Optional[str] = None,
 ) -> Tuple[UnifiedSingleChannelDenoiser, Dict[str, object]]:
@@ -484,6 +504,8 @@ def finetune_blind_denoiser(
             passband_hz=passband_hz,
             norm_mode=norm_mode,
             ddim_steps=ddim_steps,
+            ddim_eta=ddim_eta,
+            ddim_k_avg=ddim_k_avg,
         )
         return den, {"reused_ckpt": True, "num_parameters": den.count_parameters(), **ck.get("train_stats", {})}
 
@@ -637,5 +659,7 @@ def finetune_blind_denoiser(
         passband_hz=passband_hz,
         norm_mode=norm_mode,
         ddim_steps=ddim_steps,
+        ddim_eta=ddim_eta,
+        ddim_k_avg=ddim_k_avg,
     )
     return den, train_stats
