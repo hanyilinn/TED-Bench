@@ -1,6 +1,6 @@
 """Train EEGDfus (Conditional Diffusion Model) on unified EEGdenoiseNet 4-artifact arrays.
 
-Trains strictly on /data2/ylhan2026/05_Deep_Learning_EEGDenoising/data/{art}_train_{input,output}.npy
+Trains strictly on <data>/pretraining/{art}_train_{input,output}.npy
 with validation selection on {art}_val_{input,output}.npy and final signal audit on
 {art}_test_{input,output}.npy — the EXACT SAME unified arrays used by the 11 legacy
 EEGdenoiseNet baselines and STAND-Net.
@@ -9,6 +9,7 @@ Designed to run all 4 artifacts (EOG, EMG, ECG, motion) in parallel across 4 RTX
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import copy
 import json
@@ -72,8 +73,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--artifact", required=True, choices=["EOG", "EMG", "ECG", "motion"])
     ap.add_argument("--gpu", type=int, default=0)
-    ap.add_argument("--data-root", type=Path, default=Path("/data2/ylhan2026/05_Deep_Learning_EEGDenoising/data"))
-    ap.add_argument("--out-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/weights/eegdfus"))
+    ap.add_argument("--data-root", type=Path, default=paths().data_root / "pretraining")
+    ap.add_argument("--out-dir", type=Path, default=paths().weights_root / "eegdfus")
     ap.add_argument("--feats", type=int, default=64)
     ap.add_argument("--num-steps", type=int, default=50)
     ap.add_argument("--schedule", type=str, default="quadratic")

@@ -35,7 +35,7 @@ manifest is skipped entirely.
 from __future__ import annotations
 
 import argparse
-import fcntl
+from mtb_eeg._runtime import file_lock as fcntl
 import json
 import os
 import pickle

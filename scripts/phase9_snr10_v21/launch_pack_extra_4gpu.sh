@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
+TED_SOURCE="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$TED_SOURCE"
 # Phase 9 (MTB-EEG v2.1) Multi-Process Packing Boost:
 # Adds 1 disjoint Worker B on each of the 4x RTX 3080 GPUs (2 workers/GPU = 8 parallel workers)
 # to saturate remaining GPU compute & VRAM headroom without colliding with Wave 1 Worker A.
 set -euo pipefail
 
-ROOT="/data2/ylhan2026/MTB-EEG"
+ROOT="$TED_SOURCE"
 LOGDIR="$ROOT/logs/phase9_v21"
 mkdir -p "$LOGDIR"
 

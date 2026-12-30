@@ -1,0 +1,10 @@
+{
+  "DenoiseMamba": "EMG",
+  "ASNet": "EMG",
+  "EORNet": "motion",
+  "MSTPNet": "EMG",
+  "EDGeNet": "motion",
+  "BGMSCA": "motion",
+  "E4D": "EMG",
+  "TaskEEGDiT": "EMG"
+}

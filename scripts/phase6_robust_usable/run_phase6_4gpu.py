@@ -18,6 +18,9 @@ Executes five mutually reinforcing experimental suites:
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+from mtb_eeg._runtime.benchmark_v1.deap_extension import context as deap_context
+ensure_runtime_on_path()
 import argparse
 import gc
 import importlib.util
@@ -899,7 +902,7 @@ def run_sleep(args, device: str) -> None:
     from tasks.sleep import loader_npz as sleep_loader
     from utils.noise_injector_v2 import NoiseInjectorV2
 
-    helpers = _load_mod("mtb_sleep_h6", root / "run_sleep_attnsleep_residual_grid_v1.py")
+    helpers = _load_mod("mtb_sleep_h6", runtime_root() / "run_sleep_attnsleep_residual_grid_v1.py")
     dir_map = {"mass2sleepedf": ("mass_ss3", "sleepedf78"), "sleepedf2mass": ("sleepedf78", "mass_ss3")}
     train_ds, eval_ds = dir_map[args.sleep_direction]
     out_root = args.out_dir / "sleep" / args.sleep_direction
@@ -1088,8 +1091,8 @@ def run_sleep(args, device: str) -> None:
 
 def run_deap(args, device: str) -> None:
     root = args.legacy_root.resolve()
-    exp = root / "experiments" / "benchmark_deap_matched_20261104"
-    bv1 = root / "experiments" / "benchmark_snr_m7_p2_20261105" / "signal_review_code_r1"
+    exp = paths().cache_root / "deap"
+    bv1 = runtime_root()
     for pth in (str(bv1), str(root)):
         if pth not in sys.path:
             sys.path.insert(0, pth)
@@ -1100,7 +1103,7 @@ def run_deap(args, device: str) -> None:
 
     p5_mod = _load_mod("p5_b6", _SCRIPTS_DIR / "phase5_bandroutenet" / "run_bandroutenet_4task.py")
 
-    dr = read(exp / "asset_registry.json")
+    dr = deap_context()
     orig_cwd = Path.cwd()
     base, source, _ = runtime(dr, str(args.gpu))
     os.chdir(orig_cwd)
@@ -1111,7 +1114,7 @@ def run_deap(args, device: str) -> None:
 
     clean_by_sub: Dict[int, np.ndarray] = {}
     for sub in all_subs:
-        oldcache = exp / "run_r1" / "cache" / f"sub{sub:02d}"
+        oldcache = exp / "cache" / f"sub{sub:02d}"
         clean_by_sub[sub] = np.load(oldcache / "clean.npy", allow_pickle=False).astype(np.float32)
 
     out_root = args.out_dir / "emotion_deap"
@@ -1171,7 +1174,7 @@ def run_deap(args, device: str) -> None:
             if is_shard_complete(out_path):
                 continue
 
-            oldcache = exp / "run_r1" / "cache" / f"sub{sub:02d}"
+            oldcache = exp / "cache" / f"sub{sub:02d}"
             cm = read(oldcache / "manifest.json")
             clean = clean_by_sub[sub]
             labels = {e: np.load(oldcache / f"labels_{e}.npy", allow_pickle=False) for e in ("V", "A")}
@@ -1185,7 +1188,7 @@ def run_deap(args, device: str) -> None:
                 folds_spec = cm["splits"][family]
                 for seed_id in seeds:
                     for arm in ("FC", "NA"):
-                        ck_dir = exp / "run_r1" / "full" / f"sub{sub:02d}" / family / f"seed{seed_id}" / arm
+                        ck_dir = paths().weights_root / "deap" / f"sub{sub:02d}" / family / f"seed{seed_id}" / arm
                         f_models = []
                         for f_i, ids in enumerate(folds_spec):
                             saved = torch.load(ck_dir / f"fold{f_i}.pt", map_location="cpu", weights_only=False)
@@ -1297,7 +1300,7 @@ def main() -> None:
     p.add_argument("--openbmi-steps", type=int, default=2400)
     p.add_argument("--sleep-steps", type=int, default=3200)
     p.add_argument("--deap-steps", type=int, default=2400)
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--out-dir", type=Path, default=Path("runs/phase6_robust_usable"))
     args = p.parse_args()
 

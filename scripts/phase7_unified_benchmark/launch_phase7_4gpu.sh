@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
+TED_SOURCE="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$TED_SOURCE"
 # Phase 7 Unified Multi-Task Benchmark: 4-GPU Parallel Campaign Launcher (Optimized Shared-Subject)
 set -euo pipefail
 
-cd /data2/ylhan2026/MTB-EEG
 mkdir -p logs/phase7 runs/phase7_unified
 
 MODE="${1:-wave1}"

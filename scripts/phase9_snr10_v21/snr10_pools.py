@@ -35,6 +35,7 @@ from model_factory import (
     ARTIFACTS,
     EEGIFNetBundle,
     MODEL_TRAIN_DEFAULTS,
+    NEW_REPRO_8_MODELS,
     TASK_COMPLEX_BANDS_HZ,
     UnifiedSingleChannelDenoiser,
     instantiate_model,
@@ -47,7 +48,6 @@ from mtb_eeg.denoiser.denoflow import (
     frequency_balanced_complex_spectral_loss,
 )
 from mtb_eeg.denoiser.diff_adn import DiffADN
-from mtb_eeg.denoiser.eegdfus import EEGDfusDDPM
 from mtb_eeg.denoiser.mtgnet import MTGNet
 from run_bandroutenet_4task import DEAPNoisePool
 from train_eval_cross_task_denoflow import MINoisePool, SleepNoisePool
@@ -158,8 +158,9 @@ class AlignedMINoisePool(MINoisePool):
 class AlignedSleepNoisePool(SleepNoisePool):
     """SleepNoisePool sampling strictly from snr_range (default [-7, +2] dB)."""
 
-    def __init__(self, *args, snr_range: Tuple[float, float] = TRAIN_SNR_RANGE, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
+    def __init__(self, *args, snr_range: Tuple[float, float] = TRAIN_SNR_RANGE,
+                 sleep_train_inband_rms: bool = False, **kwargs) -> None:
+        super().__init__(*args, sleep_train_inband_rms=sleep_train_inband_rms, **kwargs)
         self.snr_lo, self.snr_hi = float(snr_range[0]), float(snr_range[1])
 
     def sample_batch(self, batch_size: int, p_clean: float = 0.30) -> Tuple[np.ndarray, np.ndarray]:
@@ -371,6 +372,7 @@ SAFE_INFER_BATCH: Dict[str, int] = {
     "DenoFlow_1D": 256,
     "Diff_ADN": 512,
     "MTGNet": 128,
+    **{name: int(MODEL_TRAIN_DEFAULTS[name]["infer_batch"]) for name in NEW_REPRO_8_MODELS},
 }
 
 
@@ -482,7 +484,7 @@ def finetune_v21_clean_reg(
     scaler = torch.amp.GradScaler("cuda", enabled=(use_amp and not use_bf16))
 
     def _forward_pred(inp_2d: torch.Tensor) -> torch.Tensor:
-        if model_name in ("EEGDnet", "STAND_Net"):
+        if model_name in ("EEGDnet", "STAND_Net") or model_name in NEW_REPRO_8_MODELS:
             return model(inp_2d).reshape(inp_2d.shape[0], -1)
         if model_name == "BandRouteNet":
             return model(inp_2d.unsqueeze(1))["y_hat"].squeeze(1)
@@ -511,8 +513,7 @@ def finetune_v21_clean_reg(
 
         opt.zero_grad(set_to_none=True)
         with torch.amp.autocast("cuda", enabled=use_amp, dtype=amp_dtype):
-            if model_name == "EEGDfus":
-                assert isinstance(model, EEGDfusDDPM)
+            if model_name in ("EEGDfus", "E4D", "TaskEEGDiT"):
                 loss = model.training_loss(clean_2d, noisy_2d)
             elif model_name == "DenoFlow_1D":
                 assert isinstance(model, RectifiedFlowDenoiser)
@@ -549,7 +550,7 @@ def finetune_v21_clean_reg(
         loss_c_val = 0.0
         if c_reg > 0.0:
             with torch.amp.autocast("cuda", enabled=use_amp, dtype=amp_dtype):
-                if model_name == "EEGDfus":
+                if model_name in ("EEGDfus", "E4D", "TaskEEGDiT"):
                     l_c = c_reg * model.training_loss(clean_unit, clean_unit)
                 elif model_name == "DenoFlow_1D":
                     cu4 = clean_unit[:, None, None, :]

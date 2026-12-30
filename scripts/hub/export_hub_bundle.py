@@ -1,29 +1,11 @@
-"""Assemble modular HuggingFace Hub release bundles for MTB-EEG.
-
-Splits checkpoints cleanly under HuggingFace's per-repo size guidance:
-  1. `baselines/`         (`hanyilinn/mtb-eeg-baselines-v1`, ~3.2 GiB): reference denoisers + noise_source
-  2. `decoders_core/`     (`hanyilinn/mtb-eeg-decoders-v1`, ~3.3 GiB): MI + DEAP + SSVEP frozen P1/P2 decoders
-  3. `decoders_sleep_sw/` (`hanyilinn/mtb-eeg-decoders-sleep-sw-v1`, ~12.3 GiB): MASS-SS3 + Sleep-EDF subject-wise P1/P2
-  4. `decoders_sleep_cn/` (`hanyilinn/mtb-eeg-decoders-sleep-cn-v1`, ~44.9 GiB): Sleep-EDF cross-night (150 splits) P1/P2
-
-Supports `--dry-run` to inventory file counts and sizes without copying files.
-"""
+"""Retired v1 layout inspector. No export or upload in v3."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
-import hashlib
 import json
-import shutil
 from pathlib import Path
 from typing import Dict, List, Tuple
-
-
-def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def _collect_baselines(legacy_root: Path) -> List[Tuple[Path, str]]:
@@ -45,11 +27,6 @@ def _collect_baselines(legacy_root: Path) -> List[Tuple[Path, str]]:
         for f in sorted(models_dir.glob("*.py")):
             items.append((f, f"models/{f.name}"))
 
-    noise_dir = legacy_root / "denoisers" / "noise_source"
-    if noise_dir.is_dir():
-        for f in sorted(noise_dir.rglob("*")):
-            if f.is_file():
-                items.append((f, f"noise_source/{f.relative_to(noise_dir).as_posix()}"))
     return items
 
 
@@ -77,7 +54,7 @@ def _collect_core_decoders(legacy_root: Path) -> List[Tuple[Path, str]]:
             if f.is_file() and ("denoiser_aware" not in f.parts):
                 items.append((f, f"{prefix}/{f.relative_to(sdir).as_posix()}"))
 
-    deap_full = legacy_root / "experiments" / "benchmark_deap_matched_20261104" / "run_r1" / "full"
+    deap_full = paths().weights_root / "deap"
     if deap_full.is_dir():
         for arm in ("FC", "NA"):
             for f in sorted(deap_full.glob(f"sub*/*/*/{arm}/fold*.pt")):
@@ -121,43 +98,27 @@ def _materialize_bundle(
         "total_gb": round(total_bytes / (1024 ** 3), 3),
         "dry_run": dry_run,
     }
-    if dry_run:
-        return summary
-
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    checksums: Dict[str, str] = {}
-    for src, rel in items:
-        dst = dest_dir / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
-        checksums[rel] = _sha256(dst)
-
-    (dest_dir / "SHA256SUMS.json").write_text(json.dumps(checksums, indent=2), encoding="utf-8")
-    readme = (
-        f"---\nlicense: apache-2.0\ntags:\n- eeg\n- bci\n- denoising\n- benchmark\n---\n\n"
-        f"# {title} (`{repo_id}`)\n\n"
-        f"Part of **MTB-EEG** (Multi-Task Downstream Benchmark for EEG Denoising Models).\n\n"
-        f"- Files: `{len(items)}` (`{summary['total_gb']} GiB`)\n"
-        f"- Integrity manifest: `SHA256SUMS.json`\n\n"
-        f"## Upload Command\n\n```bash\nhuggingface-cli upload {repo_id} {dest_dir} . --repo-type model\n```\n"
-    )
-    (dest_dir / "README.md").write_text(readme, encoding="utf-8")
+    if not dry_run:
+        raise ValueError("The archived inventory is read-only")
     return summary
 
 
 def main() -> None:
+    """Retired: this v1 exporter included raw arrays and must not stage v3."""
+    if "--dry-run" not in __import__("sys").argv:
+        raise SystemExit("Archived v1 inventory only. Use --dry-run. Never publish this legacy bundle.")
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
-    p.add_argument("--output-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/hub_release_v1"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
+    p.add_argument("--output-dir", type=Path, default=paths().output_root / "hub_release_v1")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--only", nargs="+", default=["baselines", "decoders_core", "decoders_sleep_sw", "decoders_sleep_cn"])
     args = p.parse_args()
 
     bundles = {
-        "baselines": (_collect_baselines(args.legacy_root), "hanyilinn/mtb-eeg-baselines-v1", "MTB-EEG Reference Denoisers & Noise Source"),
-        "decoders_core": (_collect_core_decoders(args.legacy_root), "hanyilinn/mtb-eeg-decoders-v1", "MTB-EEG Frozen P1/P2 Decoders (MI, DEAP, SSVEP)"),
-        "decoders_sleep_sw": (_collect_sleep_decoders(args.legacy_root, ("subject_wise",)), "hanyilinn/mtb-eeg-decoders-sleep-sw-v1", "MTB-EEG Frozen P1/P2 Sleep Subject-Wise Decoders"),
-        "decoders_sleep_cn": (_collect_sleep_decoders(args.legacy_root, ("cross_night",)), "hanyilinn/mtb-eeg-decoders-sleep-cn-v1", "MTB-EEG Frozen P1/P2 Sleep Cross-Night Decoders"),
+        "baselines": (_collect_baselines(args.legacy_root), "archived/baselines", "MTB-EEG Reference Denoisers"),
+        "decoders_core": (_collect_core_decoders(args.legacy_root), "archived/decoders", "MTB-EEG Frozen P1/P2 Decoders (MI, DEAP, SSVEP)"),
+        "decoders_sleep_sw": (_collect_sleep_decoders(args.legacy_root, ("subject_wise",)), "archived/decoders-sleep-sw", "MTB-EEG Frozen P1/P2 Sleep Subject-Wise Decoders"),
+        "decoders_sleep_cn": (_collect_sleep_decoders(args.legacy_root, ("cross_night",)), "archived/decoders-sleep-cn", "MTB-EEG Frozen P1/P2 Sleep Cross-Night Decoders"),
     }
     report = {}
     for key in args.only:

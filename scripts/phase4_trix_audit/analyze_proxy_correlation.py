@@ -11,6 +11,7 @@ downstream decoding leaderboards to answer two central questions:
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import csv
 import json
@@ -537,7 +538,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--audit-dir", type=Path, default=Path("runs/phase4_trix_audit"))
     p.add_argument("--leaderboard-dir", type=Path, default=Path("leaderboard"))
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--phase2-dir", type=Path, default=Path("runs/phase2"))
     args = p.parse_args()
 

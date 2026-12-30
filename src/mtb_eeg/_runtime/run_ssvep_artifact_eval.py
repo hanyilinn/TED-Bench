@@ -29,7 +29,6 @@ Result schema per complete manifest:
 from __future__ import annotations
 
 import argparse
-import fcntl
 import inspect
 import json
 import os
@@ -186,6 +185,8 @@ def _atomic_pickle_dump(value: Any, path: Path) -> Dict[str, Any]:
 
 
 def _hold_process_lock(path: Path):
+    from mtb_eeg._runtime import file_lock as fcntl
+
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = open(path, "a+", encoding="utf-8")
     try:
@@ -331,6 +332,8 @@ def _code_identity() -> Dict[str, str]:
 
 
 def main() -> None:
+    from mtb_eeg._runtime import file_lock as fcntl
+
     args = parse_args()
     os.environ.setdefault("OMP_NUM_THREADS", "2")
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")

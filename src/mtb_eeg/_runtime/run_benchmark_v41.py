@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
 import os
 import pickle
@@ -415,6 +414,8 @@ def _checkpoint_path(
 
 def _hold_process_lock(path: Path):
     """Keep an advisory lock held for the lifetime of this runner process."""
+    from mtb_eeg._runtime import file_lock as fcntl
+
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = open(path, "a+", encoding="utf-8")
     try:
@@ -426,6 +427,8 @@ def _hold_process_lock(path: Path):
 
 
 def main() -> None:
+    from mtb_eeg._runtime import file_lock as fcntl
+
     args = parse_args()
     _require_available_memory(args.min_available_memory_gib)
     for name in (

@@ -1,4 +1,4 @@
-"""Optional parity tests verifying exact numerical agreement with legacy 09_Benchmark_EEGDenoise."""
+"""Optional parity tests verifying exact numerical agreement with legacy legacy benchmark."""
 from __future__ import annotations
 
 import hashlib

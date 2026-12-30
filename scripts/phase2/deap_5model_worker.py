@@ -6,6 +6,9 @@ The DA training recipe is copied from benchmark_v1.deap_extension.train (same se
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+from mtb_eeg._runtime.benchmark_v1.deap_extension import context as deap_context
+ensure_runtime_on_path()
 import argparse
 import hashlib
 import json
@@ -38,7 +41,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--subject", type=int, required=True)
     ap.add_argument("--gpu", default="0")
-    ap.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    ap.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--work-dir", type=Path, required=True)
     ap.add_argument("--epochs", type=int, default=120)
@@ -53,8 +56,8 @@ def main() -> None:
         return
 
     root = args.legacy_root.resolve()
-    exp = root / "experiments" / "benchmark_deap_matched_20261104"
-    bv1 = root / "experiments" / "benchmark_snr_m7_p2_20261105" / "signal_review_code_r1"
+    exp = paths().cache_root / "deap"
+    bv1 = runtime_root()
     for pth in (str(bv1), str(root)):
         if pth not in sys.path:
             sys.path.insert(0, pth)
@@ -70,8 +73,8 @@ def main() -> None:
     from mtb_eeg.metrics.signal import compute_all_signal_metrics
 
     sub = args.subject
-    dr = read(exp / "asset_registry.json")
-    p = read(bv1 / "benchmark_v1" / "deap_protocol_extension.json")
+    dr = deap_context()
+    p = read(runtime_root() / "deap" / "deap_protocol_extension.json")
     sj = dr["subjects"][str(sub)]
     base, source, device = runtime(dr, args.gpu)  # chdirs into the legacy root
     torch.set_num_threads(2)
@@ -84,7 +87,7 @@ def main() -> None:
     ft._FINETUNED_DIR = root / "experiments" / "emotion_deap_rescnn_ct_exploratory_20260927" / "checkpoints"
     ft.clear_ft_cache()
 
-    oldcache = exp / "run_r1" / "cache" / f"sub{sub:02d}"
+    oldcache = exp / "cache" / f"sub{sub:02d}"
     cm = read(oldcache / "manifest.json")
     clean = np.load(oldcache / "clean.npy", allow_pickle=False)
     labels = {e: np.load(oldcache / f"labels_{e}.npy", allow_pickle=False) for e in ("V", "A")}
@@ -370,7 +373,7 @@ def main() -> None:
             for arm in ("FC", "NA"):
                 tag = f"{family}/seed{seed_id}/{arm}"
                 if tag not in state["arms"]:
-                    ck_dir = exp / "run_r1" / "full" / f"sub{sub:02d}" / family / f"seed{seed_id}" / arm
+                    ck_dir = paths().weights_root / "deap" / f"sub{sub:02d}" / family / f"seed{seed_id}" / arm
                     fc_na_specs.append((tag, family, seed_id, arm, ck_dir))
     if fc_na_specs:
         t_c1 = time.time()

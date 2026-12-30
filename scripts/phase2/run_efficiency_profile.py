@@ -1,6 +1,7 @@
 """Batch 2.0: Profile all 11 neural denoisers + 5 classical/spatial baselines across 4 task geometries."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import csv
 import json
@@ -45,8 +46,8 @@ TASK_PROFILES = {
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--gpu", default="0")
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
-    p.add_argument("--output-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/leaderboard"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
+    p.add_argument("--output-dir", type=Path, default=package_root() / "leaderboard")
     p.add_argument("--repeats", type=int, default=5)
     args = p.parse_args()
 

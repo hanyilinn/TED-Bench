@@ -27,7 +27,7 @@ from typing import Dict, Optional, Tuple, List
 import warnings
 
 _PROJ_ROOT = Path(__file__).resolve().parents[1]
-_NOISE_DIR = _PROJ_ROOT / "denoisers" / "noise_source"
+from mtb_eeg.config import paths
 
 # Default SNR levels (dB), as used in EEGDenoiseNet training
 DEFAULT_SNR_LEVELS = np.linspace(-5.0, 5.0, num=11)
@@ -51,7 +51,7 @@ class NoiseInjector:
     """
 
     def __init__(self, noise_dir: Optional[Path] = None, seed: int = 42):
-        self.noise_dir = Path(noise_dir) if noise_dir else _NOISE_DIR
+        self.noise_dir = Path(noise_dir) if noise_dir else paths().cache_root / "denoisers" / "noise_source"
         self.rng = np.random.RandomState(seed)
         self._noise_cache: Dict[str, np.ndarray] = {}
         self._load_noise_sources()

@@ -1,6 +1,6 @@
 """
 DuoCL: Dual-branch CNN + LSTM for EEG Denoising
-Reference: /data2/ylhan/Data_Argument_denoise/models/DuoCL.py
+Reference: <data>/Data_Argument_denoise/models/DuoCL.py
 
 Two parallel CNN branches with different kernel sizes (k=7 and k=3),
 each followed by LSTM, then concatenated and projected to output.

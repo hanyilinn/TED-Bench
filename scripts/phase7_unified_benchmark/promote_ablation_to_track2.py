@@ -2,6 +2,7 @@
 results & checkpoints into track2_ft_aligned to avoid redundant GPU compute."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import json
 import shutil
@@ -10,7 +11,7 @@ from pathlib import Path
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/runs/phase7_unified"))
+    ap.add_argument("--runs-dir", type=Path, default=paths().output_root / "phase7_unified")
     ap.add_argument("--src-tag", default="ablation_ft_mse_pc")
     ap.add_argument("--dst-tag", default="track2_ft_aligned")
     ap.add_argument("--task-dir", required=True, help="e.g. mi_bci, ssvep_ssvep_bench, sleep_sleepedf2mass")

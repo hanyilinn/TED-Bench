@@ -1,6 +1,8 @@
 """Shared SSVEP Phase-3 utilities: harmonic retention, in-band/composite injection, decoder loading."""
 from __future__ import annotations
 
+from mtb_eeg.config import decoder_root, mi_cache, paths, package_root, runtime_root, ensure_runtime_on_path
+ensure_runtime_on_path()
 import json
 import pickle
 import sys
@@ -30,9 +32,9 @@ def load_ssvep_subject_bundle(
     import run_ssvep_artifact_eval as R
     from classifiers.task_specific.ssvep_fbcca import FBCCAClassifier
 
-    win_dir = root / "results_ssvep_artifact_eval_win1p0" / dataset / "cross_block" / subject
-    loso_dir = root / "results_ssvep_artifact_eval_win1p0_loso" / dataset / "cross_block" / subject
-    prot_dir = root / "results_ssvep_artifact_eval_win1p0_protocols" / dataset / "cross_block" / subject
+    win_dir = decoder_root(root, "results_ssvep_artifact_eval_win1p0") / dataset / "cross_block" / subject
+    loso_dir = decoder_root(root, "results_ssvep_artifact_eval_win1p0_loso") / dataset / "cross_block" / subject
+    prot_dir = decoder_root(root, "results_ssvep_artifact_eval_win1p0_protocols") / dataset / "cross_block" / subject
 
     src_win = json.loads((win_dir / "manifest.json").read_text(encoding="utf-8"))
     meta = src_win["split_meta"]
@@ -317,5 +319,5 @@ def make_composite_noise(
 
 
 def list_ssvep_subjects(legacy_root: Path, dataset: str) -> List[str]:
-    win_root = legacy_root.resolve() / "results_ssvep_artifact_eval_win1p0" / dataset / "cross_block"
+    win_root = decoder_root(legacy_root.resolve(), "results_ssvep_artifact_eval_win1p0") / dataset / "cross_block"
     return sorted(p.name for p in win_root.iterdir() if p.is_dir() and (p / "manifest.json").is_file())

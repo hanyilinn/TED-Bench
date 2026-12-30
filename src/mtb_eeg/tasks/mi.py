@@ -68,7 +68,10 @@ class MITaskAdapter(TaskAdapter):
         src = json.loads(manifest_path.read_text(encoding="utf-8"))
         meta = src["split_meta"]
         cache_rel = str(meta["cache_root"])
-        cache = self.config.resolve_subdir(cache_rel, Path(cache_rel).name)
+        folder_name = ("prepared_cache_clean_cross_session_sm20" if dataset == "openbmi_mi"
+                       else "prepared_cache_clean_cross_session_v1")
+        portable = f"{folder_name}/{dataset}"
+        cache = self.config.resolve_subdir(portable, cache_rel, Path(cache_rel).name)
         folder = cache / "folds" / src["split"] if src["paradigm"] == "zero_cal" else cache / src["split"]
         cm = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
 

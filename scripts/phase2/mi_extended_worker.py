@@ -1,6 +1,8 @@
 """Single-split MI Phase 2 worker: BandpassNotch, ASR, ICA_ICLabel + 6 extended neural models across 11 SNRs."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+ensure_runtime_on_path()
 import argparse
 import json
 import sys
@@ -34,7 +36,7 @@ def main() -> None:
     p.add_argument("--paradigm", choices=("cross_session", "zero_cal"), required=True)
     p.add_argument("--split", required=True)
     p.add_argument("--gpu", default="0")
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--snrs", nargs="+", type=float, default=list(ALL_SNRS))
     p.add_argument("--ica-snrs", nargs="+", type=float, default=list(CORE_SNRS))

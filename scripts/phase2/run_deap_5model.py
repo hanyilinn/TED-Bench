@@ -1,6 +1,8 @@
 """Batch 2.2 Launcher: DEAP 5-denoiser symmetry (ResCNN + CT_DCENet P1/P2/P3) + classical/spatial baselines."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+ensure_runtime_on_path()
 import argparse
 import sys
 from pathlib import Path
@@ -15,8 +17,8 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--gpus", default="0,1,2,3")
     p.add_argument("--workers-per-gpu", type=int, default=3)
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
-    p.add_argument("--run-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/runs/phase2/deap_5model"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
+    p.add_argument("--run-dir", type=Path, default=paths().output_root / "phase2/deap_5model")
     p.add_argument("--limit", type=int, default=None)
     args = p.parse_args()
 

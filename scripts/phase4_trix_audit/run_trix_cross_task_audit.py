@@ -8,6 +8,9 @@ Runs across all 4 MTB-EEG tasks in parallel (1 task per RTX 3080 GPU):
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+from mtb_eeg._runtime.benchmark_v1.deap_extension import context as deap_context
+ensure_runtime_on_path()
 import argparse
 import importlib.util
 import json
@@ -383,7 +386,7 @@ def run_sleep(args, device: str) -> None:
     from utils.denoising_windows import denoise_overlap_add
     from utils.noise_injector_v2 import NoiseInjectorV2
 
-    helpers = _load_mod("mtb_sleep_h4", root / "run_sleep_attnsleep_residual_grid_v1.py")
+    helpers = _load_mod("mtb_sleep_h4", runtime_root() / "run_sleep_attnsleep_residual_grid_v1.py")
     bp = BandpassNotchDenoiser()
     wb = WaveletBayesDenoiser()
     t0 = time.time()
@@ -622,8 +625,8 @@ def run_emotion(args, device: str) -> None:
     run_sanity_checks(args, device)
 
     root = args.legacy_root.resolve()
-    exp = root / "experiments" / "benchmark_deap_matched_20261104"
-    bv1 = root / "experiments" / "benchmark_snr_m7_p2_20261105" / "signal_review_code_r1"
+    exp = paths().cache_root / "deap"
+    bv1 = runtime_root()
     for pth in (str(bv1), str(root)):
         if pth not in sys.path:
             sys.path.insert(0, pth)
@@ -634,7 +637,7 @@ def run_emotion(args, device: str) -> None:
     from utils.noise_injector_v2 import NoiseInjectorV2
     import denoisers.inference_finetuned as ft
 
-    dr = read(exp / "asset_registry.json")
+    dr = deap_context()
     base, source, _ = runtime(dr, str(args.gpu))  # note: chdirs into legacy root!
     ft_dir_old = root / "experiments" / "emotion_deap_v3_confirmation_20260926" / "checkpoints"
     ft_dir_new = root / "experiments" / "emotion_deap_rescnn_ct_exploratory_20260927" / "checkpoints"
@@ -648,7 +651,7 @@ def run_emotion(args, device: str) -> None:
         if is_shard_complete(out_path):
             continue
 
-        oldcache = exp / "run_r1" / "cache" / f"sub{sub:02d}"
+        oldcache = exp / "cache" / f"sub{sub:02d}"
         clean_all = np.load(oldcache / "clean.npy", allow_pickle=False)
         v_raw, _ = base.load_subject(source, "V", sub)
         raw_all = base.segments_to_continuous(v_raw)
@@ -761,7 +764,7 @@ def main() -> None:
     p.add_argument("--task", choices=("mi", "ssvep", "sleep", "emotion"), required=True)
     p.add_argument("--gpu", default="0")
     p.add_argument("--subjects", default=None, help="Optional comma-separated subject subset (e.g. A09,A08)")
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--out-dir", type=Path, default=Path("runs/phase4_trix_audit"))
     args = p.parse_args()
 

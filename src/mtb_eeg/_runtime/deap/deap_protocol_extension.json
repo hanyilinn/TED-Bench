@@ -1,0 +1,70 @@
+{
+  "subjects": [
+    2,
+    3,
+    4,
+    6,
+    7,
+    8,
+    10,
+    11,
+    12,
+    15,
+    18,
+    19,
+    20,
+    22,
+    23,
+    24,
+    26,
+    27,
+    28,
+    31
+  ],
+  "families": [
+    "V_TS",
+    "A_TS",
+    "V_DC",
+    "A_DC"
+  ],
+  "seeds": [
+    1104,
+    1105,
+    1106
+  ],
+  "folds": 5,
+  "epochs": 120,
+  "batch_size": 64,
+  "weight_decay": 0.0001,
+  "learning_rates": {
+    "TSception": 0.001,
+    "DeepConvNet": 0.0005
+  },
+  "dropout": {
+    "TSception": 0.5,
+    "DeepConvNet": 0.25
+  },
+  "FC_policy": "train and select on clean data; evaluate raw noisy and optional each-denoiser deployment",
+  "NA_policy": "train and select on 50% corrupted data; raw noisy decoding is complete path; denoising is optional incremental comparison",
+  "aggregation": "pool held-out predictions over all 40 trials before macro-F1; average conditions and training seeds within subject; 20 subjects are independent units; no seed/fold pseudoreplication",
+  "arms": [
+    "FC",
+    "NA"
+  ],
+  "expected_checkpoints": 2400,
+  "subject_index_base": 0,
+  "development_subjects": [
+    0,
+    1,
+    5,
+    9,
+    13,
+    14,
+    16,
+    17,
+    21,
+    25,
+    29,
+    30
+  ]
+}

@@ -38,12 +38,11 @@ class EmotionDEAPTaskAdapter(TaskAdapter):
         self.seeds = tuple(int(s) for s in seeds)
 
     def _deap_exp_root(self) -> Path:
-        return self.config.resolve_subdir("experiments/benchmark_deap_matched_20261104", "deap")
+        return (self.config.cache_root or self.config.data_root) / "deap"
 
     def _full_root(self) -> Path:
-        exp_root = self._deap_exp_root()
-        cand = exp_root / "run_r1" / "full"
-        return cand if cand.is_dir() else exp_root
+        root = self.config.weights_root or self.config.data_root
+        return root / "deap"
 
     def list_splits(
         self,
@@ -77,17 +76,15 @@ class EmotionDEAPTaskAdapter(TaskAdapter):
 
         exp_root = self._deap_exp_root()
         full_root = self._full_root()
-        reg_path = exp_root / "asset_registry.json"
-        if not reg_path.is_file():
-            raise FileNotFoundError(f"DEAP asset_registry.json not found under {exp_root}")
-        dr = json.loads(reg_path.read_text(encoding="utf-8"))
+        from mtb_eeg._runtime.benchmark_v1.deap_extension import context
+        dr = context(self.config)
         gpu_idx = device.split(":")[-1] if device.startswith("cuda:") else "cpu"
-        base, source, torch_dev = deap_runtime(dr, "0" if gpu_idx == "cpu" else gpu_idx)
+        base, source, torch_dev = deap_runtime(dr, gpu_idx)
         if device == "cpu":
             torch_dev = torch.device("cpu")
 
         subject = int(split_id.replace("sub", ""))
-        cache_dir = exp_root / "run_r1" / "cache" / f"sub{subject:02d}"
+        cache_dir = exp_root / "cache" / f"sub{subject:02d}"
         cm = json.loads((cache_dir / "manifest.json").read_text(encoding="utf-8"))
         clean = np.asarray(np.load(cache_dir / "clean.npy", allow_pickle=False), dtype=np.float32)
         labels = np.asarray(np.load(cache_dir / f"labels_{self.endpoint}.npy", allow_pickle=False))
@@ -113,7 +110,7 @@ class EmotionDEAPTaskAdapter(TaskAdapter):
                     full_root / f"sub{subject:02d}" / family / f"seed{s}" / arm
                     for s in self.seeds
                 ]
-                seed_dirs = [d for d in seed_dirs if (d / "manifest.json").is_file()]
+                seed_dirs = [d for d in seed_dirs if all((d / f"fold{i}.pt").is_file() for i in range(5))]
                 if not seed_dirs:
                     continue
 

@@ -13,6 +13,8 @@ under the exact MTB-EEG v2.1 protocol:
 """
 from __future__ import annotations
 
+from mtb_eeg.config import decoder_root, mi_cache, paths, package_root, runtime_root, ensure_runtime_on_path
+ensure_runtime_on_path()
 import argparse
 import json
 import sys
@@ -32,7 +34,9 @@ for _sub in ("phase2", "phase3", "phase5_bandroutenet", "phase7_unified_benchmar
 if str(_THIS_DIR) not in sys.path:
     sys.path.insert(0, str(_THIS_DIR))
 
-from common import atomic_write_json, is_shard_complete
+from reviewer_options import add_zs_options, configure, metadata, shard_complete
+from snr10_test_noise import prepare_conditions, seeded_test_noises
+from common import atomic_write_json
 from model_factory import ARTIFACTS, TASK_PASSBANDS_HZ, build_zeroshot_denoiser
 from mtb_eeg.denoiser.classical import ASRDenoiser, BandpassNotchDenoiser, WaveletBayesDenoiser
 from mtb_eeg.metrics.signal import DEFAULT_BANDS
@@ -48,7 +52,6 @@ from snr10_pools import (
     sample_1d_windows_v21,
     train_denoflow_mc_v21,
 )
-from ssvep_metrics_utils import make_composite_noise
 
 COMP_SNRS = (-5.0, -2.0, 0.0, 2.0)
 OPENBMI_SM20_CHANNELS: List[str] = [
@@ -71,7 +74,7 @@ def _build_classical(model_name: str):
 
 def _build_zs(
     model_name: str, legacy_root: Path, mtb_root: Path, device: str, run_tag: str,
-    ddim_steps: int, ddim_eta: float = 1.0, ddim_k_avg: int = 2,
+    ddim_steps: int, ddim_eta: float = 1.0, ddim_k_avg: int = 2, fixed_artifact=None,
 ):
     den = build_zeroshot_denoiser(
         model_name,
@@ -80,6 +83,7 @@ def _build_zs(
         device=device,
         passband_hz=TASK_PASSBANDS_HZ["mi"],
         norm_mode="per_channel",
+        fixed_artifact=fixed_artifact,
         ddim_steps=ddim_steps,
         ddim_eta=ddim_eta,
         ddim_k_avg=ddim_k_avg,
@@ -103,9 +107,9 @@ def run_openbmi(args, device: str) -> None:
     filter_subs = {s.strip() for s in args.subjects.split(",") if s.strip()} if args.subjects else None
 
     def _load_sess1(subj: str) -> np.ndarray:
-        src_dir = root / "results_mi_v2_artifact_eval" / "openbmi_mi" / "cross_session" / subj
+        src_dir = decoder_root(root, "results_mi_v2_artifact_eval") / "openbmi_mi" / "cross_session" / subj
         src = json.loads((src_dir / "manifest.json").read_text(encoding="utf-8"))
-        folder = root / src["split_meta"]["cache_root"] / src["split"]
+        folder = mi_cache(root, src) / src["split"]
         cm = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
         return np.asarray(R.load_array(folder, cm["arrays"]["session1_clean"], verify_hash=False), dtype=np.float32)
 
@@ -122,7 +126,7 @@ def run_openbmi(args, device: str) -> None:
             need_train = [
                 m for m in args.models
                 if not (args.out_dir / args.run_tag / "openbmi_mi" / m / "ckpts" / f"fold{fold_idx}.pt").is_file()
-                and any(not is_shard_complete(args.out_dir / args.run_tag / "openbmi_mi" / m / f"{s}.json") for s in test_subs)
+                and any(not shard_complete(args, args.out_dir / args.run_tag / "openbmi_mi" / m / f"{s}.json") for s in test_subs)
             ]
             if need_train:
                 # Subsample 80 trials/subject across 43-44 subjects (~3,500 trials -> compact RAM & rich diversity)
@@ -169,16 +173,16 @@ def run_openbmi(args, device: str) -> None:
         for target_s in test_subs:
             pending = [
                 m for m in args.models
-                if not is_shard_complete(args.out_dir / args.run_tag / "openbmi_mi" / m / f"{target_s}.json")
+                if not shard_complete(args, args.out_dir / args.run_tag / "openbmi_mi" / m / f"{target_s}.json")
                 and not (args.track == "zeroshot" and m == "DenoFlow_MC")
             ]
             if not pending:
                 continue
 
-            src_dir = root / "results_mi_v2_artifact_eval" / "openbmi_mi" / "cross_session" / target_s
+            src_dir = decoder_root(root, "results_mi_v2_artifact_eval") / "openbmi_mi" / "cross_session" / target_s
             src = json.loads((src_dir / "manifest.json").read_text(encoding="utf-8"))
             meta = src["split_meta"]
-            folder = root / meta["cache_root"] / src["split"]
+            folder = mi_cache(root, src) / src["split"]
             cm = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
             X_test = np.asarray(R.load_array(folder, cm["arrays"]["session2_clean"], verify_hash=False), dtype=np.float32)
             y_test = np.asarray(R.load_array(folder, cm["arrays"]["session2_labels"], verify_hash=False))
@@ -199,19 +203,11 @@ def run_openbmi(args, device: str) -> None:
                 return out
 
             clean_scores = _pred(X_test)
-            inj = R.NoiseInjectorV2(sfreq=256.0, seed=43, artifact_partition="test", channel_names=channels)
-            noises_0db: Dict[str, np.ndarray] = {}
-            noisy_scores_cond: Dict[str, dict] = {}
-            for art in ARTIFACTS:
-                noises_0db[art] = inj.inject_dB(X_test, art, snr_db=[0.0], seed=R._stable_seed(meta["fold_seed"], "test", art))["noise"]
-                for snr in SNR_10:
-                    xn = (X_test + noises_0db[art] * (10.0 ** (-0.05 * snr))).astype(np.float32)
-                    noisy_scores_cond[f"{art}_{snr:.1f}dB"] = _pred(xn)
-            comp_0db = make_composite_noise(noises_0db["EOG"], noises_0db["EMG"], snr_db=0.0, x_clean=X_test)
-            noisy_scores_comp: Dict[str, dict] = {}
-            for snr in COMP_SNRS:
-                xn = (X_test + comp_0db * (10.0 ** (-0.05 * snr))).astype(np.float32)
-                noisy_scores_comp[f"EOG+EMG_{snr:.1f}dB"] = _pred(xn)
+            noise_iter = seeded_test_noises(R, X_test, ARTIFACTS, meta["fold_seed"], 256.0, channels)
+            noises_0db, noisy_baselines = prepare_conditions(
+                X_test, () if args.clean_only else noise_iter, _pred,
+                SNR_10, COMP_SNRS,
+            )
 
             rf_idx = np.linspace(0, len(X_test) - 1, min(32, len(X_test)), dtype=int)
             sess1_cal = None
@@ -219,7 +215,7 @@ def run_openbmi(args, device: str) -> None:
                 out_root = args.out_dir / args.run_tag / "openbmi_mi" / model_name
                 out_path = out_root / f"{target_s}.json"
                 if args.track == "zeroshot":
-                    den = _build_zs(model_name, root, mtb_root, device, args.run_tag, args.ddim_steps, args.ddim_eta, args.ddim_k_avg)
+                    den = _build_zs(model_name, root, mtb_root, device, args.run_tag, args.ddim_steps, args.ddim_eta, args.ddim_k_avg, args.fixed_by_model.get(model_name))
                 elif args.track == "classical":
                     den = _build_classical(model_name)
                     if model_name == "ASR":
@@ -253,25 +249,25 @@ def run_openbmi(args, device: str) -> None:
                     "conditions": {},
                     "composite": {},
                 }
-                for art in ARTIFACTS:
+                for art in args.eval_artifacts:
                     for snr in SNR_10:
                         ck = f"{art}_{snr:.1f}dB"
                         xn = (X_test + noises_0db[art] * (10.0 ** (-0.05 * snr))).astype(np.float32)
                         zd = den(xn, sfreq=256.0, artifact_type=art, channel_names=channels, task="mi")
                         entry: Dict[str, object] = {
-                            "noisy": noisy_scores_cond[ck],
+                            "noisy": noisy_baselines[ck],
                             "denoised": _pred(zd),
                             "sig": fast_signal_metrics(xn[rf_idx], zd[rf_idx], X_test[rf_idx]),
                         }
                         if snr in ANCHOR_RF_SNRS:
                             entry["rf"] = _pack_rf(xn[rf_idx], zd[rf_idx], X_test[rf_idx], 256.0, DEFAULT_BANDS)
                         p_state["conditions"][ck] = entry
-                for snr in COMP_SNRS:
+                for snr in args.composite_snrs:
                     ck = f"EOG+EMG_{snr:.1f}dB"
-                    xn = (X_test + comp_0db * (10.0 ** (-0.05 * snr))).astype(np.float32)
+                    xn = (X_test + noises_0db["EOG+EMG"] * (10.0 ** (-0.05 * snr))).astype(np.float32)
                     zd = den(xn, sfreq=256.0, artifact_type="EOG", channel_names=channels, task="mi")
                     entry = {
-                        "noisy": noisy_scores_comp[ck],
+                        "noisy": noisy_baselines[ck],
                         "denoised": _pred(zd),
                         "sig": fast_signal_metrics(xn[rf_idx], zd[rf_idx], X_test[rf_idx]),
                     }
@@ -284,11 +280,12 @@ def run_openbmi(args, device: str) -> None:
                     "status": "complete",
                     "track": args.track,
                     "run_tag": args.run_tag,
+                    **metadata(args, model_name),
                     "model": model_name,
                     "dataset": "openbmi_mi",
                     "subject": target_s,
                     "cv_fold": fold_idx,
-                    "snr_grid": list(SNR_10),
+                    "snr_grid": [] if args.clean_only else list(SNR_10),
                     "num_parameters": den.count_parameters(),
                     "train_stats": train_stats_map.get(model_name, {}),
                     "paradigms": {"cross_session": p_state},
@@ -313,9 +310,10 @@ def main() -> None:
     p.add_argument("--ddim-eta", type=float, default=1.0)
     p.add_argument("--ddim-k-avg", type=int, default=2)
     p.add_argument("--gpu", type=int, default=0)
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
-    p.add_argument("--mtb-root", type=Path, default=Path("/data2/ylhan2026/MTB-EEG"))
-    p.add_argument("--out-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/runs/phase9_snr10_v21"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
+    p.add_argument("--mtb-root", type=Path, default=package_root())
+    p.add_argument("--out-dir", type=Path, default=paths().output_root / "phase9_snr10_v21")
+    add_zs_options(p)
     args = p.parse_args()
 
     if args.models.strip().lower() == "all14":
@@ -323,6 +321,9 @@ def main() -> None:
     else:
         args.models = [m.strip() for m in args.models.split(",") if m.strip()]
 
+    configure(args, p)
+    args.eval_artifacts = () if args.clean_only else ARTIFACTS
+    args.composite_snrs = () if args.clean_only else COMP_SNRS
     torch.set_num_threads(4)
     torch.backends.cuda.matmul.allow_tf32 = True
     torch.backends.cudnn.allow_tf32 = True

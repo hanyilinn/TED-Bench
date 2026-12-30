@@ -8,6 +8,7 @@ Verifies for every model in CORE_11_MODELS:
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import sys
 import time
@@ -30,8 +31,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--gpu", type=int, default=0)
     ap.add_argument("--models", default="all")
-    ap.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
-    ap.add_argument("--mtb-root", type=Path, default=Path("/data2/ylhan2026/MTB-EEG"))
+    ap.add_argument("--legacy-root", type=Path, default=paths().cache_root)
+    ap.add_argument("--mtb-root", type=Path, default=package_root())
     args = ap.parse_args()
 
     models = list(CORE_11_MODELS) if args.models == "all" else [m.strip() for m in args.models.split(",")]

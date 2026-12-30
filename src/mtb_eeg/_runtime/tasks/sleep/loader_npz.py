@@ -1,7 +1,7 @@
 """Single-channel sleep-staging data loader + deterministic fold plans.
 
 Data source: already-processed 100 Hz / 30 s / 5-class npz for two datasets under
-``/data2/zjp0212`` (read-only, owned by zjp0212):
+``<data>`` (read-only):
 
   sleepedf78 : sleepEDF_78/eeg_fpz_pzoz/SC*.npz
                153 recordings / 78 persons (75 persons have two nights, 3 have one).
@@ -31,6 +31,7 @@ Deterministic fold plans (no RNG, subject-wise, all defined in this module):
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths
 import re
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -50,7 +51,7 @@ DECODE_CHANNEL = {
 # Source units -> micro-volt scale.
 UNIT_SCALE = {"sleepedf78": 1e6, "mass_ss3": 1.0}
 
-SOURCE_ROOT = Path("/data2/zjp0212")
+SOURCE_ROOT = paths().data_root / "sleep"
 SOURCE_SUBDIR = {
     "sleepedf78": "sleepEDF_78/eeg_fpz_pzoz",
     "mass_ss3": "MASS-SS3/eeg_fpz_cz",
@@ -67,7 +68,10 @@ _REC_RE = {
 
 def source_dir(dataset: str) -> Path:
     _check_dataset(dataset)
-    return SOURCE_ROOT / SOURCE_SUBDIR[dataset]
+    raw = SOURCE_ROOT / SOURCE_SUBDIR[dataset]
+    if raw.is_dir() and any(raw.glob("*.npz")):
+        return raw
+    return paths().cache_root / "sleep_npz" / SOURCE_SUBDIR[dataset]
 
 
 def _check_dataset(dataset: str) -> None:
@@ -217,7 +221,7 @@ def load_recording(
     path = source_dir(dataset) / f"{recording}.npz"
     if not path.is_file():
         raise FileNotFoundError(f"missing source npz: {path}")
-    with np.load(path, allow_pickle=True) as z:
+    with np.load(path, allow_pickle=False) as z:
         x = np.asarray(z["x"])
         y = np.asarray(z["y"])
     chan = DECODE_CHANNEL[dataset]

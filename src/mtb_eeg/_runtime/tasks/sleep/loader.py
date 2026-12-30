@@ -41,7 +41,7 @@ import numpy as np
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional, Iterator
 
-from utils.loader_cache import memoize_method
+from mtb_eeg._runtime.utils.loader_cache import memoize_method
 
 # Ensure the project root is on sys.path so we can import from utils/
 _PROJ_ROOT = Path(__file__).resolve().parents[2]

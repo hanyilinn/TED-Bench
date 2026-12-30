@@ -219,7 +219,7 @@ def _verify_cache(subject_dir: Path, expected_identity: Dict[str, Any], verify: 
     return arrays, manifest
 
 
-def _prepare_cache(task: str, subject: str, cache_root: Path, verify: bool):
+def _prepare_cache(task: str, subject: str, cache_root: Path, verify: bool, loader=None):
     identity = _cache_identity(task, subject)
     subject_dir = cache_root / task / subject
     manifest_path = subject_dir / "manifest.json"
@@ -229,7 +229,7 @@ def _prepare_cache(task: str, subject: str, cache_root: Path, verify: bool):
     with exclusive_lock(subject_dir / ".build.lock", wait=True):
         if manifest_path.is_file():
             return _verify_cache(subject_dir, identity, verify)
-        loader = _loader(task)
+        loader = loader if loader is not None else _loader(task)
         _validate_subject(task, loader, subject)
         (X1, y1), (X2, y2), sources = _load_sessions(task, loader, subject)
         bandpass = _design_bandpass(1.0, 45.0, TARGET_SFREQ, order=3)

@@ -1,6 +1,7 @@
 """Batch 2.4a: Composite Multi-Artifact (EOG+EMG) & Oracle-Mismatch (Blind) Stress Test Worker."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import json
 import sys
@@ -35,7 +36,7 @@ def main() -> None:
     p.add_argument("--paradigm", required=True)
     p.add_argument("--split", required=True)
     p.add_argument("--gpu", default="0")
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
 

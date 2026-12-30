@@ -1,12 +1,13 @@
 """Train DenoFlow-1D (RectifiedFlowDenoiser, n_channels=1, 512 samples) on unified EEGdenoiseNet 4-artifact arrays.
 
-Trains strictly on /data2/ylhan2026/05_Deep_Learning_EEGDenoising/data/{art}_train_{input,output}.npy
+Trains strictly on <data>/pretraining/{art}_train_{input,output}.npy
 with validation selection on {art}_val_{input,output}.npy and held-out audit on
 {art}_test_{input,output}.npy — the exact same unified arrays used by all 11 core single-channel
 models in MTB-EEG Phase 7.
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import json
 import random
@@ -77,8 +78,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--artifact", required=True, choices=["EOG", "EMG", "ECG", "motion"])
     ap.add_argument("--gpu", type=int, default=0)
-    ap.add_argument("--data-root", type=Path, default=Path("/data2/ylhan2026/05_Deep_Learning_EEGDenoising/data"))
-    ap.add_argument("--out-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/weights/denoflow1d"))
+    ap.add_argument("--data-root", type=Path, default=paths().data_root / "pretraining")
+    ap.add_argument("--out-dir", type=Path, default=paths().weights_root / "denoflow1d")
     ap.add_argument("--steps", type=int, default=4)
     ap.add_argument("--epochs", type=int, default=60)
     ap.add_argument("--batch-size", type=int, default=128)

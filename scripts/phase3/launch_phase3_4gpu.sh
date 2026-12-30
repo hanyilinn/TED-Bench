@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
+TED_SOURCE="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$TED_SOURCE"
 set -euo pipefail
 
-cd /data2/ylhan2026/MTB-EEG
-PY=/usr/local/anaconda3/bin/python3
-LOG_DIR=/data2/ylhan2026/MTB-EEG/runs/phase3/logs
+PY=python3
+LOG_DIR=$TED_SOURCE/runs/phase3/logs
 mkdir -p "$LOG_DIR"
 
 VARIANTS=(
@@ -19,7 +20,6 @@ for GPU in 0 1 2 3; do
   cat > "$LOG_DIR/run_gpu${GPU}.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
-cd /data2/ylhan2026/MTB-EEG
 export PYTHONPATH=src
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2

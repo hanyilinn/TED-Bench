@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+TED_SOURCE="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$TED_SOURCE"
 # Phase 7b: 4-GPU Parallel Pretraining & Dual-Track 4-Task Benchmark for 3 New Published Models:
 #   - DenoFlow_1D (He et al., 2026/2027, 1D single-channel counterpart to DenoFlow_MC)
 #   - Diff_ADN    (Jamil et al., J. Neural Eng. 2026, DOI 10.1088/1741-2552/aeab36)
@@ -7,7 +9,6 @@
 # Launch ONLY after Phase 7 core 11-model 4-GPU queue completes!
 set -euo pipefail
 
-cd /data2/ylhan2026/MTB-EEG
 mkdir -p logs/phase7b weights/denoflow1d weights/diff_adn weights/mtgnet
 
 STAGE="${1:-pretrain}"

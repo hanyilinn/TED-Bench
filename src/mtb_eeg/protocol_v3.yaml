@@ -1,0 +1,250 @@
+name: TED-Bench
+version: 3.0.0
+units: 203
+tasks:
+  mi:
+  - bcic_iv_2a
+  - openbmi
+  emotion:
+  - deap
+  sleep:
+  - mass_ss3
+  ssvep:
+  - ssvep_benchmark
+  - ssvep_beta
+datasets:
+  bcic_iv_2a:
+    units: 9
+    channels: 22
+    hz: 256
+    split: session1_to_session2
+    ft: LOSO
+  openbmi:
+    units: 54
+    channels: 20
+    hz: 256
+    split: session1_to_session2
+    ft: five_folds_stride_5
+  deap:
+    units: 20
+    channels: 28
+    hz: 128
+    index_base: 0
+    evaluation:
+    - 2
+    - 3
+    - 4
+    - 6
+    - 7
+    - 8
+    - 10
+    - 11
+    - 12
+    - 15
+    - 18
+    - 19
+    - 20
+    - 22
+    - 23
+    - 24
+    - 26
+    - 27
+    - 28
+    - 31
+    development:
+    - 0
+    - 1
+    - 5
+    - 9
+    - 13
+    - 14
+    - 16
+    - 17
+    - 21
+    - 25
+    - 29
+    - 30
+    seeds:
+    - 1104
+    - 1105
+    - 1106
+    ft: five_folds_contiguous
+    split: trial_cv_5
+  mass_ss3:
+    units: 15
+    channels: 1
+    hz: 100
+    source: Sleep-EDF-78
+    folds:
+    - fold_01
+    - fold_03
+    - fold_05
+    - fold_07
+    - fold_09
+    - fold_11
+    - fold_13
+    - fold_15
+    - fold_17
+    - fold_19
+    - fold_21
+    - fold_23
+    - fold_25
+    - fold_27
+    - fold_29
+    calibration: decoder100_v2
+    checkpoint: model_inband.pt
+  ssvep_benchmark:
+    units: 35
+    channels: 9
+    hz: 256
+    source: BETA-40
+    split: cross_block
+  ssvep_beta:
+    units: 70
+    channels: 9
+    hz: 256
+    source: Benchmark-40
+    split: cross_block
+methods:
+  classical:
+  - BandpassNotch
+  - WaveletBayes
+  - ASR
+  deep:
+  - SimpleCNN
+  - ResCNN
+  - EEGDnet
+  - DuoCL
+  - EEGIFNet
+  - EEGDiR
+  - GCTNet
+  - CT_DCENet
+  - EEGDfus
+  - STAND_Net
+  - BandRouteNet
+  - Diff_ADN
+  - MTGNet
+  - EORNet
+  - MSTPNet
+  - EDGeNet
+  - BGMSCA
+  - ASNet
+  - DenoiseMamba
+excluded:
+- DenoFlow
+- DenoFlow_MC
+- DenoFlow_1D
+- E4D
+- TaskEEGDiT
+decoders:
+  mi:
+  - EEGNetRef
+  - IFNet
+  emotion:
+  - TSception
+  - DeepConvNet
+  sleep:
+  - AttnSleep
+  - DeepSleepNet
+  ssvep:
+  - CNNFormer
+  - SSVEPformer
+  - FBCCA
+protocols:
+  P1: frozen_clean
+  P2: noise_augmented
+ssvep:
+  P1:
+  - CNNFormer
+  - SSVEPformer
+  P2:
+  - CNNFormer
+  auxiliary: FBCCA
+  window_s: 1
+  snr_band_hz:
+  - 8
+  - 80
+tracks:
+  1a: oracle
+  1b: blind
+  '2': cross-subject or cross-dataset fine-tuning from EOG
+blind_selection:
+  SimpleCNN: motion
+  ResCNN: EMG
+  EEGDnet: EOG
+  DuoCL: EMG
+  EEGIFNet: EMG
+  EEGDiR: EMG
+  GCTNet: EMG
+  CT_DCENet: EMG
+  EEGDfus: EMG
+  STAND_Net: EMG
+  BandRouteNet: ECG
+  Diff_ADN: motion
+  MTGNet: EMG
+  EORNet: motion
+  MSTPNet: EMG
+  EDGeNet: motion
+  BGMSCA: motion
+  ASNet: EMG
+  DenoiseMamba: EMG
+matched_blind_excluded:
+- EEGDfus
+matched_blind_cohorts:
+- bcic_iv_2a
+- openbmi
+- deap
+- ssvep_benchmark
+snr_grids:
+  single:
+  - -7
+  - -6
+  - -5
+  - -4
+  - -3
+  - -2
+  - -1
+  - 0
+  - 1
+  - 2
+  EOG+EMG:
+  - -5
+  - -2
+  - 0
+  - 2
+clean_control: true
+artifacts:
+  EOG: EEGdenoiseNet
+  EMG: EEGdenoiseNet, 5 Hz high-pass on injection
+  ECG: MIT-BIH Arrhythmia Database 1.0.0
+  motion:
+    source: PhysioNet Motion Artifact Contaminated fNIRS and EEG Data 1.0.0
+    recordings: 24
+    published_csv_trials: 23
+    subjects: 6
+    citation: Sweeney et al., IEEE TITB 2012, 16(5), 918–926
+    filter: Dora & Holcman, IEEE TNSRE 2022, 30, 286–295. Butterworth order 4, 0.1–100
+      Hz, forward-backward, 256 Hz
+artifact_split:
+  seed: 1
+  clean_count: 4514
+  fractions:
+  - 0.8
+  - 0.1
+  - 0.1
+hf:
+  decoders: hanyilinn/TED-Bench-decoders
+  pretrained: hanyilinn/TED-Bench-baselines-pretrained
+  finetuned: hanyilinn/TED-Bench-baselines-finetuned
+metrics:
+- TUG
+- CGR
+- delta_clean
+- CC
+- RRMSE
+- delta_snr_db
+- ms_per_eeg_s
+exceptions:
+- ASR unavailable on MASS
+- No classical BETA scores
+- Sleep v1 Blind excluded from v2

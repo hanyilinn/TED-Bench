@@ -1,6 +1,8 @@
 """Single-subject SSVEP Phase 2 worker: 11 SNRs, clean preservation, classical/spatial + 11 neural denoisers."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+ensure_runtime_on_path()
 import argparse
 import json
 import os
@@ -55,7 +57,7 @@ def main() -> None:
     p.add_argument("--dataset", choices=("ssvep_bench", "ssvep_beta"), required=True)
     p.add_argument("--subject", required=True)
     p.add_argument("--gpu", default="0")
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--snrs", nargs="+", type=float, default=list(ALL_SNRS))
     p.add_argument("--extended-snrs", nargs="+", type=float, default=list(CORE_SNRS))

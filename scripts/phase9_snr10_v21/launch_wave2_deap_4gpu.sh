@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
+TED_SOURCE="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$TED_SOURCE"
 # Phase 9 (MTB-EEG v2.1) Wave 2: DEAP Emotion (20 subjects, 5 folds) 10-Point SNR [-7..+2 dB]
 # Sharded cleanly across all 4 RTX 3080 GPUs by model/fold.
 set -euo pipefail
 
-ROOT="/data2/ylhan2026/MTB-EEG"
+ROOT="$TED_SOURCE"
 LOGDIR="$ROOT/logs/phase9_v21"
 mkdir -p "$LOGDIR"
 

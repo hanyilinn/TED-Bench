@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
+TED_SOURCE="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$TED_SOURCE"
 # Phase 7b v2: Balanced 4-GPU Relay using Triton-accelerated MTGNet (bs=32, epochs=25)
 # Preserves all running Phase 7 DEAP Track 2 jobs and smoothly transitions each GPU upon completion.
 set -euo pipefail
 
-cd /data2/ylhan2026/MTB-EEG
 mkdir -p logs/phase7b weights/denoflow1d weights/diff_adn weights/mtgnet
 
 wait12_fn() {
@@ -22,8 +23,7 @@ export -f wait12_fn
 # GPU 1 (free immediately): MTGNet EOG -> Diff_ADN motion -> DenoFlow_1D motion -> SSVEP T1+T2 -> DEAP f4 T1+T2
 nohup bash -c '
   set -euo pipefail
-  cd /data2/ylhan2026/MTB-EEG
-  PY="env PYTHONPATH=src python3"
+    PY="env PYTHONPATH=src python3"
   RUN="$PY scripts/phase7_unified_benchmark/run_unified_4task.py"
   NEW3="DenoFlow_1D,Diff_ADN,MTGNet"
   echo "[P7B-v2 GPU1] Starting Triton MTGNet EOG -> motion Diff_ADN + DenoFlow_1D..."
@@ -41,8 +41,7 @@ nohup bash -c '
 # GPU 0: wait for DEAP Fold 2 Track 2 (PID 3781081) -> ECG all 3 -> MI T1+T2 -> DEAP f2 T1+T2
 nohup bash -c '
   set -euo pipefail
-  cd /data2/ylhan2026/MTB-EEG
-  PY="env PYTHONPATH=src python3"
+    PY="env PYTHONPATH=src python3"
   RUN="$PY scripts/phase7_unified_benchmark/run_unified_4task.py"
   NEW3="DenoFlow_1D,Diff_ADN,MTGNet"
   echo "[P7B-v2 GPU0] Waiting for PID 3781081 (DEAP Fold 2 Track 2)..."
@@ -62,8 +61,7 @@ nohup bash -c '
 # GPU 2: wait for DEAP Fold 3 Track 2 (PID 3774433) -> EMG all 3 -> Sleep MASS T1+T2 -> DEAP f3 T1+T2
 nohup bash -c '
   set -euo pipefail
-  cd /data2/ylhan2026/MTB-EEG
-  PY="env PYTHONPATH=src python3"
+    PY="env PYTHONPATH=src python3"
   RUN="$PY scripts/phase7_unified_benchmark/run_unified_4task.py"
   NEW3="DenoFlow_1D,Diff_ADN,MTGNet"
   echo "[P7B-v2 GPU2] Waiting for PID 3774433 (DEAP Fold 3 Track 2)..."
@@ -83,8 +81,7 @@ nohup bash -c '
 # GPU 3: wait for DEAP Fold 0,1 Track 2 (PID 3751982) -> motion MTGNet -> DEAP f0,1 T1+T2
 nohup bash -c '
   set -euo pipefail
-  cd /data2/ylhan2026/MTB-EEG
-  PY="env PYTHONPATH=src python3"
+    PY="env PYTHONPATH=src python3"
   RUN="$PY scripts/phase7_unified_benchmark/run_unified_4task.py"
   NEW3="DenoFlow_1D,Diff_ADN,MTGNet"
   echo "[P7B-v2 GPU3] Waiting for PID 3751982 (DEAP Fold 0,1 Track 2)..."

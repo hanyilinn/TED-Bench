@@ -18,6 +18,7 @@ Reads all completed subject/fold shards under `runs/phase9_snr10_v21/` and produ
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import csv
 import glob
@@ -665,8 +666,8 @@ def generate_figures(fig_dir: Path, summary_rows: List[dict], curve_rows: List[d
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--run-root", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/runs/phase9_snr10_v21"))
-    ap.add_argument("--out-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/leaderboard/v21_snr10"))
+    ap.add_argument("--run-root", type=Path, default=paths().output_root / "phase9_snr10_v21")
+    ap.add_argument("--out-dir", type=Path, default=package_root() / "leaderboard/v21_snr10")
     args = ap.parse_args()
 
     summary_rows, curve_rows, art_rows = aggregate_all(args.run_root)

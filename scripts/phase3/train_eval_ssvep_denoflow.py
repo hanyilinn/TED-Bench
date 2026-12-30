@@ -18,6 +18,8 @@ Four controlled variants (designed to run 1 variant per RTX 3080 GPU in parallel
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+ensure_runtime_on_path()
 import argparse
 import json
 import math
@@ -155,6 +157,7 @@ class FastMultiArtifactTrainerPool:
         window_size: int = 256,
         passband_hz: Tuple[float, float] = PASSBAND_HZ,
         seed: int = 42,
+        expected_sfreq: Optional[float] = None,
     ) -> None:
         root = legacy_root.resolve()
         if str(root) not in sys.path:
@@ -178,6 +181,8 @@ class FastMultiArtifactTrainerPool:
             b = load_ssvep_subject_bundle(root, train_dataset, subj, load_decoders=False)
             self.channels = b["channels"]
             self.sfreq = b["sfreq"]
+            if expected_sfreq is not None and not abs(float(self.sfreq) - expected_sfreq) < 1e-3:
+                raise AssertionError(f"{train_dataset}/{subj}: expected {expected_sfreq} Hz, got {self.sfreq}")
             x_fit = b["X_fit"]  # (N, 9, T)
             y_fit = b["y_fit"]
             x_pb = apply_zero_phase_bandpass(x_fit, sfreq=self.sfreq, low_hz=passband_hz[0], high_hz=passband_hz[1])
@@ -193,7 +198,10 @@ class FastMultiArtifactTrainerPool:
 
         self.n_trials = len(self.trials)
         # Load strictly train-partition artifacts (zero overlap with test artifacts!)
-        inj = NoiseInjectorV2(sfreq=self.sfreq, seed=seed, artifact_partition="train", channel_names=self.channels)
+        noise_dir = root / "denoisers" / "noise_source"
+        inj = NoiseInjectorV2(sfreq=self.sfreq, seed=seed, artifact_partition="train", channel_names=self.channels,
+                              noise_dir=noise_dir if noise_dir.is_dir() else None)
+        self.artifact_partition = inj.artifact_partition
         self.art_pb: Dict[str, np.ndarray] = {}
         self.art_bb_rms: Dict[str, np.ndarray] = {}
         for art in ARTIFACTS:
@@ -559,7 +567,7 @@ def main() -> None:
     p.add_argument("--batch-size", type=int, default=64)
     p.add_argument("--lr", type=float, default=8e-4)
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--out-dir", type=Path, default=Path("runs/phase3/ssvep_denoflow_cross"))
     args = p.parse_args()
 

@@ -22,6 +22,8 @@ Supports:
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+ensure_runtime_on_path()
 import copy
 import importlib
 import math
@@ -50,6 +52,14 @@ from mtb_eeg.denoiser.denoflow import (
 )
 from mtb_eeg.denoiser.diff_adn import DiffADN
 from mtb_eeg.denoiser.eegdfus import EEGDfusDDPM
+from mtb_eeg.denoiser.denoisemamba import DenoiseMamba
+from mtb_eeg.denoiser.asnet import ASNet
+from mtb_eeg.denoiser.eornet import EORNet
+from mtb_eeg.denoiser.mstpnet import MSTPNet
+from mtb_eeg.denoiser.edgenet import EDGeNet
+from mtb_eeg.denoiser.bgmsca import BGMSCA
+from mtb_eeg.denoiser.e4d import E4D
+from mtb_eeg.denoiser.task_eegdit import TaskEEGDiT
 from mtb_eeg.denoiser.mtgnet import MTGNet
 from mtb_eeg.denoiser.standnet import STANDNet, load_standnet_state_dict
 
@@ -66,6 +76,17 @@ CORE_11_MODELS: Tuple[str, ...] = (
     "STAND_Net",
     "BandRouteNet",
 )
+
+NEW_REPRO_6_MODELS: Tuple[str, ...] = (
+    "EORNet", "MSTPNet", "EDGeNet", "BGMSCA", "E4D", "TaskEEGDiT",
+)
+NEW_REPRO_8_MODELS: Tuple[str, ...] = ("DenoiseMamba", "ASNet") + NEW_REPRO_6_MODELS
+BENCHMARK_21_PUBLISHED_MODELS: Tuple[str, ...] = (
+    CORE_11_MODELS + ("Diff_ADN", "MTGNet") + NEW_REPRO_8_MODELS
+)
+_NEW_REPRO_CLASSES = {
+    cls.__name__: cls for cls in (DenoiseMamba, ASNet, EORNet, MSTPNet, EDGeNet, BGMSCA, E4D, TaskEEGDiT)
+}
 
 ARTIFACTS: Tuple[str, ...] = ("EOG", "EMG", "ECG", "motion")
 
@@ -99,6 +120,14 @@ MODEL_TRAIN_DEFAULTS: Dict[str, Dict[str, object]] = {
     "DenoFlow_1D":  {"batch_size": 64, "lr": 4e-4, "steps": 1600, "amp": True,  "infer_batch": 256},
     "Diff_ADN":     {"batch_size": 64, "lr": 3e-4, "steps": 1600, "amp": False, "infer_batch": 512},
     "MTGNet":       {"batch_size": 32, "lr": 3e-4, "steps": 1000, "amp": True,  "infer_batch": 128},
+    "DenoiseMamba": {"batch_size": 32, "lr": 1e-3, "steps": 1400, "amp": True,  "infer_batch": 256},
+    "ASNet":        {"batch_size": 64, "lr": 5e-4, "steps": 1600, "amp": True,  "infer_batch": 256},
+    "EORNet":       {"batch_size": 32, "lr": 1e-4, "steps": 1400, "amp": True,  "infer_batch": 256},
+    "MSTPNet":      {"batch_size": 32, "lr": 3e-4, "steps": 1200, "amp": True,  "infer_batch": 128},
+    "EDGeNet":      {"batch_size": 64, "lr": 5e-4, "steps": 1600, "amp": False, "infer_batch": 256},
+    "BGMSCA":       {"batch_size": 64, "lr": 3e-4, "steps": 1600, "amp": True,  "infer_batch": 256},
+    "E4D":          {"batch_size": 32, "lr": 3e-4, "steps": 1500, "amp": True,  "infer_batch": 128},
+    "TaskEEGDiT":   {"batch_size": 32, "lr": 3e-4, "steps": 1500, "amp": True,  "infer_batch": 128},
 }
 
 _LEGACY_MODEL_META: Dict[str, dict] = {
@@ -113,7 +142,7 @@ _LEGACY_MODEL_META: Dict[str, dict] = {
 
 
 def _ensure_legacy_models_on_path(legacy_root: Path) -> None:
-    for sub in (legacy_root / "denoisers" / "models", legacy_root):
+    for sub in (runtime_root() / "denoisers" / "models", runtime_root()):
         s = str(sub.resolve())
         if s not in sys.path:
             sys.path.insert(0, s)
@@ -159,8 +188,13 @@ def instantiate_model(
     model_name: str,
     legacy_root: Path,
     device: torch.device,
+    **model_kwargs,
 ) -> nn.Module:
     """Instantiate an uninitialized architecture matching the exact benchmark definition."""
+    if model_name in _NEW_REPRO_CLASSES:
+        return _NEW_REPRO_CLASSES[model_name](**model_kwargs).to(device)
+    if model_kwargs:
+        raise TypeError(f"Unexpected model options for {model_name}: {tuple(model_kwargs)}")
     _ensure_legacy_models_on_path(legacy_root)
     if model_name == "EEGIFNet":
         from EEGIFNet import MA_INet, MA_MNet
@@ -201,10 +235,26 @@ def load_pretrained_eegdn_model(
     legacy_root: Path,
     mtb_root: Path,
     device: torch.device,
+    weights_only: bool = True,
+    **model_kwargs,
 ) -> nn.Module:
     """Load the official EEGdenoiseNet-pretrained model for a given (model_name, artifact)."""
-    model = instantiate_model(model_name, legacy_root, device)
-    ckpt_legacy = legacy_root / "denoisers" / "checkpoints"
+    weights_dir = paths().weights_root if Path(mtb_root).resolve() == package_root() else Path(mtb_root) / "weights"
+    model = instantiate_model(model_name, legacy_root, device, **model_kwargs)
+    if model_name in NEW_REPRO_8_MODELS:
+        p = weights_dir / model_name.lower() / f"{artifact}_{model_name}_best.pt"
+        ck = torch.load(str(p), map_location=device, weights_only=weights_only)
+        sd = ck.get("ema_state_dict") or ck.get("state_dict") or ck
+        if model_name == "ASNet":
+            # Author checkpoints include two unused layers in each DCBlock.
+            # The top-level PReLU_2 is active and must still load strictly.
+            sd = {
+                k: v for k, v in sd.items()
+                if not (k.startswith("TCBs.") and (".PReLU_2." in k or ".norm_2." in k))
+            }
+        model.load_state_dict(sd, strict=True)
+        return model.eval()
+    ckpt_legacy = weights_dir / "denoisers"
 
     if model_name == "EEGIFNet":
         assert isinstance(model, EEGIFNetBundle)
@@ -215,40 +265,40 @@ def load_pretrained_eegdn_model(
         return model.eval()
 
     if model_name == "STAND_Net":
-        p = mtb_root / "weights" / "standnet" / f"{artifact}_STAND_Net_best.pt"
+        p = weights_dir / "standnet" / f"{artifact}_STAND_Net_best.pt"
         load_standnet_state_dict(model, p, device)
         return model.eval()
 
     if model_name == "EEGDfus":
-        p = mtb_root / "weights" / "eegdfus" / f"{artifact}_EEGDfus_best.pt"
+        p = weights_dir / "eegdfus" / f"{artifact}_EEGDfus_best.pt"
         ck = torch.load(str(p), map_location=device, weights_only=False)
         sd = ck.get("ema_state_dict") or ck["state_dict"]
         model.load_state_dict(sd, strict=True)
         return model.eval()
 
     if model_name == "BandRouteNet":
-        p = mtb_root / "runs" / "phase5_bandroutenet" / "eegdenoisenet_oracle" / "ckpts" / f"{artifact}.pt"
+        p = weights_dir / "bandroutenet" / f"{artifact}.pt"
         ck = torch.load(str(p), map_location=device, weights_only=False)
         sd = ck.get("state_dict") or ck
         model.load_state_dict(sd, strict=True)
         return model.eval()
 
     if model_name == "DenoFlow_1D":
-        p = mtb_root / "weights" / "denoflow1d" / f"{artifact}_DenoFlow_1D_best.pt"
+        p = weights_dir / "denoflow1d" / f"{artifact}_DenoFlow_1D_best.pt"
         ck = torch.load(str(p), map_location=device, weights_only=False)
         sd = ck.get("state_dict") or ck
         model.load_state_dict(sd, strict=True)
         return model.eval()
 
     if model_name == "Diff_ADN":
-        p = mtb_root / "weights" / "diff_adn" / f"{artifact}_Diff_ADN_best.pt"
+        p = weights_dir / "diff_adn" / f"{artifact}_Diff_ADN_best.pt"
         ck = torch.load(str(p), map_location=device, weights_only=False)
         sd = ck.get("ema_state_dict") or ck.get("state_dict") or ck
         model.load_state_dict(sd, strict=True)
         return model.eval()
 
     if model_name == "MTGNet":
-        p = mtb_root / "weights" / "mtgnet" / f"{artifact}_MTGNet_best.pt"
+        p = weights_dir / "mtgnet" / f"{artifact}_MTGNet_best.pt"
         ck = torch.load(str(p), map_location=device, weights_only=False)
         sd = ck.get("state_dict") or ck
         model.load_state_dict(sd, strict=True)
@@ -271,10 +321,28 @@ def forward_1d_model(
     ddim_eta: float = 1.0,
     ddim_k_avg: int = 2,
     use_amp: bool = False,
+    ode_steps: int = 4,
+    ode_method: str = "heun",
+    task_ddim_steps: Optional[int] = None,
+    task_ddim_eta: float = 0.0,
+    task_sampler: str = "ddim",
+    label: Optional[torch.Tensor] = None,
+    seed: int = 0,
 ) -> torch.Tensor:
     """Unified [B, 512] -> [B, 512] inference forward pass for any of the 11 architectures."""
     bsz = x_2d.shape[0]
     amp_on = bool(use_amp) and x_2d.device.type == "cuda"
+    if model_name == "E4D":
+        return model.denoise_ode(x_2d, steps=ode_steps, method=ode_method, seed=seed, use_amp=amp_on)
+    if model_name == "TaskEEGDiT":
+        if task_sampler == "ddpm":
+            return model.denoise_ddpm(x_2d, seed=seed, label=label, use_amp=amp_on)
+        if task_sampler != "ddim":
+            raise ValueError(f"Unsupported TaskEEGDiT sampler: {task_sampler}")
+        steps = min(ddim_steps, 10) if task_ddim_steps is None else task_ddim_steps
+        return model.denoise_ddim(
+            x_2d, ddim_steps=steps, eta=task_ddim_eta, seed=seed, label=label, use_amp=amp_on
+        )
     if model_name == "EEGDfus":
         assert isinstance(model, EEGDfusDDPM)
         return model.denoise_ddim(
@@ -295,6 +363,8 @@ def forward_1d_model(
         elif model_name == "DenoFlow_1D":
             assert isinstance(model, RectifiedFlowDenoiser)
             out = model.sample(x_2d[:, None, None, :], steps=4).squeeze(1).squeeze(1)
+        elif model_name in NEW_REPRO_8_MODELS:
+            out = model(x_2d)
         elif model_name in ("Diff_ADN", "MTGNet"):
             out = model(x_2d)
         else:
@@ -439,17 +509,19 @@ def build_zeroshot_denoiser(
     ddim_eta: float = 1.0,
     ddim_k_avg: int = 2,
     name: Optional[str] = None,
+    fixed_artifact: Optional[str] = None,
 ) -> UnifiedSingleChannelDenoiser:
     dev = torch.device(device if torch.cuda.is_available() else "cpu")
     oracle = {
         art: load_pretrained_eegdn_model(
             model_name, art, legacy_root=legacy_root, mtb_root=mtb_root, device=dev
         )
-        for art in ARTIFACTS
+        for art in ((fixed_artifact,) if fixed_artifact else ARTIFACTS)
     }
     return UnifiedSingleChannelDenoiser(
         model_name,
-        oracle_models=oracle,
+        oracle_models=None if fixed_artifact else oracle,
+        blind_model=oracle[fixed_artifact] if fixed_artifact else None,
         name=name or f"{model_name}_ZS",
         device=device,
         passband_hz=passband_hz,
@@ -519,7 +591,7 @@ def finetune_blind_denoiser(
     )
     model.train()
 
-    ema_model = copy.deepcopy(model).eval() if model_name == "EEGDfus" else None
+    ema_model = copy.deepcopy(model).eval() if model_name in ("EEGDfus", "E4D", "TaskEEGDiT") else None
     if ema_model is not None:
         for p in ema_model.parameters():
             p.requires_grad_(False)
@@ -544,6 +616,8 @@ def finetune_blind_denoiser(
         with torch.amp.autocast("cuda", enabled=use_amp, dtype=amp_dtype):
             if model_name == "EEGDfus":
                 assert isinstance(model, EEGDfusDDPM)
+                loss = model.training_loss(clean_2d, noisy_2d)
+            elif model_name in ("E4D", "TaskEEGDiT"):
                 loss = model.training_loss(clean_2d, noisy_2d)
             elif model_name == "DenoFlow_1D":
                 assert isinstance(model, RectifiedFlowDenoiser)
@@ -591,7 +665,9 @@ def finetune_blind_denoiser(
                         y_hat.float().unsqueeze(1), clean_2d.float().unsqueeze(1), sfreq=256.0, bands_hz=spec_bands_hz
                     )
             else:
-                if model_name == "EEGDnet":
+                if model_name in NEW_REPRO_8_MODELS:
+                    y_hat = model(noisy_2d).reshape(bsz, -1)
+                elif model_name == "EEGDnet":
                     y_hat = model(noisy_2d).reshape(bsz, -1)
                 elif model_name == "STAND_Net":
                     y_hat = model(noisy_2d).reshape(bsz, -1)

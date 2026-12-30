@@ -46,6 +46,15 @@ from mtb_eeg.denoiser.eegdfus import (
     EEGDfusDDPM,
     EEGDfusDenoiser,
 )
+from mtb_eeg.denoiser.denoisemamba import DenoiseMamba, PureMamba2SSD
+from mtb_eeg.denoiser.asnet import ASNet
+from mtb_eeg.denoiser.eornet import EORNet
+from mtb_eeg.denoiser.mstpnet import MSTPNet
+from mtb_eeg.denoiser.edgenet import EDGeNet
+from mtb_eeg.denoiser.bgmsca import BGMSCA
+from mtb_eeg.denoiser.e4d import E4D, E4DBackbone
+from mtb_eeg.denoiser.task_eegdit import TaskEEGDiT
+from mtb_eeg.denoiser.mamba_pure import PureMamba1
 from mtb_eeg.denoiser.mtgnet import (
     GuidanceNetwork,
     MTGNet,
@@ -87,6 +96,17 @@ __all__ = [
     "EEGDfusBackbone",
     "EEGDfusDDPM",
     "EEGDfusDenoiser",
+    "DenoiseMamba",
+    "PureMamba2SSD",
+    "ASNet",
+    "EORNet",
+    "MSTPNet",
+    "EDGeNet",
+    "BGMSCA",
+    "E4D",
+    "TaskEEGDiT",
+    "PureMamba1",
+    "E4DBackbone",
     "GuidanceNetwork",
     "MTGNet",
     "MTGNetDenoiser",

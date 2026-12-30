@@ -19,6 +19,7 @@ comes from the standard 64-channel extended-10-20 layout these datasets record
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths
 import os
 from typing import Tuple
 
@@ -42,7 +43,7 @@ CHANNEL_NAMES = ["Pz", "PO5", "PO3", "POz", "PO4", "PO6", "O1", "Oz", "O2"]
 BENCH_SUBJECTS = 35
 BETA_SUBJECTS = 70
 
-DATA_ROOT = os.environ.get("SSVEP_DATA_ROOT", "/data2/xtwong/SSVEP_Data")
+DATA_ROOT = os.environ.get("SSVEP_DATA_ROOT", str(paths().data_root / "ssvep"))
 BENCH_DIR = os.path.join(DATA_ROOT, "BenchData")
 BETA_DIR = os.path.join(DATA_ROOT, "BETA")
 

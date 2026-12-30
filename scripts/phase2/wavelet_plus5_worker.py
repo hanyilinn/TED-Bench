@@ -1,6 +1,8 @@
 """Single-split WaveletBayes backfill worker for MI (256 Hz) and Sleep (100 Hz) at +5.0 dB."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+ensure_runtime_on_path()
 import argparse
 import importlib.util
 import json
@@ -138,7 +140,7 @@ def _run_sleep(args: argparse.Namespace, root: Path, device: str) -> None:
     from tasks.sleep import loader_npz as sleep_loader
     from utils.noise_injector_v2 import NoiseInjectorV2
 
-    helpers = _load_mod("mtb_sleep_wb_h", root / "run_sleep_attnsleep_residual_grid_v1.py")
+    helpers = _load_mod("mtb_sleep_wb_h", runtime_root() / "run_sleep_attnsleep_residual_grid_v1.py")
     split_dir = root / "results_sleep_artifact_eval_v1" / args.dataset / args.paradigm / args.split
     ns = SimpleNamespace(dataset=args.dataset, cache_dir=root / "prepared_cache_sleep_v1", verify_cache_hashes=True)
     x_raw, y_test, rec_ids = helpers.load_test_only(ns, R._resolve_split(args.dataset, args.paradigm, args.split))
@@ -258,7 +260,7 @@ def main() -> None:
     p.add_argument("--paradigm", required=True)
     p.add_argument("--split", required=True)
     p.add_argument("--gpu", default="0")
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--snrs", nargs="+", type=float, default=[5.0])
     args = p.parse_args()

@@ -22,7 +22,6 @@ results_decoder_bcic22 / results_decoder_sm20 for the comparison.
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
 import os
 import platform
@@ -142,6 +141,8 @@ def _runtime() -> Dict[str, Any]:
 
 
 def _hold_process_lock(path: Path):
+    from mtb_eeg._runtime import file_lock as fcntl
+
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = open(path, "a+", encoding="utf-8")
     try:
@@ -234,6 +235,8 @@ def _fit_and_evaluate(
 # ---------------------------------------------------------------------------
 
 def _run_zero_cal(args: argparse.Namespace) -> None:
+    from mtb_eeg._runtime import file_lock as fcntl
+
     cache_root = args.cache_dir or (
         ZERO_CAL_CACHE / args.task / "formal_m5_0db_cache_v1"
     )
@@ -323,6 +326,8 @@ def _run_zero_cal(args: argparse.Namespace) -> None:
 # ---------------------------------------------------------------------------
 
 def _run_cross_session(args: argparse.Namespace) -> None:
+    from mtb_eeg._runtime import file_lock as fcntl
+
     cache_root = args.cache_dir or CROSS_SESSION_CACHE
     arrays, cache_manifest = _prepare_cross_session_cache(
         args.task, args.subject, cache_root, args.verify_cache_hashes,

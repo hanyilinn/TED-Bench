@@ -1,6 +1,7 @@
 """Generate publication-ready IEEE TNSRE/TBME/JBHI vector figures and formatted summary tables."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import csv
 from pathlib import Path
@@ -195,8 +196,8 @@ def plot_signal_vs_downstream(std_csv: Path, sig_csv: Path, out_dir: Path) -> No
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--leaderboard-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/leaderboard"))
-    p.add_argument("--out-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/leaderboard/paper_assets"))
+    p.add_argument("--leaderboard-dir", type=Path, default=package_root() / "leaderboard")
+    p.add_argument("--out-dir", type=Path, default=package_root() / "leaderboard/paper_assets")
     args = p.parse_args()
 
     _configure_ieee_style()

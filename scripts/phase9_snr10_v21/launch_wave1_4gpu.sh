@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
+TED_SOURCE="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$TED_SOURCE"
 # Phase 9 (MTB-EEG v2.1) Wave 1: Full 18-Model x Dual-Track 10-Point SNR [-7..+2 dB]
 # Covers MI (9 subj), Sleep (5 folds), and SSVEP In-Band [8-80 Hz] (35 subj) across 4x RTX 3080.
 set -euo pipefail
 
-ROOT="/data2/ylhan2026/MTB-EEG"
+ROOT="$TED_SOURCE"
 LOGDIR="$ROOT/logs/phase9_v21"
 mkdir -p "$LOGDIR"
 

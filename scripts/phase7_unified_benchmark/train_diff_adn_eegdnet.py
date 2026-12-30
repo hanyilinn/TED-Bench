@@ -1,11 +1,12 @@
 """Train Diff-ADN on unified EEGdenoiseNet 4-artifact arrays (EOG, EMG, ECG, motion).
 
-Trains strictly on /data2/ylhan2026/05_Deep_Learning_EEGDenoising/data/{art}_{train,val,test}_{input,output}.npy
+Trains strictly on <data>/pretraining/{art}_{train,val,test}_{input,output}.npy
 using the paper's exact optimizer (Adam lr=3e-4, betas=(0.5, 0.999), grad_clip=5.0, EMA=0.999)
 and Eq. (7)-(10) diffusion-guided velocity + severity-conditioned objective.
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import copy
 import json
@@ -54,8 +55,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--artifact", required=True, choices=["EOG", "EMG", "ECG", "motion"])
     ap.add_argument("--gpu", type=int, default=0)
-    ap.add_argument("--data-root", type=Path, default=Path("/data2/ylhan2026/05_Deep_Learning_EEGDenoising/data"))
-    ap.add_argument("--out-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/weights/diff_adn"))
+    ap.add_argument("--data-root", type=Path, default=paths().data_root / "pretraining")
+    ap.add_argument("--out-dir", type=Path, default=paths().weights_root / "diff_adn")
     ap.add_argument("--epochs", type=int, default=80)
     ap.add_argument("--batch-size", type=int, default=128)
     ap.add_argument("--lr", type=float, default=3e-4)

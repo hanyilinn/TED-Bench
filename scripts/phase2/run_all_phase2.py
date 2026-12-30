@@ -1,6 +1,7 @@
 """Master Phase 2 4-GPU Pipeline Runner: executes all 5 benchmark completion batches sequentially across 4 GPUs."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import json
 import subprocess
@@ -16,8 +17,8 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--gpus", default="0,1,2,3")
     p.add_argument("--workers-per-gpu", type=int, default=3)
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
-    p.add_argument("--run-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/runs/phase2"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
+    p.add_argument("--run-dir", type=Path, default=paths().output_root / "phase2")
     args = p.parse_args()
 
     here = Path(__file__).resolve().parent

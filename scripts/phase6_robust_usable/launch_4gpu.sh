@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
+TED_SOURCE="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$TED_SOURCE"
 set -euo pipefail
 
-cd /data2/ylhan2026/MTB-EEG
-export PYTHONPATH=/data2/ylhan2026/MTB-EEG/src
-PY=/usr/local/anaconda3/bin/python3
+export PYTHONPATH=$TED_SOURCE/src
+PY=python3
 RUNNER=scripts/phase6_robust_usable/run_phase6_4gpu.py
 LOGDIR=runs/phase6_robust_usable/logs
 mkdir -p "$LOGDIR"

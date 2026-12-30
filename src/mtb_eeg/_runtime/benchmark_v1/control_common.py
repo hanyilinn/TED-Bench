@@ -45,7 +45,7 @@ def close(got, expected, label):
 
 
 def begin(registry_path, job_id, output, worker, pilot):
-    import fcntl
+    from mtb_eeg._runtime import file_lock as fcntl
     from benchmark_v1.freeze import verify
     registry = read(registry_path)
     if registry['contract_sha256'] != verify():

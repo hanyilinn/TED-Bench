@@ -1,6 +1,8 @@
 """Single-split Sleep Phase 2 worker: BandpassNotch + 6 extended neural models (generic & residual) across 11 SNRs."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+ensure_runtime_on_path()
 import argparse
 import importlib.util
 import json
@@ -40,7 +42,7 @@ def main() -> None:
     p.add_argument("--paradigm", choices=("subject_wise", "cross_night"), required=True)
     p.add_argument("--split", required=True)
     p.add_argument("--gpu", default="0")
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--snrs", nargs="+", type=float, default=list(ALL_SNRS))
     p.add_argument("--extended-snrs", nargs="+", type=float, default=list(CORE_SNRS))
@@ -66,7 +68,7 @@ def main() -> None:
     from utils.noise_injector_v2 import NoiseInjectorV2
 
     device = f"cuda:{args.gpu}" if torch.cuda.is_available() else "cpu"
-    helpers = _load_mod("mtb_sleep_h", root / "run_sleep_attnsleep_residual_grid_v1.py")
+    helpers = _load_mod("mtb_sleep_h", runtime_root() / "run_sleep_attnsleep_residual_grid_v1.py")
 
     split_dir = root / "results_sleep_artifact_eval_v1" / args.dataset / args.paradigm / args.split
     ns = SimpleNamespace(dataset=args.dataset, cache_dir=root / "prepared_cache_sleep_v1", verify_cache_hashes=True)

@@ -1,3 +1,5 @@
 include LICENSE README.md environment.yml
 recursive-include configs *.yaml
 recursive-include src/mtb_eeg/_runtime *.py
+
+recursive-include src/mtb_eeg *.json *.yaml

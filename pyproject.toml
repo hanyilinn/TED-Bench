@@ -4,16 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mtb-eeg"
-version = "0.1.0"
-description = "MTB-EEG: Multi-Task Downstream Evaluation Benchmark for EEG Denoising Models"
+version = "3.0.0"
+description = "TED-Bench: Multi-Task Downstream Evaluation Benchmark for EEG Denoising Models"
 readme = "README.md"
 license = {text = "Apache-2.0"}
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 authors = [
   {name = "Yilin Han"}
 ]
 keywords = ["EEG", "denoising", "benchmark", "BCI", "motor-imagery", "sleep-staging", "emotion", "SSVEP"]
 dependencies = [
+  "torch>=2.1",
   "numpy>=1.22",
   "scipy>=1.9",
   "scikit-learn>=1.1",
@@ -22,12 +23,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-neural = ["torch>=2.0", "huggingface_hub>=0.20"]
-classical = ["meegkit>=0.2.0", "pyriemann>=0.7", "mne>=1.5", "mne-icalabel>=0.5"]
-full = ["torch>=2.0", "huggingface_hub>=0.20", "meegkit>=0.2.0", "pyriemann>=0.7", "mne>=1.5", "mne-icalabel>=0.5", "matplotlib>=3.6", "pandas>=1.5"]
-dev = ["pytest>=7.0"]
+neural = ["torch>=2.1", "huggingface_hub>=0.24"]
+classical = ["meegkit>=0.1.9", "pyriemann>=0.7", "mne>=1.5", "mne-icalabel>=0.5"]
+prepare = ["torch>=2.1", "mne>=1.5", "wfdb>=4", "h5py>=3.8", "scipy>=1.9"]
+full = ["einops>=0.6", "wfdb>=4","h5py>=3.8","torch>=2.1", "huggingface_hub>=0.24", "meegkit>=0.1.9", "pyriemann>=0.7", "mne>=1.5", "mne-icalabel>=0.5", "matplotlib>=3.6", "pandas>=1.5"]
+dev = ["huggingface_hub>=0.24","pytest>=7.0", "torch>=2.1", "meegkit>=0.1.9", "pyriemann>=0.7", "mne>=1.5", "h5py>=3.8", "einops>=0.6", "pandas>=1.5", "matplotlib>=3.6"]
 
 [project.scripts]
+ted-bench = "mtb_eeg.cli:main"
 mtb-eeg = "mtb_eeg.cli:main"
 
 [tool.setuptools]
@@ -38,6 +41,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 mtb_eeg = [
+  "protocol_*.yaml", "reporting/*.csv", "hub/*.json", "_runtime/deap/*.json", "data_prep/*.json",
   "_runtime/*.py",
   "_runtime/**/*.py",
   "_runtime/**/**/*.py",

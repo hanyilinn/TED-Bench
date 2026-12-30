@@ -1,0 +1,60 @@
+TED-Bench 3.0.0
+Copyright 2026 Yilin Han and TED-Bench contributors
+
+Apache License 2.0 covers original project contributions. Existing copyright
+notices and upstream terms remain applicable. A reference to a research paper
+or publicly visible repository is not permission to redistribute code or data.
+
+Decoder acknowledgments
+* TSception by Yi Ding and collaborators, https://github.com/yi-ding-cs/TSception.
+  The DEAP runtime uses TSception and a DeepConvNet implementation based on
+  Schirrmeister et al., Human Brain Mapping, 2017.
+* AttnSleep, copyright (c) 2020 Emadeldeen Eldele, MIT license,
+  https://github.com/emadeldeen24/AttnSleep. See the permission notice below.
+* DeepSleepNet by Supratak et al. (2017). The bundled PyTorch implementation
+  adapts the single-epoch architecture and recurrent context to 100 Hz.
+* EEGNet by Lawhern et al. and IFNet by Wang, Yao and Wang,
+  https://github.com/Jiaheng-Wang/IFNet.
+* SSVEP reference methods include CNNFormer, SSVEPformer and FBCCA
+  (filter bank canonical correlation analysis by Chen et al.).
+
+Denoising reference methods
+* Classical processing uses SciPy, PyWavelets, meegkit and pyRiemann.
+* Single-channel references include SimpleCNN, ResCNN, EEGDnet, DuoCL,
+  EEGIFNet, EEGDiR, GCTNet and CT-DCENet. The corresponding implementations
+  are under src/mtb_eeg/_runtime/denoisers/models.
+* Additional implementations or reconstructions include EEGDfus
+  (https://github.com/XYH0118/EEGDfus), STAND-Net, BandRouteNet, Diff-ADN,
+  MTGNet, EORNet, MSTPNet, EDGeNet, BGMSCA, ASNet and DenoiseMamba.
+  EDGeNet retains the MIT notice of Dipayan Dewan (2025) in edgenet.py.
+  Historical E4D retains its MIT notice in e4d.py and is outside v3 scoring.
+* Retain original file headers. Verify upstream revision, license and permission
+  for each adapted or vendored component before public redistribution. Where a
+  license has not been verified, this notice grants no additional rights.
+
+Data and model attribution
+Cite the original studies listed in docs/DATA_ACCESS.md and the pretrained
+model sources used in your research. No original EEG recordings or artifact
+banks are licensed or distributed by this repository. Access to DEAP and MASS
+is subject to the respective providers' terms.
+
+MIT License (AttnSleep)
+Copyright (c) 2020 Emadeldeen Eldele
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

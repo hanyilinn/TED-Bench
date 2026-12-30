@@ -14,6 +14,9 @@ and CPU Layer-1 faithfulness diagnostics (_pack_rf) subsample up to 32 represent
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+from mtb_eeg._runtime.benchmark_v1.deap_extension import context as deap_context
+ensure_runtime_on_path()
 import argparse
 import importlib.util
 import json
@@ -506,7 +509,7 @@ def run_sleep(args, device: str) -> None:
     from tasks.sleep import loader_npz as sleep_loader
     from utils.noise_injector_v2 import NoiseInjectorV2
 
-    helpers = _load_mod("mtb_sleep_p7", root / "run_sleep_attnsleep_residual_grid_v1.py")
+    helpers = _load_mod("mtb_sleep_p7", runtime_root() / "run_sleep_attnsleep_residual_grid_v1.py")
     pb = _resolve_passband("sleep", args.passband)
     dir_map = {"sleepedf2mass": ("sleepedf78", "mass_ss3"), "mass2sleepedf": ("mass_ss3", "sleepedf78")}
     directions = args.sleep_directions or ["sleepedf2mass", "mass2sleepedf"]
@@ -632,7 +635,7 @@ def run_sleep(args, device: str) -> None:
                     )
                     train_stats_map.setdefault(model_name, st)
 
-                def _den100(x256_3d, art_type: str):
+                def _den100(x256_3d, art_type: str, den=den):
                     outs = [den(x256_3d[s : s + 256], sfreq=256.0, artifact_type=art_type, task="sleep") for s in range(0, len(x256_3d), 256)]
                     return R._to100(np.concatenate(outs, axis=0)[:, 0, :])
 
@@ -677,7 +680,7 @@ def run_sleep(args, device: str) -> None:
                 state["status"] = "complete"
                 atomic_write_json(out_path, state)
                 print(f"[P7 Sleep {direction} {args.run_tag} {model_name} GPU{args.gpu}] {fold} lat={lat_ms:.2f}ms t={time.time()-t0:.1f}s", flush=True)
-                del den
+                del _den100, den
                 torch.cuda.empty_cache()
 
             cond_cache.clear()
@@ -693,8 +696,8 @@ def run_sleep(args, device: str) -> None:
 def run_emotion(args, device: str) -> None:
     root = args.legacy_root.resolve()
     mtb_root = args.mtb_root.resolve()
-    exp = root / "experiments" / "benchmark_deap_matched_20261104"
-    bv1 = root / "experiments" / "benchmark_snr_m7_p2_20261105" / "signal_review_code_r1"
+    exp = paths().cache_root / "deap"
+    bv1 = runtime_root()
     for pth in (str(bv1), str(root)):
         if pth not in sys.path:
             sys.path.insert(0, pth)
@@ -703,7 +706,7 @@ def run_emotion(args, device: str) -> None:
     from benchmark_v1.deap_extension import metric, runtime
     from utils.noise_injector_v2 import NoiseInjectorV2
 
-    dr = read(exp / "asset_registry.json")
+    dr = deap_context()
     orig_cwd = Path.cwd()
     base, source, _ = runtime(dr, str(args.gpu))
     os.chdir(orig_cwd)
@@ -717,7 +720,7 @@ def run_emotion(args, device: str) -> None:
     seeds = (1104, 1105, 1106)
 
     clean_by_sub: Dict[int, np.ndarray] = {
-        sub: np.load(exp / "run_r1" / "cache" / f"sub{sub:02d}" / "clean.npy", allow_pickle=False).astype(np.float32)
+        sub: np.load(exp / "cache" / f"sub{sub:02d}" / "clean.npy", allow_pickle=False).astype(np.float32)
         for sub in all_subs
     }
 
@@ -767,7 +770,7 @@ def run_emotion(args, device: str) -> None:
             if not pending_models:
                 continue
 
-            oldcache = exp / "run_r1" / "cache" / f"sub{sub:02d}"
+            oldcache = exp / "cache" / f"sub{sub:02d}"
             cm = read(oldcache / "manifest.json")
             clean = clean_by_sub[sub]
             labels = {e: np.load(oldcache / f"labels_{e}.npy", allow_pickle=False) for e in ("V", "A")}
@@ -781,7 +784,7 @@ def run_emotion(args, device: str) -> None:
                 folds_spec = cm["splits"][family]
                 for seed_id in seeds:
                     for arm in ("FC", "NA"):
-                        ck_dir = exp / "run_r1" / "full" / f"sub{sub:02d}" / family / f"seed{seed_id}" / arm
+                        ck_dir = paths().weights_root / "deap" / f"sub{sub:02d}" / family / f"seed{seed_id}" / arm
                         models_f = []
                         for f_i in range(len(folds_spec)):
                             ck = torch.load(ck_dir / f"fold{f_i}.pt", map_location="cpu", weights_only=False)
@@ -912,9 +915,9 @@ def main() -> None:
     p.add_argument("--deap-folds", default=None)
     p.add_argument("--ssvep-eval-ds", choices=["ssvep_bench", "ssvep_beta"], default="ssvep_bench")
     p.add_argument("--sleep-directions", nargs="+", default=["sleepedf2mass", "mass2sleepedf"])
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
-    p.add_argument("--mtb-root", type=Path, default=Path("/data2/ylhan2026/MTB-EEG"))
-    p.add_argument("--out-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/runs/phase7_unified"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
+    p.add_argument("--mtb-root", type=Path, default=package_root())
+    p.add_argument("--out-dir", type=Path, default=paths().output_root / "phase7_unified")
     args = p.parse_args()
 
     if args.models.strip().lower() == "all":

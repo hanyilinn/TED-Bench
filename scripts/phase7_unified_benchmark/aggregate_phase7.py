@@ -12,6 +12,7 @@ Produces:
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import json
 from collections import defaultdict
@@ -501,9 +502,9 @@ def _write_summary_md(df: pd.DataFrame, out_md: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/runs/phase7_unified"))
-    ap.add_argument("--out-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/leaderboard"))
-    ap.add_argument("--phase5-csv", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/leaderboard/phase5_bandroutenet_vs_denoflow_v1.csv"))
+    ap.add_argument("--runs-dir", type=Path, default=paths().output_root / "phase7_unified")
+    ap.add_argument("--out-dir", type=Path, default=package_root() / "leaderboard")
+    ap.add_argument("--phase5-csv", type=Path, default=package_root() / "leaderboard/phase5_bandroutenet_vs_denoflow_v1.csv")
     args = ap.parse_args()
 
     rows: List[dict] = []

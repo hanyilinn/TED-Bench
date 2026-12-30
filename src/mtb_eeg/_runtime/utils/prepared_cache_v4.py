@@ -7,7 +7,6 @@ validate the manifest contract before training starts.
 from __future__ import annotations
 
 import contextlib
-import fcntl
 import hashlib
 import json
 import os
@@ -194,6 +193,8 @@ def stratified_indices(
 @contextlib.contextmanager
 def exclusive_lock(path: Path, wait: bool = False) -> Iterator[None]:
     """Advisory lock that the kernel releases automatically after a crash."""
+    from mtb_eeg._runtime import file_lock as fcntl
+
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = open(path, "a+", encoding="utf-8")
@@ -214,6 +215,8 @@ def exclusive_lock(path: Path, wait: bool = False) -> Iterator[None]:
 
 
 def _fsync_directory(path: Path) -> None:
+    if os.name == "nt":
+        return
     descriptor = os.open(path, os.O_RDONLY)
     try:
         os.fsync(descriptor)

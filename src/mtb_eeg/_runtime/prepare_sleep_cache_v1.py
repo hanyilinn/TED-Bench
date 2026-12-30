@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Sleep-staging recording index cache + deterministic fold-plan audit.
 
-The sleep decode sources (``/data2/zjp0212``) are an external read-only tree owned
-by another account, so unlike the SSVEP/MI caches this one stores *no copies of the
-arrays*.  Per recording it writes one small ``manifest.json`` recording the
+The index references local NPZ files without duplicating the arrays.  Per recording it writes one small ``manifest.json`` recording the
 recording-level identity (person/night/channel/unit/geometry), the source file's
 full sha256, per-class counts, and n_epochs -- enough to detect a changed source
 and to let the artifact-eval runner and analysis enumerate every split without

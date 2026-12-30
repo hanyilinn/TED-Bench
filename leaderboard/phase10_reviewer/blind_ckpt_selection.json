@@ -1,0 +1,22 @@
+{
+  "SimpleCNN": "motion",
+  "ResCNN": "EMG",
+  "EEGDnet": "EOG",
+  "EEGIFNet": "EMG",
+  "CT_DCENet": "EMG",
+  "DuoCL": "EMG",
+  "GCTNet": "EMG",
+  "EEGDiR": "EMG",
+  "EEGDfus": "EMG",
+  "STAND_Net": "EMG",
+  "BandRouteNet": "ECG",
+  "DenoFlow_1D": "ECG",
+  "Diff_ADN": "motion",
+  "MTGNet": "EMG",
+  "EDGeNet": "motion",
+  "BGMSCA": "motion",
+  "DenoiseMamba": "EMG",
+  "EORNet": "motion",
+  "ASNet": "EMG",
+  "MSTPNet": "EMG"
+}

@@ -1,7 +1,4 @@
-"""Compatibility shim for editable installs on setuptools < 64."""
-from setuptools import find_packages, setup
+"""Metadata, extras and entry points are defined in pyproject.toml."""
+from setuptools import setup
 
-setup(
-    package_dir={"": "src"},
-    packages=find_packages(where="src"),
-)
+setup()

@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Dict, Optional, Tuple, List
 
 # Add project root
+from mtb_eeg.config import paths
 _PROJ_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_PROJ_ROOT / "denoisers" / "models"))
 sys.path.insert(0, str(_PROJ_ROOT / "utils"))
@@ -61,7 +62,7 @@ _NOISE_TYPES = ["motion", "EMG", "EOG", "ECG"]
 
 def _get_checkpoint_path(model_name: str, noise_type: str) -> Path:
     """Map (model_name, noise_type) to checkpoint file."""
-    ckpt_dir = _PROJ_ROOT / "denoisers" / "checkpoints"
+    ckpt_dir = paths().weights_root / "denoisers"
 
     # EEGIFNet has special naming: {noise}_INet_best.pkl + {noise}_MNet_best.pkl
     if model_name == "EEGIFNet":
@@ -277,7 +278,7 @@ def denoise_multichannel(
 
 def list_available_denoisers() -> Dict[str, List[str]]:
     """Return {model_name: [available noise_types]} for all checkpoints."""
-    ckpt_dir = _PROJ_ROOT / "denoisers" / "checkpoints"
+    ckpt_dir = paths().weights_root / "denoisers"
     available = {}
 
     for model in list(_MODEL_META.keys()):

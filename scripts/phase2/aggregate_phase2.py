@@ -11,6 +11,7 @@ Outputs unit-paired (no pseudoreplication) summaries with 5,000x cluster bootstr
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import csv
 import json
@@ -324,7 +325,7 @@ def _ingest_sleep_plus5(legacy_root: Path, store: Dict[tuple, Dict[str, object]]
 
 
 def _ingest_deap_legacy_plus5(legacy_root: Path, store: Dict[tuple, Dict[str, object]]) -> int:
-    full_dir = legacy_root / "experiments" / "benchmark_deap_matched_20261104" / "run_r1" / "full"
+    full_dir = paths().weights_root / "deap"
     if not full_dir.is_dir():
         return 0
     dec_map = {"TS": "TSception", "DC": "DeepConvNet"}
@@ -861,9 +862,9 @@ def summarize_signal(r3_dir: Path, extra_sig_rows: List[dict]) -> List[Dict[str,
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
-    p.add_argument("--phase2-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/runs/phase2"))
-    p.add_argument("--output-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/leaderboard"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
+    p.add_argument("--phase2-dir", type=Path, default=paths().output_root / "phase2")
+    p.add_argument("--output-dir", type=Path, default=package_root() / "leaderboard")
     p.add_argument("--allow-partial", action="store_true")
     p.add_argument("--bootstrap-resamples", type=int, default=5000)
     args = p.parse_args()

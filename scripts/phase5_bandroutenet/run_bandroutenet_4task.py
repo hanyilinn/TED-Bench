@@ -20,6 +20,9 @@ CNL, Task-Band CNL, Clean Norm Leakage) + inference latency (ms/trial).
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+from mtb_eeg._runtime.benchmark_v1.deap_extension import context as deap_context
+ensure_runtime_on_path()
 import argparse
 import importlib.util
 import json
@@ -524,7 +527,7 @@ def run_sleep(args, device: str) -> None:
     from tasks.sleep import loader_npz as sleep_loader
     from utils.noise_injector_v2 import NoiseInjectorV2
 
-    helpers = _load_mod("mtb_sleep_h5", root / "run_sleep_attnsleep_residual_grid_v1.py")
+    helpers = _load_mod("mtb_sleep_h5", runtime_root() / "run_sleep_attnsleep_residual_grid_v1.py")
     dir_map = {"mass2sleepedf": ("mass_ss3", "sleepedf78"), "sleepedf2mass": ("sleepedf78", "mass_ss3")}
     train_ds, eval_ds = dir_map[args.sleep_direction]
     out_root = args.out_dir / "sleep" / args.sleep_direction
@@ -704,6 +707,7 @@ class DEAPNoisePool:
         inj = NoiseInjectorV2(
             sfreq=128.0, seed=seed, noise_dir=noise_root, artifact_partition="train", split_seed=1, channel_names=self.channels
         )
+        self.artifact_partition = inj.artifact_partition
         self.art_pb: Dict[str, np.ndarray] = {}
         self.art_bb_rms: Dict[str, np.ndarray] = {}
         self.sp_bank: Dict[str, List[np.ndarray]] = {}
@@ -770,8 +774,8 @@ class DEAPNoisePool:
 
 def run_deap(args, device: str) -> None:
     root = args.legacy_root.resolve()
-    exp = root / "experiments" / "benchmark_deap_matched_20261104"
-    bv1 = root / "experiments" / "benchmark_snr_m7_p2_20261105" / "signal_review_code_r1"
+    exp = paths().cache_root / "deap"
+    bv1 = runtime_root()
     for pth in (str(bv1), str(root)):
         if pth not in sys.path:
             sys.path.insert(0, pth)
@@ -780,7 +784,7 @@ def run_deap(args, device: str) -> None:
     from benchmark_v1.deap_extension import metric, runtime
     from utils.noise_injector_v2 import NoiseInjectorV2
 
-    dr = read(exp / "asset_registry.json")
+    dr = deap_context()
     orig_cwd = Path.cwd()
     base, source, _ = runtime(dr, str(args.gpu))  # note: chdirs into legacy_root!
     os.chdir(orig_cwd)
@@ -794,7 +798,7 @@ def run_deap(args, device: str) -> None:
     # Pre-load clean.npy for all 20 subjects (20 * 34 MB = 680 MB RAM)
     clean_by_sub: Dict[int, np.ndarray] = {}
     for sub in all_subs:
-        oldcache = exp / "run_r1" / "cache" / f"sub{sub:02d}"
+        oldcache = exp / "cache" / f"sub{sub:02d}"
         clean_by_sub[sub] = np.load(oldcache / "clean.npy", allow_pickle=False).astype(np.float32)
 
     out_root = args.out_dir / "emotion_deap"
@@ -876,7 +880,7 @@ def run_deap(args, device: str) -> None:
 
         # Evaluate each unseen test subject in this fold across all frozen FC & NA decoders (4 families x 3 seeds x 5 folds)
         for sub in test_subs:
-            oldcache = exp / "run_r1" / "cache" / f"sub{sub:02d}"
+            oldcache = exp / "cache" / f"sub{sub:02d}"
             cm = read(oldcache / "manifest.json")
             clean = clean_by_sub[sub]
             labels = {e: np.load(oldcache / f"labels_{e}.npy", allow_pickle=False) for e in ("V", "A")}
@@ -897,7 +901,7 @@ def run_deap(args, device: str) -> None:
                 folds_spec = cm["splits"][family]
                 for seed_id in seeds:
                     for arm in ("FC", "NA"):
-                        ck_dir = exp / "run_r1" / "full" / f"sub{sub:02d}" / family / f"seed{seed_id}" / arm
+                        ck_dir = paths().weights_root / "deap" / f"sub{sub:02d}" / family / f"seed{seed_id}" / arm
                         fold_models = []
                         for f_i, ids in enumerate(folds_spec):
                             saved = torch.load(ck_dir / f"fold{f_i}.pt", map_location="cpu", weights_only=False)
@@ -1140,7 +1144,7 @@ def run_eegdn_eval(args, device: str) -> None:
         import run_sleep_artifact_eval as R
         from tasks.sleep import loader_npz as sleep_loader
         from utils.noise_injector_v2 import NoiseInjectorV2
-        helpers = _load_mod("mtb_sleep_h5b", root / "run_sleep_attnsleep_residual_grid_v1.py")
+        helpers = _load_mod("mtb_sleep_h5b", runtime_root() / "run_sleep_attnsleep_residual_grid_v1.py")
         eval_ds = "mass_ss3"
         ns_ev = SimpleNamespace(dataset=eval_ds, cache_dir=root / "prepared_cache_sleep_v1", verify_cache_hashes=False)
         ch_name = sleep_loader.DECODE_CHANNEL[eval_ds]["name"]
@@ -1204,7 +1208,7 @@ def main() -> None:
     p.add_argument("--eegdn-steps", type=int, default=3000)
     p.add_argument("--spec-weight", type=float, default=0.0)
     p.add_argument("--method-name", default="BandRouteNet_TaskBlind")
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--out-dir", type=Path, default=Path("runs/phase5_bandroutenet"))
     args = p.parse_args()
 

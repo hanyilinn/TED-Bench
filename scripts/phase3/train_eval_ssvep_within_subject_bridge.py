@@ -12,6 +12,8 @@ across frozen P1 FBCCA, CNNFormer, SSVEPformer, and P2 CNNFormer.
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+ensure_runtime_on_path()
 import argparse
 import random
 import sys
@@ -232,7 +234,7 @@ def main() -> None:
     p.add_argument("--shard-idx", type=int, default=0)
     p.add_argument("--num-shards", type=int, default=1)
     p.add_argument("--steps", type=int, default=900)
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--out-dir", type=Path, default=Path("runs/phase3/ssvep_within_subject_bridge"))
     args = p.parse_args()
 

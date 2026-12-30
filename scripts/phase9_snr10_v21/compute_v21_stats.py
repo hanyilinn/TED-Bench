@@ -4,6 +4,7 @@ from 100%-complete MTB-EEG v2.1 shards (3,931 JSONs).
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import csv
 import glob
@@ -34,8 +35,8 @@ def holm_adjust(pvals: List[float]) -> List[float]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run-root", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/runs/phase9_snr10_v21"))
-    ap.add_argument("--out-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/leaderboard/v21_snr10_final"))
+    ap.add_argument("--run-root", type=Path, default=paths().output_root / "phase9_snr10_v21")
+    ap.add_argument("--out-dir", type=Path, default=package_root() / "leaderboard/v21_snr10_final")
     args = ap.parse_args()
 
     rows: List[dict] = []

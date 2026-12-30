@@ -1,7 +1,7 @@
 """MTB-EEG: Multi-Task Downstream Evaluation Benchmark for EEG Denoising Models."""
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "3.0.0"
 
 from mtb_eeg.config import MTBConfig, load_protocol
 from mtb_eeg.denoiser.base import BaseDenoiser, FunctionDenoiser, ResidualBlendDenoiser

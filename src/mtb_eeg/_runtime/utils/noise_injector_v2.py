@@ -2,8 +2,8 @@
 NoiseInjectorV2 — Realistic Multi-Channel EEG Artifact Injection.
 
 Redesigned from first principles based on the semi-simulation protocol in:
-  /data2/ylhan2026/05_Other_Denoising/Semisimulation_SSACCA_final.m
-  /data2/ylhan2026/05_Other_Denoising/save_data.m
+  <data>/05_Other_Denoising/Semisimulation_SSACCA_final.m
+  <data>/05_Other_Denoising/save_data.m
 
 Key design decisions (differing from V1):
 
@@ -34,7 +34,7 @@ from typing import Dict, List, Optional, Tuple
 import warnings
 
 _PROJ_ROOT = Path(__file__).resolve().parents[1]
-_NOISE_DIR = _PROJ_ROOT / "denoisers" / "noise_source"
+from mtb_eeg.config import paths
 
 
 # ==============================================================================
@@ -249,7 +249,7 @@ class NoiseInjectorV2:
         self.sfreq = sfreq
         self.seed = int(seed)
         self.rng = np.random.RandomState(seed)
-        self.noise_dir = Path(noise_dir) if noise_dir else _NOISE_DIR
+        self.noise_dir = Path(noise_dir) if noise_dir else paths().cache_root / "denoisers" / "noise_source"
         if artifact_partition not in {"train", "validation", "test", "all"}:
             raise ValueError(
                 "artifact_partition must be train, validation, test, or all"
@@ -281,7 +281,7 @@ class NoiseInjectorV2:
                 indices = self._partition_indices(noise.shape[0])
                 self._noise_cache[ntype] = noise[indices]
                 self._artifact_indices[ntype] = indices
-            else:
+            elif ntype != "PLI":
                 warnings.warn(f"Noise source not found: {fpath}")
 
     def _partition_indices(self, n_noise: int) -> np.ndarray:
@@ -296,11 +296,8 @@ class NoiseInjectorV2:
             return np.arange(n_noise, dtype=np.int64)
 
         eeg_path = self.noise_dir / "EEG_all_epochs.npy"
-        if not eeg_path.exists():
-            raise FileNotFoundError(
-                f"Cannot reproduce artifact split without {eeg_path}"
-            )
-        n_eeg = int(np.load(str(eeg_path), mmap_mode="r").shape[0])
+        # Only the clean bank length is needed to advance the v3 RNG.
+        n_eeg = int(np.load(eeg_path, mmap_mode="r").shape[0]) if eeg_path.exists() else 4514
         rng = np.random.RandomState(self.split_seed)
         rng.permutation(n_eeg)
         perm = rng.permutation(n_noise)
@@ -607,7 +604,7 @@ if __name__ == "__main__":
         print(f"  SNR={snr_db:+.0f}dB → actual={actual_db:+.2f}dB")
 
     print("\n=== Spatial mixing verification ===")
-    SP = _build_spatial_mixing(22, 22, rng=np.random.RandomState(0))
+    SP, _ = _build_artifact_spatial_mixing("EOG", 22, 22, rng=np.random.RandomState(0))
     nz_per_col = np.sum(SP > 0, axis=0)
     print(f"  Active channels per source: min={nz_per_col.min()}, max={nz_per_col.max()}, mean={nz_per_col.mean():.1f}")
     print("  ✓ NoiseInjectorV2 verified")

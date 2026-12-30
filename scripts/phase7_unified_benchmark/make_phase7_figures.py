@@ -1,6 +1,7 @@
 """Generate publication-grade IEEE Transactions vector figures for Phase 7 Unified Benchmark."""
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root
 import argparse
 from pathlib import Path
 
@@ -229,8 +230,8 @@ def _plot_efficiency_pareto(df: pd.DataFrame, out_dir: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--csv", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/leaderboard/unified_benchmark_v2_all.csv"))
-    ap.add_argument("--out-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/paper/figures_v2"))
+    ap.add_argument("--csv", type=Path, default=package_root() / "leaderboard/unified_benchmark_v2_all.csv")
+    ap.add_argument("--out-dir", type=Path, default=paths().output_root / "phase7_figures")
     args = ap.parse_args()
 
     df = pd.read_csv(args.csv)

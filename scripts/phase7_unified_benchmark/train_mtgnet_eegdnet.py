@@ -1,11 +1,12 @@
 """Train MTGNet on unified EEGdenoiseNet 4-artifact arrays (EOG, EMG, ECG, motion).
 
-Trains strictly on /data2/ylhan2026/05_Deep_Learning_EEGDenoising/data/{art}_{train,val,test}_{input,output}.npy
+Trains strictly on <data>/pretraining/{art}_{train,val,test}_{input,output}.npy
 using the paper's exact setup (Adam lr=1e-3, CosineAnnealingLR, STFT 256/32, Eq. 4-6 & 11
 multi-domain loss + Guidance Network noise-severity CE supervision) with bfloat16 AMP on RTX 3080.
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
 import argparse
 import json
 import random
@@ -57,8 +58,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--artifact", required=True, choices=["EOG", "EMG", "ECG", "motion"])
     ap.add_argument("--gpu", type=int, default=0)
-    ap.add_argument("--data-root", type=Path, default=Path("/data2/ylhan2026/05_Deep_Learning_EEGDenoising/data"))
-    ap.add_argument("--out-dir", type=Path, default=Path("/data2/ylhan2026/MTB-EEG/weights/mtgnet"))
+    ap.add_argument("--data-root", type=Path, default=paths().data_root / "pretraining")
+    ap.add_argument("--out-dir", type=Path, default=paths().weights_root / "mtgnet")
     ap.add_argument("--epochs", type=int, default=25)
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-3)

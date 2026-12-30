@@ -17,6 +17,8 @@ Strictly zero-subject-leakage & zero-artifact-leakage cross-task validation:
 """
 from __future__ import annotations
 
+from mtb_eeg.config import paths, package_root, runtime_root, ensure_runtime_on_path
+ensure_runtime_on_path()
 import argparse
 import importlib.util
 import json
@@ -100,7 +102,10 @@ class MINoisePool:
         x_bb = apply_zero_phase_bandpass(self.flat_trials, sfreq=sfreq, low_hz=1.0, high_hz=45.0, order=3)
         self.raw_rms = np.sqrt(np.mean(np.square(x_bb), axis=(1, 2))).astype(np.float32)
 
-        inj = NoiseInjectorV2(sfreq=sfreq, seed=seed, artifact_partition="train", channel_names=self.channels)
+        noise_dir = root / "denoisers" / "noise_source"
+        inj = NoiseInjectorV2(sfreq=sfreq, seed=seed, artifact_partition="train", channel_names=self.channels,
+                              noise_dir=noise_dir if noise_dir.is_dir() else None)
+        self.artifact_partition = inj.artifact_partition
         self.art_pb: Dict[str, np.ndarray] = {}
         self.art_bb_rms: Dict[str, np.ndarray] = {}
         self.sp_bank: Dict[str, List[np.ndarray]] = {}
@@ -329,6 +334,7 @@ class SleepNoisePool:
         window_size: int = 512,
         passband_hz: Tuple[float, float] = (0.3, 40.0),
         seed: int = 42,
+        sleep_train_inband_rms: bool = False,
     ) -> None:
         root = legacy_root.resolve()
         if str(root) not in sys.path:
@@ -344,7 +350,9 @@ class SleepNoisePool:
         )[:, 0, :]
         self.ep_rms = np.sqrt(np.mean(np.square(self.epochs), axis=-1)).astype(np.float32)
 
-        inj = NoiseInjectorV2(sfreq=256.0, seed=seed, artifact_partition="train", channel_names=["Fpz-Cz"])
+        noise_dir = root / "denoisers" / "noise_source"
+        inj = NoiseInjectorV2(sfreq=256.0, seed=seed, artifact_partition="train", channel_names=["Fpz-Cz"],
+                              noise_dir=noise_dir if noise_dir.is_dir() else None)
         self.art_pb: Dict[str, np.ndarray] = {}
         self.art_bb_rms: Dict[str, np.ndarray] = {}
         for art in ARTIFACTS:
@@ -354,9 +362,14 @@ class SleepNoisePool:
             )[:, 0, :]
             self.art_bb_rms[art] = np.sqrt(np.mean(np.square(raw), axis=-1)).astype(np.float32)
 
+        self.art_rms = self.art_bb_rms
+        if sleep_train_inband_rms:
+            self.art_rms = {art: np.std(pb, axis=-1, dtype=np.float64).astype(np.float32)
+                            for art, pb in self.art_pb.items()}
+
     def _sample_1d_noise(self, art: str, w: int) -> Tuple[np.ndarray, float]:
         pool = self.art_pb[art]
-        bb = self.art_bb_rms[art]
+        bb = self.art_rms[art]
         idx = self.rng.randint(len(pool))
         seg = pool[idx]
         if seg.shape[0] >= w:
@@ -407,7 +420,7 @@ def run_sleep_cross_dataset(args) -> None:
     from utils.noise_injector_v2 import NoiseInjectorV2
 
     device = f"cuda:{args.gpu}" if torch.cuda.is_available() else "cpu"
-    helpers = _load_mod("mtb_sleep_h", root / "run_sleep_attnsleep_residual_grid_v1.py")
+    helpers = _load_mod("mtb_sleep_h", runtime_root() / "run_sleep_attnsleep_residual_grid_v1.py")
 
     dir_map = {
         "mass2sleepedf": ("mass_ss3", "sleepedf78"),
@@ -582,7 +595,7 @@ def main() -> None:
     p.add_argument("--mi-steps", type=int, default=1800)
     p.add_argument("--sleep-steps", type=int, default=3500)
     p.add_argument("--sleep-direction", choices=("mass2sleepedf", "sleepedf2mass"), default="mass2sleepedf")
-    p.add_argument("--legacy-root", type=Path, default=Path("/data2/ylhan2026/09_Benchmark_EEGDenoise"))
+    p.add_argument("--legacy-root", type=Path, default=paths().cache_root)
     p.add_argument("--out-dir", type=Path, default=Path("runs/phase3/cross_task_denoflow"))
     args = p.parse_args()
 
