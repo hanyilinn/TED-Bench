@@ -260,7 +260,9 @@ def test_reverse_transfer_and_frozen_checkpoint(tmp_path, monkeypatch):
     assert shard != evaluate.shard_path(tmp_path, "E4D", "S70", BETA, arms=("c2_inband_snr10",))
 
 
-def test_beta_active_arms_and_resume(tmp_path):
+def test_beta_active_arms_and_resume(tmp_path_factory):
+    # Keep the real checkpoint layout without pytest's long per-test directory name.
+    tmp_path = tmp_path_factory.mktemp("tb")
     import hashlib
     import pickle
 

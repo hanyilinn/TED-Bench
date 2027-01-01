@@ -174,7 +174,9 @@ def test_loso_uses_all_source_blocks_without_validation(tmp_path, injector, monk
     np.testing.assert_array_equal(np.bincount(y), [80] * 6)
 
 
-def test_resume_checks_manifest_and_checkpoint(tmp_path, monkeypatch):
+def test_resume_checks_manifest_and_checkpoint(tmp_path_factory, monkeypatch):
+    # Keep the real checkpoint layout without pytest's long per-test directory name.
+    tmp_path = tmp_path_factory.mktemp("tb")
     from contextlib import nullcontext
     import hashlib
 

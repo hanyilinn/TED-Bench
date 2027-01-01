@@ -113,7 +113,9 @@ class CoreUnitTests(unittest.TestCase):
             self.assertEqual(len({r["task"] for r in res["summary"]}), 4)
             md = render_markdown_leaderboard(res["summary"])
             tex = render_latex_table(res["summary"])
-            self.assertIn("MTB-EEG Stratified Evaluation Leaderboard", md)
+            self.assertIn("TED-Bench Stratified Evaluation Leaderboard", md)
+            self.assertNotIn("Synthetic smoke test", md)
+            self.assertIn("TED-Bench Downstream Denoising Performance", tex)
             self.assertIn(r"\begin{table*}", tex)
 
 

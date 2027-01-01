@@ -89,7 +89,9 @@ def test_person_f1_missing_classes():
 
 
 @pytest.mark.parametrize("mode", ["nominal256", "decoder100", "decoder100_v2"])
-def test_sleep_run_native_and_metadata(mode, tmp_path, monkeypatch):
+def test_sleep_run_native_and_metadata(mode, tmp_path_factory, monkeypatch):
+    # Keep the real checkpoint layout without pytest's long per-test directory name.
+    tmp_path = tmp_path_factory.mktemp("tb")
     monkeypatch.setattr(sys, "path", sys.path.copy())
     rng = np.random.RandomState(42)
     raw, y = rng.randn(10, 3000).astype("f"), np.arange(10) % 5

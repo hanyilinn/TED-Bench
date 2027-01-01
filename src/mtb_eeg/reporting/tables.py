@@ -31,14 +31,19 @@ def _fmt_sig(q_val: Optional[object]) -> str:
     return ""
 
 
-def render_markdown_leaderboard(rows: Sequence[Dict[str, object]]) -> str:
-    """Render stratified MTB-EEG summary rows into a clean Markdown leaderboard."""
+def render_markdown_leaderboard(
+    rows: Sequence[Dict[str, object]], *, synthetic: bool = False
+) -> str:
+    """Render stratified TED-Bench summary rows into a clean Markdown leaderboard."""
     by_stratum: Dict[tuple, List[Dict[str, object]]] = {}
     for r in rows:
         key = (r["task"], r["dataset"], r["paradigm"], r["decoder"], r["endpoint"], r["protocol"], r["interface"])
         by_stratum.setdefault(key, []).append(r)
 
-    lines = ["# MTB-EEG Stratified Evaluation Leaderboard", ""]
+    lines = ["# TED-Bench Stratified Evaluation Leaderboard", ""]
+    if synthetic:
+        lines.extend(["> **Synthetic smoke test.** These scores check the software only. "
+                      "They do not represent the paper’s benchmark rankings.", ""])
     for key, srows in sorted(by_stratum.items()):
         task, ds, para, dec, ep, prot, iface = key
         n_u = srows[0].get("n_units", "?")
@@ -65,7 +70,7 @@ def render_markdown_leaderboard(rows: Sequence[Dict[str, object]]) -> str:
 
 def render_latex_table(
     rows: Sequence[Dict[str, object]],
-    caption: str = "MTB-EEG Downstream Denoising Performance",
+    caption: str = "TED-Bench Downstream Denoising Performance",
     label: str = "tab:mtb_eeg_results",
 ) -> str:
     """Render stratified rows as a compact IEEE booktabs LaTeX table."""

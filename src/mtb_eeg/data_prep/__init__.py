@@ -4,7 +4,13 @@ from mtb_eeg.config import paths
 SOURCES = {
     "bcic_iv_2a": ("bcic_iv_2a", "https://bbci.de/competition/iv/ (A01T.gdf, A01E.gdf, A01E.mat etc.)"),
     "openbmi": ("openbmi/raw", "https://doi.org/10.5524/100542 (MI sessions 1 and 2)"),
-    "deap": ("deap/data_preprocessed_python", "https://www.eecs.qmul.ac.uk/mmv/datasets/deap/ (trusted s01.dat to s32.dat)"),
+    "deap": (
+        "deap/data_preprocessed_python",
+        "DEAP paper: https://doi.org/10.1109/T-AFFC.2011.15. "
+        "Ask the co-author for the current access procedure via "
+        "https://www.qmul.ac.uk/eecs/people/profiles/patrasioannis.html "
+        "and obtain trusted s01.dat through s32.dat after approval.",
+    ),
     "sleep": ("sleep", "https://physionet.org/content/sleep-edfx/ and https://ceams-carsm.ca/en/MASS/ (PSG and annotations)"),
     "ssvep_benchmark": ("ssvep/BenchData", "http://bci.med.tsinghua.edu.cn/download.html (Benchmark S1.mat to S35.mat)"),
     "ssvep_beta": ("ssvep/BETA", "http://bci.med.tsinghua.edu.cn/download.html (BETA S1.mat to S70.mat)"),

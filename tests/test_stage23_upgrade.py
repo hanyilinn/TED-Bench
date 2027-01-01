@@ -174,7 +174,9 @@ def test_decoder_sets_and_holm():
     assert np.all(np.diff([r["q"] for r in rows]) >= 0)
 
 
-def test_read_only_decoder_manifests_and_path_guards(tmp_path):
+def test_read_only_decoder_manifests_and_path_guards(tmp_path_factory):
+    # Keep the real checkpoint layout without pytest's long per-test directory name.
+    tmp_path = tmp_path_factory.mktemp("tb")
     import run_ssvep_artifact_eval as runtime
     import run_mi_v2_artifact_eval as mi
 

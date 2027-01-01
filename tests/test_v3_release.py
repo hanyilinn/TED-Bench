@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -41,16 +42,49 @@ def test_full_plugin_command(tmp_path, mode):
     assert ("Track 2 fine-tuning" if mode == "track2-finetune" else "Zero-shot") in page
     table = json.loads((result / "custom_leaderboard_comparison.json").read_text())
     assert len(table) == 12 * 23
+    with (result / "custom_leaderboard_comparison.csv").open(encoding="utf8", newline="") as f:
+        csv_rows = list(csv.DictReader(f))
+    assert len(csv_rows) == len(table)
+    for record, exported in zip(table, csv_rows):
+        custom = record["source"] == "custom"
+        origin = "custom_run" if custom else "paper_reference"
+        assert record["row_source"] == exported["row_source"] == origin
+        assert record["synthetic"] is custom and exported["synthetic"] == str(custom)
+        assert record["run_synthetic"] is True and exported["run_synthetic"] == "True"
+        assert bool(record["plugin_sha256"]) == bool(exported["plugin_sha256"]) == custom
+        if record["source"] == "classical":
+            assert record["track"] == record["evaluation_mode"] == "classical"
+        if record["source"] == "track2_ft":
+            assert record["track"] == "track2_ft"
     assert len({r["model"] for r in table if r["source"] != "custom"}) == 22
     assert all(r["rank"] is None for r in table if r["source"] == "custom")
     summary = json.loads((result / "custom_leaderboard_summary.json").read_text())
     assert len(summary["panels"]) == 12
+    assert all(r["row_source"] == "custom_run" for r in summary["panels"])
     path = next(out.glob("*/*.json"))
     row = json.loads(path.read_text())
     row["track"] = "oracle"
     path.write_text(json.dumps(row))
     with pytest.raises(ValueError, match="Mixed"):
         report(out, result)
+
+
+def test_quickstart_is_explicitly_synthetic(tmp_path, capsys):
+    assert cli.main(["quickstart", "--tasks", "mi", "--output", str(tmp_path)]) == 0
+    header = (tmp_path / "leaderboard.md").read_text(encoding="utf8").split("## ")[0]
+    assert header.startswith("# TED-Bench") and "Synthetic smoke test" in header
+    assert "paper" in header and "rankings" in header
+    assert "No paper ranking" in capsys.readouterr().out
+
+
+def test_deap_access_instructions(tmp_path, monkeypatch):
+    monkeypatch.setenv("TED_BENCH_DATA_DIR", str(tmp_path))
+    with pytest.raises(SystemExit) as error:
+        cli.main(["prepare", "deap"])
+    guide = (ROOT / "docs/DATA_ACCESS.md").read_text(encoding="utf8")
+    for address in ("doi.org/10.1109/T-AFFC.2011.15", "qmul.ac.uk/eecs/people/profiles/patrasioannis.html"):
+        assert address in guide and address in str(error.value)
+    assert "data_preprocessed_python" in str(error.value)
 
 
 def test_spy_no_blind_leakage(tmp_path, monkeypatch):
@@ -237,7 +271,11 @@ def test_public_docs_and_model_cards():
     assert hub.SPEC["paper_title"] == title
     for file in ("README.md", "pyproject.toml", "CITATION.cff", "docs/REFERENCE_RESULTS.md"):
         assert title in (ROOT / file).read_text(encoding="utf8")
-    pages = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+    pages = [
+        ROOT / "README.md",
+        ROOT / "leaderboard/v30_paper/README_v30.md",
+        *sorted((ROOT / "docs").glob("*.md")),
+    ]
     internal = re.compile(r"\bv(?:3|30|2\.1)|main6|phase\d|sleep v2|sleepcal100|snr10_v21", re.I)
     for page in pages:
         text = page.read_text(encoding="utf8")
@@ -258,7 +296,6 @@ def test_public_docs_and_model_cards():
 
 
 def test_reference_tables_match_paper():
-    import csv
     from decimal import Decimal, ROUND_HALF_UP
 
     page = (ROOT / "docs/REFERENCE_RESULTS.md").read_text(encoding="utf8")
@@ -314,6 +351,7 @@ def test_real_reference_ranking_and_ties(tmp_path):
     report(out, tmp_path / "out")
     panels = json.loads((tmp_path / "out/custom_leaderboard_summary.json").read_text())["panels"]
     assert all(r["rank"] == 1 and r["rank_pool"] == 22 for r in panels)
+    assert all(not r["run_synthetic"] and not r["synthetic"] for r in panels)
     assert panels[0]["cgr_pct"] == pytest.approx(100 * 55 / 60)
 
 

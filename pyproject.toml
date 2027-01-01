@@ -48,3 +48,7 @@ mtb_eeg = [
   "_runtime/**/**/**/*.py",
   "_runtime/**/**/**/**/*.py",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "src"]
+testpaths = ["tests"]

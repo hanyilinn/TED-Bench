@@ -85,10 +85,10 @@ def _cmd_quickstart(args: argparse.Namespace) -> int:
         run_profiling=True,
         bootstrap_resamples=500,
     )
-    md = render_markdown_leaderboard(res["summary"])
+    md = render_markdown_leaderboard(res["summary"], synthetic=True)
     out_md = Path(args.output) / "leaderboard.md"
     out_md.write_text(md, encoding="utf-8")
-    print(f"Quickstart complete! Results written to {Path(args.output).resolve()}")
+    print(f"TED-Bench synthetic smoke test complete. No paper ranking. Results written to {Path(args.output).resolve()}")
     print(f"Summary rows: {len(res['summary'])}, cell rows: {len(res['cells'])}, signal rows: {len(res['signals'])}")
     return 0
 

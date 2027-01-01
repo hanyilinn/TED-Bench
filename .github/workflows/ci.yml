@@ -28,7 +28,7 @@ jobs:
       - run: python scripts/check_release.py
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install -e ".[dev]"
-      - run: python -m pytest -q tests
+      - run: pytest -q
       - run: ted-bench --version
       - run: ted-bench quickstart --output "$RUNNER_TEMP/quick"
       - run: ted-bench evaluate --synthetic --plugin examples/evaluate_custom_denoiser.py:MyCustomDenoiser --output "$RUNNER_TEMP/custom"

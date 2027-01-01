@@ -66,3 +66,9 @@ Each cohort/unit JSON contains scores, conditions, elapsed time, clean inference
 * Signal summaries use channelwise temporal correlation, error RMS relative to clean RMS, and output minus input SNR in dB. SSVEP uses 6–90 Hz signal views. The deterministic subsample caps are 32 trials for MI and SSVEP, 16 for DEAP and 120 epochs for Sleep.
 * The comparison CSV and JSON keep 22 reference slots per panel, including unavailable cells. Rankings use descending TUG rounded to two decimals with mean ranks for ties. Only complete default-grid runs receive a custom reference rank where the selected deep track exists. The Blind panel has no matched MASS results. Classical rows are shared across tracks. A summary JSON contains the custom results alone.
 * Use separate directories for each plugin, mode, track and grid. The reporter rejects mixed runs, duplicate units and missing conditions. Never merge synthetic diagnostics into paper results.
+
+### Filter the comparison CSV and JSON
+
+Use `row_source=custom_run` for the plugin’s measurements and `row_source=paper_reference` for the 22 reference slots in each panel. Use `n_units` to check coverage. Empty reference slots have zero units and no score.
+
+`run_synthetic` describes the run that produced the report. `synthetic` describes the individual row. In a synthetic smoke test, only the custom rows have `synthetic=true`. Reference rows retain the paper’s source and have no plugin hash. The `source` column identifies the reference track or classical baseline group. The summary JSON contains only custom rows.

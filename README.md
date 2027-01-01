@@ -92,7 +92,7 @@ Keep your data outside Git. The default home is `~/.ted-bench`. Set `TED_BENCH_H
 |---|---|---:|---:|---:|
 | bcic_iv_2a | [BCI Competition IV 2a](https://bbci.de/competition/iv/) | 9 | 36 | 1.45 |
 | openbmi | [OpenBMI GigaDB](https://doi.org/10.5524/100542) | 54 | 216 | 7.89 |
-| deap | [DEAP](https://www.eecs.qmul.ac.uk/mmv/datasets/deap/), individual application required | 20 | 2,400 | 825.76 |
+| deap | [DEAP paper](https://doi.org/10.1109/T-AFFC.2011.15) · [Request access](docs/DATA_ACCESS.md#deap-access) | 20 | 2,400 | 825.76 |
 | mass_ss3 | [Sleep-EDF Expanded](https://physionet.org/content/sleep-edfx/) → [MASS SS3](https://ceams-carsm.ca/en/MASS/), apply for MASS access | 15 folds | 60 | 4,816.87 |
 | ssvep_benchmark | [Benchmark-40](https://bci.med.tsinghua.edu.cn/download.html) | 35 | 105 | 871.79 |
 | ssvep_beta | [BETA-40](https://bci.med.tsinghua.edu.cn/download.html) | 70 | 210 | 1,743.58 |
@@ -125,7 +125,7 @@ Use `ted-bench download --all` for all 3,525 files (31,326,026,170 bytes, plus l
 
 ## Reference Benchmark Results
 
-The top three methods by mean within-cohort rank are shown for each decoder protocol. Task utility gain (TUG) is the change from noisy to denoised performance in percentage points. Clean-gap recovery (CGR) measures the fraction of the clean-to-noisy gap recovered.
+**Track 2 fine-tuned + classical baselines.** For each decoder protocol, the table shows the top three methods by mean within-cohort rank across the six-cohort panel. The default Zero-Shot Blind evaluation has [separate reference results](docs/REFERENCE_RESULTS.md#cohort-comparisons). Task utility gain (TUG) is the change from noisy to denoised performance in percentage points. Clean-gap recovery (CGR) measures the fraction of the clean-to-noisy gap recovered.
 
 | Protocol | Method | Mean rank ↓ | Mean TUG (pp) ↑ | Mean CGR (%) ↑ |
 |---|---|---:|---:|---:|

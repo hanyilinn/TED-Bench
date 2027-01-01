@@ -5,6 +5,33 @@ Apache License 2.0 covers original project contributions. Existing copyright
 notices and upstream terms remain applicable. A reference to a research paper
 or publicly visible repository is not permission to redistribute code or data.
 
+Third-party software and license sources
+The table identifies upstream software and architecture references. Links
+point to the terms in the cited repositories. A branch identifies the
+reference checked here. Exact revisions of historical ports are unrecorded.
+
+Component / attribution | Upstream repository and license source | Code terms
+--- | --- | ---
+TSception / Ding et al., CBCR | https://github.com/yi-ding-cs/TSception/blob/main/LICENSE-CBCR | CBCR 1.0, non-commercial use only
+DeepConvNet / Schirrmeister et al. | https://github.com/braindecode/braindecode/blob/master/LICENSE.txt | BSD-3-Clause, architecture reference
+AttnSleep / Eldele et al. | https://github.com/emadeldeen24/AttnSleep/blob/main/LICENSE | MIT
+DeepSleepNet / Supratak and Dong | https://github.com/akaraspt/deepsleepnet/blob/master/LICENSE | Apache-2.0, original architecture reference
+EEGNet / Lawhern et al. | https://github.com/vlawhern/arl-eegmodels/blob/master/LICENSE.txt | See upstream CC0 and patent provisions
+IFNet / Jiaheng Wang et al. | https://github.com/Jiaheng-Wang/IFNet/blob/main/LICENSE | MIT
+EEGDfus / upstream authors | https://github.com/XYH0118/EEGDfus | No repository license verified
+EDGeNet / Dipayan Dewan | src/mtb_eeg/denoiser/edgenet.py | MIT, see file header
+E4D / Xiangsen Liu and Xiao Zhang | src/mtb_eeg/denoiser/e4d.py | MIT, see file header
+SciPy / SciPy developers | https://github.com/scipy/scipy/blob/main/LICENSE.txt | BSD-3-Clause
+PyWavelets / PyWavelets contributors | https://github.com/PyWavelets/pywt/blob/main/LICENSE | MIT
+meegkit / nbara and contributors | https://github.com/nbara/python-meegkit/blob/master/LICENSE | BSD-3-Clause
+pyRiemann / pyRiemann authors | https://github.com/pyRiemann/pyRiemann/blob/master/LICENSE | BSD-3-Clause
+
+Weights and data
+The TED-Bench model cards declare Apache-2.0 for the released checkpoints.
+Check each card and applicable upstream terms separately. The code licenses
+above do not establish rights to third-party weights, recordings or derived
+data. TSception code retains the non-commercial conditions reproduced below.
+
 Decoder acknowledgments
 * TSception by Yi Ding and collaborators, https://github.com/yi-ding-cs/TSception.
   The DEAP runtime uses TSception and a DeepConvNet implementation based on
@@ -37,8 +64,9 @@ model sources used in your research. No original EEG recordings or artifact
 banks are licensed or distributed by this repository. Access to DEAP and MASS
 is subject to the respective providers' terms.
 
-MIT License (AttnSleep)
-Copyright (c) 2020 Emadeldeen Eldele
+MIT License (AttnSleep and IFNet)
+Copyright (c) 2020 Emadeldeen Eldele (AttnSleep)
+Copyright (c) 2020 jiaheng-wang (IFNet)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -57,3 +85,20 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+TSception
+CBCR License 1.0
+
+Copyright 2022 Centre for Brain Computing Research (CBCR)
+
+Redistribution and use for non-commercial purpose in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials
+provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior
+written permission.
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTER-
+RUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
