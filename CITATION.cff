@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite TED-Bench and the original datasets and baselines used in your study."
 type: software
-title: "A Unified Task-Oriented Benchmark for Evaluating EEG Denoising in Downstream Decoding"
+title: "TED-Bench: Evaluating the Effects of EEG Denoising on Downstream Decoding"
 authors:
   - given-names: Yilin
     family-names: Han
@@ -18,7 +18,7 @@ repository-code: "https://github.com/hanyilinn/TED-Bench"
 license: Apache-2.0
 preferred-citation:
   type: unpublished
-  title: "A Unified Task-Oriented Benchmark for Evaluating EEG Denoising in Downstream Decoding"
+  title: "TED-Bench: Evaluating the Effects of EEG Denoising on Downstream Decoding"
   authors:
     - given-names: Yilin
       family-names: Han

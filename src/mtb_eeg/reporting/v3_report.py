@@ -63,7 +63,7 @@ def read_units(root):
             raise ValueError("Incomplete condition grid")
         groups[c][u] = row
     if not groups:
-        raise ValueError("No v3 cohort/unit shards found")
+        raise ValueError("No cohort/unit shards found")
     return signature, groups
 
 
@@ -110,10 +110,18 @@ def report(root, out):
         if tr == "track2_ft"
         else "Zero-shot reference comparison. The plugin is evaluated without fitting."
     )
+    labels = {
+        "track1b_blind": "Zero-shot · Blind",
+        "track1_zs": "Zero-shot · Oracle",
+        "track2_ft": "Track 2",
+        "classical": "Classical",
+        "custom": "Custom",
+    }
+    setting = f"Track 2 fine-tuning · {track.title()}" if tr == "track2_ft" else labels[tr]
     lines = [
-        f"# TED-Bench {version} comparison",
+        "# TED-Bench comparison",
         "",
-        f"**{model}** · {mode} · {track} · {tr}",
+        f"**{model}** · {setting}",
         "",
         note,
         "",
@@ -180,7 +188,7 @@ def report(root, out):
             ]
             for r in table:
                 lines.append(
-                    f"| {r['model']} | {r['source']} | {r['n_units']} | "
+                    f"| {r['model']} | {labels[r['source']]} | {r['n_units']} | "
                     + " | ".join(fmt(r[k]) for k in ("rank", *METRICS))
                     + " |"
                 )

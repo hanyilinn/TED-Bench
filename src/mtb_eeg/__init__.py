@@ -1,4 +1,4 @@
-"""MTB-EEG: Multi-Task Downstream Evaluation Benchmark for EEG Denoising Models."""
+"""TED-Bench: Evaluating the Effects of EEG Denoising on Downstream Decoding."""
 from __future__ import annotations
 
 __version__ = "3.0.0"

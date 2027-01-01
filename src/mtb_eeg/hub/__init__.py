@@ -47,7 +47,7 @@ def digest(file):
 def select(group, cohort="all", models="all"):
     names = MODELS if models == "all" else models.split(",")
     if set(names) - set(MODELS):
-        raise ValueError("Unknown model. Run ted-bench list-baselines for v3 names.")
+        raise ValueError("Unknown model. Run ted-bench list-baselines for supported names.")
     return [
         row
         for row in map(describe, CATALOG)
@@ -113,9 +113,7 @@ def download(args):
                 path = row["path"]
                 file = local(root, path)
                 if path in known or file.exists():
-                    if path not in known:
-                        raise ValueError(f"No trusted local receipt for {path}")
-                    check(file, row, known[path])
+                    check(file, row, known.get(path, CATALOG[path][2]))
                     count += 1
             continue
         sums = json.loads(fetch(group, "SHA256SUMS.json", args.revision).read_text(encoding="utf8"))
@@ -124,6 +122,8 @@ def download(args):
             sha = sums.get(path)
             if not isinstance(sha, str) or len(sha) != 64:
                 raise ValueError(f"Missing SHA-256 for {path}")
+            if sha != CATALOG[path][2]:
+                raise ValueError(f"Hub SHA-256 differs from the pinned catalog: {path}")
             target = local(root, path)
             if not target.exists() or digest(target) != sha:
                 source = fetch(group, path, args.revision)
@@ -152,7 +152,7 @@ def download(args):
 
 
 def register(sub):
-    p = sub.add_parser("download", help="Install selected weights or verify local receipts offline")
+    p = sub.add_parser("download", help="Install selected weights or verify local files offline")
     for group, flag in zip(
         ("decoders", "pretrained", "finetuned"),
         ("decoders", "baselines-pretrained", "baselines-finetuned"),

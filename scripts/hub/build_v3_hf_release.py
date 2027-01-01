@@ -52,35 +52,88 @@ def checked_source(root, rel, dest):
     return file
 
 
+def folder_name(group):
+    return REPOS[group].split("/")[-1]
+
+
 def card(group, rows):
     total = sum(r["bytes"] for r in rows)
-    flag = "decoders" if group == "decoders" else "baselines-" + group
+    name, purpose, example = {
+        "decoders": (
+            "Frozen downstream decoders",
+            "Run a custom denoiser without retraining the downstream classifiers. "
+            "P1 uses clean training data and P2 uses noise augmentation.",
+            "--decoders --cohort bcic_iv_2a",
+        ),
+        "pretrained": (
+            "Pretrained denoisers",
+            "Evaluate source-domain checkpoints for 19 deep denoisers. "
+            "Blind evaluation uses a fixed source checkpoint. Oracle evaluation uses the known artifact class.",
+            "--baselines-pretrained --models SimpleCNN,DenoiseMamba",
+        ),
+        "finetuned": (
+            "Track 2 fine-tuned denoisers",
+            "Reproduce transfer experiments with target-specific checkpoints for 19 deep denoisers. "
+            "Select the target cohort and model before downloading.",
+            "--baselines-finetuned --cohort bcic_iv_2a --models SimpleCNN",
+        ),
+    }[group]
+    dimension = "model" if group == "pretrained" else "cohort"
+    table = []
+    for key in sorted({r[dimension] for r in rows}):
+        subset = [r for r in rows if r[dimension] == key]
+        size = sum(r["bytes"] for r in subset)
+        table.append(f"| `{key}` | {len(subset):,} | {size / 1e6:,.2f} |")
+    inventory = "\n".join(table)
+    repo = "https://github.com/hanyilinn/TED-Bench"
     return f"""---
 license: apache-2.0
 library_name: pytorch
 tags:
 - eeg
 - denoising
+- neuroscience
 - ted-bench
 ---
-# {REPOS[group]}
+# TED-Bench
 
-TED-Bench v3.0 {group} weights. This release contains {len(rows)} files ({total:,} bytes).
-See manifest.json and SHA256SUMS.json for the exact inventory.
+**TED-Bench: Evaluating the Effects of EEG Denoising on Downstream Decoding**
 
-Use the [TED-Bench CLI](https://github.com/hanyilinn/TED-Bench) to select weights with
-`ted-bench download --{flag}`. Run `ted-bench download --verify` after installation.
-Only load trusted PyTorch and pickle files. Hashes check integrity, not authorship.
+[Model repository](https://huggingface.co/{REPOS[group]}) · [Code]({repo}) · [Data access]({repo}/blob/main/docs/DATA_ACCESS.md) · [Reference results]({repo}/blob/main/docs/REFERENCE_RESULTS.md)
 
-These research weights are derived from EEG studies. No recordings or artifact arrays
-are distributed. Obtain your own data under each provider's terms, including DEAP
-and MASS approvals. Respect privacy, ethics review and restrictions on reuse.
-These models have no clinical validation.
+## {name}
 
-Cite Yilin Han, Aiping Liu, Heng Cui, Jin Yin and Xun Chen,
-*A Unified Task-Oriented Benchmark for Evaluating EEG Denoising in Downstream Decoding*,
-submitted to IEEE JBHI. Cite the original datasets and model implementations as well.
-See the repository NOTICE for third-party attribution.
+{purpose}
+
+**{len(rows):,} checkpoints** · **{total / 2**30:.2f} GiB** · **{total:,} bytes**
+
+| {dimension.title()} | Files | Size (MB) |
+|---|---:|---:|
+{inventory}
+
+## Download a subset
+
+From the [source checkout]({repo}), install the CLI and select only the weights you need.
+
+```sh
+python -m pip install -e ".[full]"
+ted-bench download {example}
+ted-bench download --verify
+```
+
+[File inventory](manifest.json) · [SHA-256 checksums](SHA256SUMS.json)
+
+Keep the original file layout. Load only trusted checkpoints. PyTorch and pickle files may execute code during deserialization.
+
+## Data use
+
+These research weights contain no distributed EEG recordings or artifact banks. Obtain recordings from the original providers and respect access agreements, including DEAP and MASS approvals. Do not use this benchmark for clinical decisions.
+
+## Citation and license
+
+Yilin Han, Aiping Liu, Heng Cui, Jin Yin and Xun Chen. *TED-Bench: Evaluating the Effects of EEG Denoising on Downstream Decoding*. Submitted to IEEE Journal of Biomedical and Health Informatics.
+
+Cite the datasets and model implementations you use. See the [Apache License 2.0]({repo}/blob/main/LICENSE) and [third-party notices]({repo}/blob/main/NOTICE).
 """
 
 
@@ -89,7 +142,7 @@ def stage(selected, root, out, link, jobs):
         raise ValueError("Stage into a new directory")
     files = {k: checked_source(root, v, k) for k, v in selected.items()}
     for dest, src in files.items():
-        target = out / describe(dest)["group"] / dest
+        target = out / folder_name(describe(dest)["group"]) / dest
         target.parent.mkdir(parents=True, exist_ok=True)
         if link == "hard":
             os.link(src, target)
@@ -98,9 +151,9 @@ def stage(selected, root, out, link, jobs):
         else:
             shutil.copyfile(src, target)
     with ProcessPoolExecutor(max_workers=jobs) as pool:
-        hashes = dict(zip(files, pool.map(digest, [out / describe(p)["group"] / p for p in files])))
+        hashes = dict(zip(files, pool.map(digest, [out / folder_name(describe(p)["group"]) / p for p in files])))
     for group in REPOS:
-        folder = out / group
+        folder = out / folder_name(group)
         keys = sorted(p for p in files if describe(p)["group"] == group)
         if not keys:
             continue
@@ -108,7 +161,7 @@ def stage(selected, root, out, link, jobs):
             expected = CATALOG[k][2]
             if expected and expected != hashes[k]:
                 raise ValueError(f"Historical digest mismatch: {k}")
-        rows = [describe(k) for k in keys]
+        rows = [dict(**describe(k), sha256=hashes[k]) for k in keys]
         for name, obj in (
             ("manifest.json", dict(version="3.0.0", repo_id=REPOS[group], files=rows)),
             ("SHA256SUMS.json", {k: hashes[k] for k in keys}),
@@ -123,15 +176,15 @@ def upload(selected, out, jobs):
         raise ValueError("Upload requires all 3525 approved files")
     batches = {}
     for group in REPOS:
-        folder = out / group
+        folder = out / folder_name(group)
         keys = sorted(k for k in selected if describe(k)["group"] == group)
-        rows = [describe(k) for k in keys]
+        sums = json.loads((folder / "SHA256SUMS.json").read_text(encoding="utf8"))
+        rows = [dict(**describe(k), sha256=sums[k]) for k in keys]
         if (folder / "README.md").read_text(encoding="utf8") != card(group, rows):
             raise ValueError("Changed card")
         manifest = json.loads((folder / "manifest.json").read_text(encoding="utf8"))
         if manifest != dict(version="3.0.0", repo_id=REPOS[group], files=rows):
             raise ValueError("Changed inventory")
-        sums = json.loads((folder / "SHA256SUMS.json").read_text(encoding="utf8"))
         if set(sums) != set(keys):
             raise ValueError("Unexpected checksum inventory")
         with ProcessPoolExecutor(max_workers=jobs) as pool:
@@ -147,6 +200,10 @@ def upload(selected, out, jobs):
     from huggingface_hub import HfApi
 
     api = HfApi(endpoint="https://huggingface.co")
+    account = api.whoami()
+    if (account.get("name") != "hhhhuyslc"
+            or account.get("auth", {}).get("accessToken", {}).get("role") != "write"):
+        raise PermissionError("A verified owner write login is required for publication")
     for group, keys in batches.items():
         repo = REPOS[group]
         api.create_repo(repo_id=repo, repo_type="model", private=False, exist_ok=True)
@@ -154,7 +211,7 @@ def upload(selected, out, jobs):
             ["manifest.json", "SHA256SUMS.json", "README.md"]
         ]:
             api.upload_folder(
-                repo_id=repo, folder_path=str(out / group), allow_patterns=batch, repo_type="model"
+                repo_id=repo, folder_path=str(out / folder_name(group)), allow_patterns=batch, repo_type="model"
             )
 
 

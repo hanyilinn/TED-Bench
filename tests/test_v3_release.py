@@ -36,6 +36,9 @@ def test_full_plugin_command(tmp_path, mode):
     assert cli.main(["report", "--input", str(out), "--output", str(result)]) == 0
     for ext in ("md", "csv", "json"):
         assert (result / ("custom_leaderboard_comparison." + ext)).stat().st_size > 100
+    page = (result / "custom_leaderboard_comparison.md").read_text(encoding="utf8")
+    assert page.startswith("# TED-Bench comparison") and "track1b_blind" not in page
+    assert ("Track 2 fine-tuning" if mode == "track2-finetune" else "Zero-shot") in page
     table = json.loads((result / "custom_leaderboard_comparison.json").read_text())
     assert len(table) == 12 * 23
     assert len({r["model"] for r in table if r["source"] != "custom"}) == 22
@@ -165,6 +168,12 @@ def test_download_verify(tmp_path, monkeypatch):
     assert cli.main(["download", "--decoders", "--cohort", data.MI]) == 0
     assert calls == [("decoders", "SHA256SUMS.json"), ("decoders", path)]
     assert cli.main(["download", "--verify"]) == 0 and len(calls) == 2
+    (tmp_path / "install" / "decoders.SHA256SUMS.json").unlink()
+    assert cli.main(["download", "--verify"]) == 0 and len(calls) == 2
+    sums.write_text(json.dumps({path: "0" * 64}))
+    with pytest.raises(SystemExit):
+        cli.main(["download", "--decoders", "--cohort", data.MI])
+    assert len(calls) == 3
     (tmp_path / "install" / path).write_bytes(b"fail")
     with pytest.raises(SystemExit):
         cli.main(["download", "--verify"])
@@ -205,18 +214,81 @@ def test_allowlist_dry_run(tmp_path):
     assert list(tmp_path.iterdir()) == [file]
 
 
-def test_stage_single_fixture(tmp_path):
+def test_stage_single_fixture(tmp_path, monkeypatch):
     row = hub.select("pretrained", models="BandRouteNet")[0]
     name = row["path"]
     source = tmp_path / name
     source.parent.mkdir()
     source.write_bytes(bytes(row["bytes"]))
+    monkeypatch.setitem(hub.CATALOG, name, [row["bytes"], hub.CATALOG[name][1], hub.digest(source)])
     out = tmp_path / "preview"
     stage({name: name}, tmp_path, out, "hard", 1)
-    repo = out / "pretrained"
+    repo = out / "TED-Bench-baselines-pretrained"
     assert (repo / name).samefile(source)
     assert json.loads((repo / "SHA256SUMS.json").read_text())[name] == hub.digest(source)
     assert "license: apache-2.0" in (repo / "README.md").read_text()
+
+
+def test_public_docs_and_model_cards():
+    import re
+    from scripts.hub.build_v3_hf_release import card
+
+    title = "TED-Bench: Evaluating the Effects of EEG Denoising on Downstream Decoding"
+    assert hub.SPEC["paper_title"] == title
+    for file in ("README.md", "pyproject.toml", "CITATION.cff", "docs/REFERENCE_RESULTS.md"):
+        assert title in (ROOT / file).read_text(encoding="utf8")
+    pages = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+    internal = re.compile(r"\bv(?:3|30|2\.1)|main6|phase\d|sleep v2|sleepcal100|snr10_v21", re.I)
+    for page in pages:
+        text = page.read_text(encoding="utf8")
+        assert not internal.search(text), page
+        for target in re.findall(r"\]\(([^)]+)\)", text):
+            if not target.startswith(("https://", "#")):
+                assert (page.parent / target.split("#")[0]).is_file(), target
+    for group in hub.REPOS:
+        text = card(group, hub.select(group))
+        assert title in text and not internal.search(text)
+        url = f"https://huggingface.co/{hub.REPOS[group]}"
+        assert url in text
+        for file in ("README.md", "docs/HF_RELEASE.md"):
+            content = (ROOT / file).read_text(encoding="utf8")
+            assert url in content and not re.search("pending publication|publication pending", content, re.I)
+        assert "https://github.com/hanyilinn/TED-Bench" in text
+        assert "# TED-Bench\n" in text and "license: apache-2.0" in text
+
+
+def test_reference_tables_match_paper():
+    import csv
+    from decimal import Decimal, ROUND_HALF_UP
+
+    page = (ROOT / "docs/REFERENCE_RESULTS.md").read_text(encoding="utf8")
+    overview = (ROOT / "README.md").read_text(encoding="utf8")
+    path = ROOT / "leaderboard/v30_paper/v30_rank_cgr.csv"
+    with path.open(encoding="utf8", newline="") as stream:
+        records = [r for r in csv.DictReader(stream) if r["dataset_set"] == "main6"]
+    for protocol in ("P1", "P2"):
+        rows = [r for r in records if r["protocol"] == protocol]
+        assert len(rows) == 22
+        section = page.split("### " + protocol)[1].split("##")[0]
+        for i, r in enumerate(sorted(rows, key=lambda row: Decimal(row["avg_rank"]))):
+            values = [str(Decimal(r[k]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                      for k in ("avg_rank", "mean_gain_pp", "mean_cgr_pct")]
+            prefix = "| " + " | ".join([r["model"], *values]) + " |"
+            assert prefix in section
+            if i < 3:
+                assert f"| {protocol} {prefix}" in overview
+
+
+def test_release_hash_inventory():
+    expected = {"decoders": 3027, "pretrained": 80, "finetuned": 418}
+    assert len(hub.CATALOG) == sum(expected.values())
+    assert sum(v[0] for v in hub.CATALOG.values()) == 31_326_026_170
+    for group, count in expected.items():
+        folder = ROOT / "releases" / hub.REPOS[group].split("/")[-1]
+        sums = json.loads((folder / "SHA256SUMS.json").read_text())
+        assert len(sums) == count
+        assert sums == {r["path"]: hub.CATALOG[r["path"]][2] for r in hub.select(group)}
+        assert all(len(v) == 64 and len(bytes.fromhex(v)) == 32 for v in sums.values())
 
 
 def test_untrusted_pickle_blocked(tmp_path, monkeypatch):

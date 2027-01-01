@@ -1,4 +1,4 @@
-TED-Bench 3.0.0
+TED-Bench
 Copyright 2026 Yilin Han and TED-Bench contributors
 
 Apache License 2.0 covers original project contributions. Existing copyright
@@ -21,13 +21,12 @@ Decoder acknowledgments
 Denoising reference methods
 * Classical processing uses SciPy, PyWavelets, meegkit and pyRiemann.
 * Single-channel references include SimpleCNN, ResCNN, EEGDnet, DuoCL,
-  EEGIFNet, EEGDiR, GCTNet and CT-DCENet. The corresponding implementations
-  are under src/mtb_eeg/_runtime/denoisers/models.
+  EEGIFNet, EEGDiR, GCTNet and CT-DCENet.
 * Additional implementations or reconstructions include EEGDfus
   (https://github.com/XYH0118/EEGDfus), STAND-Net, BandRouteNet, Diff-ADN,
   MTGNet, EORNet, MSTPNet, EDGeNet, BGMSCA, ASNet and DenoiseMamba.
   EDGeNet retains the MIT notice of Dipayan Dewan (2025) in edgenet.py.
-  Historical E4D retains its MIT notice in e4d.py and is outside v3 scoring.
+  Historical E4D retains its MIT notice in e4d.py and is outside the published comparison.
 * Retain original file headers. Verify upstream revision, license and permission
   for each adapted or vendored component before public redistribution. Where a
   license has not been verified, this notice grants no additional rights.

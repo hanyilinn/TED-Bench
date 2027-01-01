@@ -187,7 +187,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_lt = sub.add_parser("list-tasks", help="List registered TED-Bench tasks and datasets")
     p_lt.set_defaults(func=_cmd_list_tasks)
 
-    p_lb = sub.add_parser("list-baselines", help="List protocol v3 methods")
+    p_lb = sub.add_parser("list-baselines", help="List benchmark methods")
     p_lb.set_defaults(func=_cmd_list_baselines)
 
     p_qs = sub.add_parser("quickstart", help="Run zero-data synthetic benchmark across all 4 tasks on CPU")
@@ -224,7 +224,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pr.add_argument("--output", type=Path, default=None)
     p_pr.set_defaults(func=_cmd_profile)
 
-    p_rp = sub.add_parser("report", help="Compare v3 result directories or render a legacy CSV")
+    p_rp = sub.add_parser("report", help="Compare plugin results or render a legacy CSV")
     p_rp.add_argument("--input", type=Path, required=True)
     p_rp.add_argument("--format", choices=["markdown", "latex"], default="markdown")
     p_rp.add_argument("--output", type=Path, default=None)

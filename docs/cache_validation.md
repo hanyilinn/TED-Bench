@@ -1,4 +1,4 @@
-# TED-Bench v3 cache validation
+# Cache validation
 
 The following observations come from one historical record per format. Ranges are descriptive. Rejecting a different participant based on those extrema would discard valid trials.
 
@@ -16,7 +16,7 @@ For sleep, the conversion writes numeric x, y and fs plus ch_label. Sleep-EDF ch
 
 1. Convert the same licensed source recordings in a separate data environment. Check event counts, ordered labels, channel mapping, physical units and epoch boundaries against the archived cache. Compare samples and report maximum absolute error. Inspect the original extraction code if the two outputs differ.
 2. Compare the 256 Hz MI inputs, 100 Hz sleep inputs and trial-level DEAP scores with frozen P1 and P2 decoders on fixed splits. Confirm the DEAP threshold at exactly 5 and check segment normalization against stored predictions.
-3. Check all four bank digests and the full permutation hashes in [artifact_reference.json](../src/mtb_eeg/data_prep/artifact_reference.json). The test sets contain 340 EOG, 560 EMG, 360 ECG and 276 motion rows. Require a verified match before reporting a paper-comparable score.
+3. Check all four bank digests and the full permutation hashes in the bundled artifact reference using `ted-bench prepare artifacts`. The test sets contain 340 EOG, 560 EMG, 360 ECG and 276 motion rows. Require a verified match before reporting a paper-comparable score.
 4. Confirm each decoder manifest points to the corresponding local cache and matches the released weight hashes. A successful synthetic run establishes software compatibility only.
 
 Keep EEG, derived samples, per-trial predictions and participant metadata in the authorized data environment. Record aggregate error and pass/fail outcomes separately.

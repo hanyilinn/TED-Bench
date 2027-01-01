@@ -26,7 +26,7 @@ def test_protocol():
     assert deep.isdisjoint(p["excluded"]) and {"DenoFlow","E4D","TaskEEGDiT"} <= set(p["excluded"])
     assert set(p["blind_selection"]) == deep and p["matched_blind_excluded"] == ["EEGDfus"]
     assert list(range(-7,3)) == p["snr_grids"]["single"]
-    assert set(p["hf"].values()) == {"hanyilinn/TED-Bench-"+s for s in
+    assert set(p["hf"].values()) == {"hhhhuyslc/TED-Bench-"+s for s in
                                     ("decoders","baselines-pretrained","baselines-finetuned")}
     deap = ds["deap"]
     assert sorted(deap["evaluation"] + deap["development"]) == list(range(32))

@@ -86,11 +86,7 @@ def test_published_roster():
 
 
 def test_asnet_official_equivalence(tmp_path):
-    staged = (
-        Path.home() / ".gemini/antigravity/brain/daa21b0d-3409-4db3-b156-43a237762ec3"
-        / "scratch/official_repos/ASNet/ASNet.py"
-    )
-    source = Path(os.environ.get("ASNET_OFFICIAL_SOURCE", staged))
+    source = Path(os.environ.get("ASNET_OFFICIAL_SOURCE", ""))
     if not source.is_file():
         pytest.skip("Set ASNET_OFFICIAL_SOURCE to the author's ASNet.py to compare weights")
     reference = runpy.run_path(str(source))["ASNet"]().eval()

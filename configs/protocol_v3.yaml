@@ -1,4 +1,5 @@
 name: TED-Bench
+paper_title: "TED-Bench: Evaluating the Effects of EEG Denoising on Downstream Decoding"
 version: 3.0.0
 units: 203
 tasks:
@@ -233,9 +234,9 @@ artifact_split:
   - 0.1
   - 0.1
 hf:
-  decoders: hanyilinn/TED-Bench-decoders
-  pretrained: hanyilinn/TED-Bench-baselines-pretrained
-  finetuned: hanyilinn/TED-Bench-baselines-finetuned
+  decoders: hhhhuyslc/TED-Bench-decoders
+  pretrained: hhhhuyslc/TED-Bench-baselines-pretrained
+  finetuned: hhhhuyslc/TED-Bench-baselines-finetuned
 metrics:
 - TUG
 - CGR

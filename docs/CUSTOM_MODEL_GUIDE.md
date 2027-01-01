@@ -7,7 +7,7 @@ def denoise(self, x, sfreq, artifact_type=None, channel_names=None, task=None):
     return x.copy()
 ```
 
-The class may inherit from `mtb_eeg.BaseDenoiser`. A plain class with the same signature also works. Use `--plugin file.py:Class` or `--plugin importable.module:Class`. The evaluator imports and executes this code locally. Load only trusted plugins and checkpoints.
+A plain Python class with this signature is sufficient. Use `--plugin file.py:Class` or `--plugin importable.module:Class`. The evaluator imports and executes this code locally. Load only trusted plugins and checkpoints.
 
 ## Input contract
 
@@ -55,7 +55,7 @@ Implement `fit(self, train_noisy, train_clean, sfreq)` and update the instance i
 
 The default hook samples four 512-point multichannel windows per source unit, with train-bank corruptions and seeded SNRs. A Sleep source unit is a Sleep-EDF fold with up to 64 epochs sampled before window selection. Sleep uses 0.3–40 Hz filtering and in-band AC standard deviations for training, recorded as `sleep_train_inband_rms=true`. Evaluation calibrates after the round trip to 100 Hz. SSVEP tests normalize artifact power in 8–80 Hz.
 
-This hook implements the cross-subject and cross-dataset partitions. It does not reproduce the original models' optimizer schedules, clean regularization, sampling budgets or checkpoint selection. Shards mark `evaluation_mode=track2_finetune` and `strict_paper_recipe=false`. Treat a Track 2 rank as a reference comparison only. The paper-specific runners remain in [phase 9](../scripts/phase9_snr10_v21/) and [phase 10](../scripts/phase10_reviewer/).
+This hook implements the cross-subject and cross-dataset partitions. It does not reproduce the original models' optimizer schedules, clean regularization, sampling budgets or checkpoint selection. Shards mark `evaluation_mode=track2_finetune` and `strict_paper_recipe=false`. Treat a Track 2 rank as a reference comparison only. See the [reference tables](REFERENCE_RESULTS.md) for coverage by cohort.
 
 ## Read the results
 
@@ -64,5 +64,5 @@ Each cohort/unit JSON contains scores, conditions, elapsed time, clean inference
 * P1 and P2 scores average their respective frozen decoder panel. MI uses EEGNetRef and IFNet. DEAP averages the two endpoints, TSception and DeepConvNet, seeds and held-out folds. Sleep pools each fold's two participants before macro-F1 and averages AttnSleep and DeepSleepNet. SSVEP uses CNNFormer plus SSVEPformer for P1 and CNNFormer for P2. FBCCA is an auxiliary ninth decoder outside this deep panel.
 * MI and SSVEP use balanced accuracy. Sleep and DEAP use macro-F1. The report averages single conditions and then equally weights subjects or folds. TUG equals denoised minus noisy score in percentage points. CGR equals 100 × TUG / (clean − noisy), undefined for a zero gap. Δclean is processed clean minus clean. Composite TUG is separate.
 * Signal summaries use channelwise temporal correlation, error RMS relative to clean RMS, and output minus input SNR in dB. SSVEP uses 6–90 Hz signal views. The deterministic subsample caps are 32 trials for MI and SSVEP, 16 for DEAP and 120 epochs for Sleep.
-* The comparison CSV and JSON keep 22 reference slots per panel, including unavailable cells. Rankings use descending TUG rounded to two decimals with mean ranks for ties. Only complete default-grid runs receive a custom reference rank where the selected deep track exists. Historical Blind Sleep v1 does not fill Sleep v2 gaps. Classical rows are shared across tracks. A summary JSON contains the custom results alone.
+* The comparison CSV and JSON keep 22 reference slots per panel, including unavailable cells. Rankings use descending TUG rounded to two decimals with mean ranks for ties. Only complete default-grid runs receive a custom reference rank where the selected deep track exists. The Blind panel has no matched MASS results. Classical rows are shared across tracks. A summary JSON contains the custom results alone.
 * Use separate directories for each plugin, mode, track and grid. The reporter rejects mixed runs, duplicate units and missing conditions. Never merge synthetic diagnostics into paper results.

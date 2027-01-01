@@ -282,7 +282,7 @@ def evaluate(args):
 
 
 def register(sub):
-    parser = sub.add_parser("evaluate", help="Evaluate a user plugin on v3 cohorts")
+    parser = sub.add_parser("evaluate", help="Evaluate a user plugin on the six cohorts")
     parser.add_argument("--plugin", required=True, help="file.py:Class or module:Class")
     parser.add_argument("--cohort", choices=["all", *data.COHORTS], default="all")
     parser.add_argument("--track", choices=["blind", "oracle"], default="blind")

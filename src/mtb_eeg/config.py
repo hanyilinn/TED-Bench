@@ -58,9 +58,9 @@ class MTBConfig:
     cache_root: Optional[Path] = None
     weights_root: Optional[Path] = None
     legacy_root: Optional[Path] = None
-    hf_decoders_repo: str = "hanyilinn/TED-Bench-decoders"
-    hf_finetuned_repo: str = "hanyilinn/TED-Bench-baselines-finetuned"
-    hf_baselines_repo: str = "hanyilinn/TED-Bench-baselines-pretrained"
+    hf_decoders_repo: str = "hhhhuyslc/TED-Bench-decoders"
+    hf_finetuned_repo: str = "hhhhuyslc/TED-Bench-baselines-finetuned"
+    hf_baselines_repo: str = "hhhhuyslc/TED-Bench-baselines-pretrained"
     output_root: Optional[Path] = None
     protocol_path: Optional[Path] = None
     extra: Dict[str, Any] = field(default_factory=dict)
@@ -86,8 +86,8 @@ class MTBConfig:
             "cache_root": folder("CACHE"),
             "weights_root": folder("WEIGHTS"),
             "legacy_root": _opt_path("MTB_EEG_LEGACY_ROOT"),
-            "hf_decoders_repo": os.environ.get("MTB_EEG_HF_DECODERS", "hanyilinn/TED-Bench-decoders"),
-            "hf_baselines_repo": os.environ.get("MTB_EEG_HF_BASELINES", "hanyilinn/TED-Bench-baselines-pretrained"),
+            "hf_decoders_repo": os.environ.get("MTB_EEG_HF_DECODERS", "hhhhuyslc/TED-Bench-decoders"),
+            "hf_baselines_repo": os.environ.get("MTB_EEG_HF_BASELINES", "hhhhuyslc/TED-Bench-baselines-pretrained"),
         }
         for k, v in overrides.items():
             if v is not None:
